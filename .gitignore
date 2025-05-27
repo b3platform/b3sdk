@@ -1,0 +1,8 @@
+# Python
+__pycache__/
+.idea/
+.claude/
+.junie/
+b3platform/
+stripe_sdk/
+yandex_sdk/
