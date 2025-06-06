@@ -3,6 +3,10 @@ __pycache__/
 .idea/
 .claude/
 .junie/
+.env
 b3platform/
 stripe_sdk/
 yandex_sdk/
+CLAUDE.md
+settings.json
+

@@ -1,0 +1,361 @@
+"""
+B3Client - единая точка входа для работы с Big3 Platform API.
+
+Архитектурное решение:
+- Простая инициализация с минимумом параметров
+- Ленивое создание DatasetRepository для каждого dataset
+- Автоматическое создание HttpTransport если не передан
+- Следование принципу черного ящика
+- Поддержка различных методов авторизации через фабричные методы
+
+Example:
+    # Способ 1: Готовый токен (обратная совместимость)
+    client = B3Client("https://api.big3.ru", token="your_token")
+    
+    # Способ 2: Через фабричные методы
+    client = B3Client.from_token("https://api.big3.ru", "your_token")
+    client = B3Client.from_credentials("https://api.big3.ru", "user@email.com", "password")
+    client = B3Client.from_jwt("https://api.big3.ru", jwt_payload, private_key)
+    
+    # Использование одинаково для всех способов
+    territories = client.dataset("territories")
+    territory = territories.get(123)
+"""
+from typing import Optional, Dict, Any, Union
+from b3sdk.transport.base import Transport
+from b3sdk.transport.http import HttpTransport
+from b3sdk.transport.authenticated import AuthenticatedTransport
+from b3sdk.transport.auth.base import AuthProvider
+from b3sdk.transport.auth.token import TokenAuthProvider
+from b3sdk.transport.auth.credentials import CredentialsAuthProvider
+from b3sdk.transport.auth.jwt import JWTAuthProvider
+from b3sdk.core.dataset_service import DatasetRepository
+
+
+class B3Client:
+    """
+    Клиент для работы с Big3 Platform API.
+    
+    Основной интерфейс для выполнения операций с datasets,
+    управления интеграциями и обработки событий.
+    """
+    
+    def __init__(
+        self,
+        base_url: str,
+        token: Optional[str] = None,
+        *,
+        auth_provider: Optional[AuthProvider] = None,
+        api_version: str = "v1",
+        timeout: float = 30.0,
+        transport: Optional[Transport] = None
+    ):
+        """
+        Инициализация клиента B3SDK.
+        
+        Args:
+            base_url: Базовый URL API (например: https://api.big3.ru)
+            token: Bearer токен для авторизации (обратная совместимость)
+            auth_provider: Провайдер авторизации (новый способ)
+            api_version: Версия API (по умолчанию "v1")
+            timeout: Таймаут запросов в секундах
+            transport: Кастомный транспорт (опционально)
+            
+        Example:
+            >>> # Старый способ (обратная совместимость)
+            >>> client = B3Client("https://api.big3.ru", token="your_token")
+            >>> 
+            >>> # Новый способ через auth_provider
+            >>> auth = TokenAuthProvider("your_token")
+            >>> client = B3Client("https://api.big3.ru", auth_provider=auth)
+        """
+        if token and auth_provider:
+            raise ValueError("Нельзя использовать одновременно token и auth_provider")
+        
+        if not token and not auth_provider:
+            raise ValueError("Необходимо указать token или auth_provider")
+            
+        self.base_url = base_url
+        self.token = token  # Сохраняем для обратной совместимости
+        self.api_version = api_version
+        self.timeout = timeout
+        
+        # Если передан token, создаем TokenAuthProvider
+        if token:
+            auth_provider = TokenAuthProvider(token)
+        
+        # Сохраняем auth_provider
+        self._auth_provider = auth_provider
+        
+        # Ленивая инициализация транспорта
+        self._transport = transport
+        self._dataset_repositories: Dict[str, DatasetRepository] = {}
+    
+    @property
+    def transport(self) -> Transport:
+        """Получение транспорта с ленивой инициализацией."""
+        if self._transport is None:
+            # Создаем базовый HttpTransport
+            base_transport = HttpTransport(
+                base_url=self.base_url,
+                token="",  # Токен теперь управляется через AuthProvider
+                timeout=self.timeout,
+                api_version=self.api_version
+            )
+            
+            # Оборачиваем в AuthenticatedTransport
+            self._transport = AuthenticatedTransport(base_transport, self._auth_provider)
+            
+        return self._transport
+    
+    def dataset(self, dataset_code: str) -> DatasetRepository:
+        """
+        Получение репозитория для работы с указанным dataset.
+        
+        Args:
+            dataset_code: Код dataset (без префикса wf__)
+            
+        Returns:
+            DatasetRepository для выполнения CRUD операций
+            
+        Example:
+            >>> territories = client.dataset("territories")
+            >>> territory = territories.create({"name": "Москва", "type": "city"})
+        """
+        if dataset_code not in self._dataset_repositories:
+            self._dataset_repositories[dataset_code] = DatasetRepository(
+                dataset_code=dataset_code,
+                transport=self.transport
+            )
+        
+        return self._dataset_repositories[dataset_code]
+    
+    @classmethod
+    def from_token(
+        cls, 
+        base_url: str, 
+        token: str, 
+        *,
+        use_mock: Optional[bool] = None,
+        **kwargs
+    ) -> 'B3Client':
+        """
+        Создание клиента с готовым Bearer токеном.
+        
+        Args:
+            base_url: Базовый URL API  
+            token: Готовый Bearer токен
+            use_mock: Режим работы транспорта:
+                - None (default): автоопределение по URL (deprecated)
+                - False: всегда реальные запросы
+                - True: всегда mock режим
+            **kwargs: Дополнительные параметры для B3Client
+            
+        Returns:
+            Настроенный B3Client
+            
+        Example:
+            >>> client = B3Client.from_token("https://api.big3.ru", "abc123...")
+        """
+        # Преобразование пользовательского параметра в системный
+        force_real_requests = (use_mock is False)
+        
+        auth_provider = TokenAuthProvider(token)
+        
+        # Создание transport с контролем режима  
+        base_transport = HttpTransport(
+            base_url=base_url,
+            token="",  # Управляется через AuthProvider
+            timeout=kwargs.get('timeout', 30.0),
+            force_real_requests=force_real_requests
+        )
+        
+        transport = AuthenticatedTransport(base_transport, auth_provider)
+        
+        return cls(base_url, auth_provider=auth_provider, transport=transport, **kwargs)
+        
+    @classmethod
+    def from_credentials(
+        cls, 
+        base_url: str, 
+        username: str, 
+        password: str,
+        *,
+        use_mock: Optional[bool] = None,
+        timeout: float = 30.0,
+        **kwargs
+    ) -> 'B3Client':
+        """
+        Создание клиента с авторизацией через логин/пароль.
+        
+        Args:
+            base_url: Базовый URL API
+            username: Имя пользователя
+            password: Пароль
+            use_mock: Режим работы транспорта:
+                - None (default): автоопределение по URL (deprecated)
+                - False: всегда реальные запросы
+                - True: всегда mock режим
+            timeout: Таймаут запросов в секундах
+            **kwargs: Дополнительные параметры для B3Client
+            
+        Returns:
+            Настроенный B3Client
+            
+        Example:
+            # Для интеграционных тестов
+            client = B3Client.from_credentials(
+                "https://app.test.oc.big3.ru",
+                "admin",
+                "password",
+                use_mock=False  # Явно указываем использовать реальные запросы
+            )
+        """
+        # Преобразование пользовательского параметра в системный
+        force_real_requests = (use_mock is False)
+        
+        # Создание auth provider (без изменений)
+        auth_provider = CredentialsAuthProvider(base_url, username, password)
+        
+        # Создание transport с контролем режима
+        base_transport = HttpTransport(
+            base_url=base_url,
+            token="",  # Управляется через AuthProvider
+            timeout=timeout,
+            force_real_requests=force_real_requests
+        )
+        
+        transport = AuthenticatedTransport(base_transport, auth_provider)
+        
+        return cls(base_url, auth_provider=auth_provider, transport=transport, **kwargs)
+        
+    @classmethod  
+    def from_jwt(
+        cls,
+        base_url: str,
+        jwt_payload: Dict[str, Any],
+        private_key: Union[str, bytes],
+        *,
+        use_mock: Optional[bool] = None,
+        **kwargs
+    ) -> 'B3Client':
+        """
+        Создание клиента с JWT сквозной авторизацией.
+        
+        Args:
+            base_url: Базовый URL API
+            jwt_payload: Данные для JWT (user, roles, org и т.д.)
+            private_key: Приватный ключ для подписи JWT (строка или байты)
+            use_mock: Режим работы транспорта:
+                - None (default): автоопределение по URL (deprecated)
+                - False: всегда реальные запросы
+                - True: всегда mock режим
+            **kwargs: Дополнительные параметры для B3Client
+            
+        Returns:
+            Настроенный B3Client
+            
+        Example:
+            >>> payload = {
+            ...     "user": {"esiaId": "123", "email": "user@example.com"},
+            ...     "roles": ["carrier_company"],
+            ...     "org": {"inn": "123456789"}
+            ... }
+            >>> client = B3Client.from_jwt(
+            ...     "https://api.big3.ru",
+            ...     payload, 
+            ...     private_key_content
+            ... )
+        """
+        # Преобразование пользовательского параметра в системный
+        force_real_requests = (use_mock is False)
+        
+        auth_provider = JWTAuthProvider(base_url, jwt_payload, private_key)
+        
+        # Создание transport с контролем режима
+        base_transport = HttpTransport(
+            base_url=base_url,
+            token="",  # Управляется через AuthProvider
+            timeout=kwargs.get('timeout', 30.0),
+            force_real_requests=force_real_requests
+        )
+        
+        transport = AuthenticatedTransport(base_transport, auth_provider)
+        
+        return cls(base_url, auth_provider=auth_provider, transport=transport, **kwargs)
+    
+    def bulk_create(
+        self,
+        dataset_code: str,
+        items: list,
+        **kwargs
+    ) -> Dict[str, Any]:
+        """
+        Массовое создание объектов в dataset.
+        
+        Args:
+            dataset_code: Код dataset
+            items: Список объектов для создания
+            **kwargs: Дополнительные параметры
+            
+        Returns:
+            Результат массовой операции
+            
+        Note:
+            Упрощенная реализация для MVP.
+            Полная реализация будет в следующих итерациях.
+        """
+        # TODO (2024-01): Реализовать настоящий bulk_create
+        # Пока делаем через множественные create вызовы
+        repository = self.dataset(dataset_code)
+        results = []
+        
+        for item in items:
+            try:
+                result = repository.create(item)
+                results.append(result)
+            except Exception as e:
+                # В MVP просто пропускаем ошибки
+                continue
+        
+        return {
+            'total': len(items),
+            'success_count': len(results),
+            'error_count': len(items) - len(results),
+            'created_objects': results
+        }
+    
+    def get_dataset_structure(self, dataset_code: str) -> Dict[str, Any]:
+        """
+        Получение структуры dataset.
+        
+        Args:
+            dataset_code: Код dataset
+            
+        Returns:
+            Структура dataset со схемой полей
+            
+        Note:
+            Заглушка для MVP. Реализация в следующих итерациях.
+        """
+        # TODO (2024-01): Реализовать получение схемы dataset
+        return {
+            'code': dataset_code,
+            'name': dataset_code.title(),
+            'attributes': [],
+            'statuses': []
+        }
+    
+    def __enter__(self):
+        """Context manager входа."""
+        return self
+    
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        """Context manager выхода."""
+        # Закрытие соединений если необходимо
+        if hasattr(self._transport, 'close'):
+            self._transport.close()
+    
+    def __repr__(self) -> str:
+        """Строковое представление клиента."""
+        return f"B3Client(base_url='{self.base_url}', api_version='{self.api_version}')"

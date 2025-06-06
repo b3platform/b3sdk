@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""
+Базовые тесты для B3Client.
+
+Проверяет основную функциональность:
+- Инициализация клиента
+- Создание dataset репозиториев  
+- Импорт исключений
+- Базовая работа транспорта
+"""
+import unittest
+import sys
+from pathlib import Path
+
+
+class TestB3ClientBasic(unittest.TestCase):
+    """Тесты базовой функциональности B3Client."""
+    
+    def test_client_import_and_initialization(self):
+        """Тест импорта и инициализации B3Client."""
+        # Arrange & Act
+        from b3sdk import B3Client
+        client = B3Client("https://api.test.com", "test_token")
+        
+        # Assert
+        self.assertEqual(client.base_url, "https://api.test.com")
+        self.assertEqual(client.token, "test_token")
+        self.assertEqual(client.api_version, "v1")
+        self.assertEqual(client.timeout, 30.0)
+    
+    def test_dataset_repository_creation(self):
+        """Тест создания DatasetRepository через B3Client."""
+        # Arrange
+        from b3sdk import B3Client
+        client = B3Client("https://api.test.com", "test_token")
+        
+        # Act
+        territories = client.dataset("territories")
+        
+        # Assert
+        self.assertEqual(territories.dataset_code, "territories")
+        self.assertEqual(territories.full_dataset_code, "wf__territories")
+        self.assertIsNotNone(territories.transport)
+    
+    def test_dataset_repository_caching(self):
+        """Тест кеширования DatasetRepository."""
+        # Arrange
+        from b3sdk import B3Client
+        client = B3Client("https://api.test.com", "test_token")
+        
+        # Act
+        territories1 = client.dataset("territories")
+        territories2 = client.dataset("territories")
+        
+        # Assert - должны получить тот же объект
+        self.assertIs(territories1, territories2)
+    
+    def test_context_manager_support(self):
+        """Тест поддержки context manager (with statement)."""
+        # Arrange & Act
+        from b3sdk import B3Client
+        
+        with B3Client("https://api.test.com", "test_token") as client:
+            territories = client.dataset("territories")
+            
+            # Assert - внутри контекста все должно работать
+            self.assertIsNotNone(territories)
+            self.assertEqual(territories.dataset_code, "territories")
+    
+    def test_custom_transport_injection(self):
+        """Тест инъекции кастомного транспорта."""
+        # Arrange
+        from b3sdk import B3Client
+        from unittest.mock import Mock
+        
+        mock_transport = Mock()
+        mock_transport.request.return_value = {
+            'success': True,
+            'status_code': 200,
+            'json': {'id': 1},
+            'headers': {}
+        }
+        
+        # Act
+        client = B3Client("https://api.test.com", "test_token", transport=mock_transport)
+        
+        # Assert
+        self.assertIs(client.transport, mock_transport)
+        territories = client.dataset("territories")
+        result = territories.create({"name": "Test"})
+        
+        # Проверяем что mock был вызван
+        mock_transport.request.assert_called()
+        self.assertEqual(result['id'], 1)
+
+
+class TestB3SDKExceptions(unittest.TestCase):
+    """Тесты исключений B3SDK."""
+    
+    def test_exception_imports(self):
+        """Тест импорта всех исключений."""
+        # Act & Assert - импорты не должны вызывать ошибок
+        from b3sdk import (
+            B3SDKException,
+            ValidationError,
+            NotFoundError,
+            PermissionError,
+            NetworkError,
+            SchemaValidationError,
+            PermissionDeniedError,
+            ConfigurationError,
+            InitializationError
+        )
+    
+    def test_validation_error_creation(self):
+        """Тест создания ValidationError с деталями."""
+        # Arrange
+        from b3sdk import ValidationError
+        
+        validation_errors = {
+            "name": ["Field is required"],
+            "email": ["Invalid email format"]
+        }
+        
+        # Act
+        error = ValidationError(validation_errors)
+        
+        # Assert
+        self.assertIn("Validation failed", str(error))
+        self.assertEqual(error.validation_errors, validation_errors)
+        self.assertEqual(error.validation_errors["name"], ["Field is required"])
+    
+    def test_not_found_error(self):
+        """Тест NotFoundError."""
+        # Arrange & Act
+        from b3sdk import NotFoundError
+        error = NotFoundError("User", "123")
+        
+        # Assert
+        self.assertIn("User", str(error))
+        self.assertIn("123", str(error))
+        # Проверяем через details, так как атрибуты не сохраняются напрямую
+        self.assertEqual(error.details.get('resource_type'), "User")
+        self.assertEqual(error.details.get('resource_id'), "123")
+    
+    def test_permission_error(self):
+        """Тест PermissionError."""
+        # Arrange & Act
+        from b3sdk import PermissionError
+        error = PermissionError("admin", "Insufficient privileges")
+        
+        # Assert
+        self.assertEqual(error.required_permission, "admin")
+        self.assertIn("Insufficient privileges", str(error))
+    
+    def test_network_error(self):
+        """Тест NetworkError."""
+        # Arrange & Act
+        from b3sdk import NetworkError
+        error = NetworkError(404, "Not Found")
+        
+        # Assert
+        # NetworkError сохраняет status_code как атрибут
+        self.assertEqual(error.status_code, 404)
+        self.assertIn("Not Found", str(error))
+
+
+class TestHttpTransport(unittest.TestCase):
+    """Тесты HTTP транспорта."""
+    
+    def test_transport_initialization(self):
+        """Тест инициализации HttpTransport."""
+        # Arrange & Act
+        from b3sdk.transport.http import HttpTransport
+        transport = HttpTransport("https://api.test.com", "test_token")
+        
+        # Assert - должен добавить /api к base_url
+        self.assertEqual(transport.base_url, "https://api.test.com/api")
+        self.assertEqual(transport.token, "test_token")
+        self.assertEqual(transport.timeout, 30.0)
+    
+    def test_transport_with_api_suffix(self):
+        """Тест что /api не дублируется если уже есть."""
+        # Arrange & Act
+        from b3sdk.transport.http import HttpTransport
+        transport = HttpTransport("https://api.test.com/api", "test_token")
+        
+        # Assert - не должен добавить еще один /api
+        self.assertEqual(transport.base_url, "https://api.test.com/api")
+    
+    def test_mock_request_in_test_environment(self):
+        """Тест mock поведения в тестовом окружении."""
+        # Arrange
+        from b3sdk.transport.http import HttpTransport
+        transport = HttpTransport("https://api.test.com", "test_token")
+        
+        # Act - в тестовом окружении должен вернуть mock ответ
+        response = transport.request('GET', '/test/')
+        
+        # Assert
+        self.assertTrue(response['success'])
+        self.assertEqual(response['status_code'], 200)
+        self.assertIn('json', response)
+        self.assertIn('headers', response)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

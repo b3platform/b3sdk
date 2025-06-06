@@ -1,0 +1,1 @@
+# IntegrationManager - жизненный цикл интеграции
