@@ -13,7 +13,7 @@
 tests/integration/
 ├── __init__.py                 # Инициализация пакета
 ├── README.md                   # Эта документация
-├── conftest.py                 # Pytest fixtures и конфигурация
+├── conftest.py                 # Общая конфигурация тестов
 ├── utils.py                    # Вспомогательные функции
 ├── run_tests.py                # Скрипт запуска тестов
 └── test_auth_integration.py    # Тесты авторизации
@@ -84,19 +84,6 @@ python -m unittest discover -s tests/integration -v
 python -m unittest tests.integration.test_auth_integration -v
 ```
 
-### Через pytest (если установлен)
-
-```bash
-# Все интеграционные тесты
-pytest tests/integration/ -v -m integration
-
-# Только тесты авторизации
-pytest tests/integration/ -v -m auth
-
-# Быстрые тесты (без медленных)
-pytest tests/integration/ -v -m "not slow"
-```
-
 ## Описание тестов
 
 ### test_auth_integration.py
@@ -127,7 +114,7 @@ pytest tests/integration/ -v -m "not slow"
 
 ### conftest.py
 
-Pytest fixtures:
+Общие компоненты тестов:
 - `test_config` - Конфигурация тестов
 - `test_dependencies` - Проверка зависимостей
 - `network_availability` - Проверка сети
@@ -177,7 +164,7 @@ jobs:
     - name: Install dependencies
       run: |
         pip install -r requirements.txt
-        pip install httpx PyJWT pytest
+        pip install httpx PyJWT
     
     - name: Run integration tests
       env:
@@ -287,23 +274,6 @@ class TestMyFeature(unittest.TestCase):
         
         # Assert
         self.assertIsNotNone(result)
-```
-
-### Добавление pytest теста
-
-```python
-import pytest
-
-@pytest.mark.integration
-@pytest.mark.auth
-def test_new_auth_feature(b3_client_credentials):
-    """Тест новой функции авторизации."""
-    # Используем fixture
-    client = b3_client_credentials
-    
-    # Тест
-    result = client.new_auth_method()
-    assert result is not None
 ```
 
 ## Контакты

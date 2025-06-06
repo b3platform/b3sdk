@@ -138,51 +138,6 @@ def run_tests_unittest(test_dir, verbose=False, specific_test=None):
         return False
 
 
-def run_tests_pytest(test_dir, verbose=False, specific_test=None):
-    """Запускает тесты через pytest (если доступен)."""
-    try:
-        import pytest
-    except ImportError:
-        print("ℹ️  pytest не установлен, используется unittest")
-        return run_tests_unittest(test_dir, verbose, specific_test)
-    
-    print(f"\n🧪 Запуск тестов через pytest:")
-    
-    # Переходим в корневую директорию проекта
-    project_root = test_dir.parent.parent
-    
-    # Формируем команду
-    cmd = [sys.executable, "-m", "pytest"]
-    
-    # Указываем путь к тестам
-    if specific_test:
-        test_path = f"tests/integration/{specific_test}"
-    else:
-        test_path = "tests/integration/"
-    
-    cmd.append(test_path)
-    
-    # Добавляем флаги
-    if verbose:
-        cmd.extend(["-v", "-s"])
-    
-    # Показываем только интеграционные тесты
-    cmd.extend(["-m", "integration"])
-    
-    print(f"  Команда: {' '.join(cmd)}")
-    print(f"  Рабочая директория: {project_root}")
-    print("  " + "=" * 60)
-    
-    # Запускаем тесты
-    try:
-        result = subprocess.run(cmd, cwd=project_root)
-        return result.returncode == 0
-    except KeyboardInterrupt:
-        print("\n\n⚠️  Тесты прерваны пользователем")
-        return False
-    except Exception as e:
-        print(f"❌ Ошибка при запуске тестов: {e}")
-        return False
 
 
 def print_configuration():
@@ -233,9 +188,6 @@ def main():
 
   # Проверка окружения без запуска тестов
   python run_tests.py --check-only
-
-  # Использование pytest вместо unittest
-  python run_tests.py --pytest
         """
     )
     
@@ -260,12 +212,6 @@ def main():
         '--no-network-check',
         action='store_true',
         help='Пропустить проверку сети'
-    )
-    
-    parser.add_argument(
-        '--pytest',
-        action='store_true',
-        help='Использовать pytest вместо unittest'
     )
     
     args = parser.parse_args()
@@ -308,10 +254,7 @@ def main():
     print("🧪 ЗАПУСК ИНТЕГРАЦИОННЫХ ТЕСТОВ")
     print("=" * 70)
     
-    if args.pytest:
-        success = run_tests_pytest(test_dir, verbose=args.verbose, specific_test=args.test)
-    else:
-        success = run_tests_unittest(test_dir, verbose=args.verbose, specific_test=args.test)
+    success = run_tests_unittest(test_dir, verbose=args.verbose, specific_test=args.test)
     
     print("\n" + "=" * 70)
     if success:
