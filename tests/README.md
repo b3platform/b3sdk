@@ -38,8 +38,18 @@
 
 ## 🚀 Запуск тестов
 
-### Все тесты
+### Быстрый запуск (только unit-тесты)
 ```bash
+# Запускает только unit-тесты без интеграционных
+python tests/run_unit_tests_fast.py
+```
+
+### Все тесты (включая интеграционные)
+```bash
+# Учитывает переменную SKIP_INTEGRATION_TESTS из .env
+python tests/run_all_tests.py
+
+# Или стандартным способом
 python -m unittest discover tests -v
 ```
 
@@ -59,6 +69,11 @@ python -m unittest tests.test_query_builder_full -v
 ```bash
 python -m unittest tests.test_b3client_basic.TestB3ClientBasic.test_client_import_and_initialization -v
 ```
+
+### Управление интеграционными тестами
+В файле `.env` установите:
+- `SKIP_INTEGRATION_TESTS=true` - пропустить интеграционные тесты (по умолчанию)
+- `SKIP_INTEGRATION_TESTS=false` - запустить интеграционные тесты
 
 ## 📝 Соглашения
 

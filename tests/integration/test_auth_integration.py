@@ -39,25 +39,26 @@ from b3sdk.types.exceptions import (
 )
 from b3sdk.utils.testing import expected_not_implemented
 
-
-# Конфигурация из переменных окружения или значения по умолчанию
-TEST_BASE_URL = os.environ.get('B3_TEST_URL', 'https://app.test.oc.big3.ru')
-TEST_USERNAME = os.environ.get('B3_TEST_USERNAME', 'admin')
-TEST_PASSWORD = os.environ.get('B3_TEST_PASSWORD', 'yt45dEkQ')
-TEST_JWT_PRIVATE_KEY = os.environ.get('B3_TEST_JWT_PRIVATE_KEY', '')
-
-# Флаг для пропуска интеграционных тестов
-SKIP_INTEGRATION = os.environ.get('SKIP_INTEGRATION_TESTS', 'false').lower() == 'true'
+# Импортируем базовый класс для интеграционных тестов
+try:
+    from .base_integration_test import BaseIntegrationTest
+except ImportError:
+    # Если не можем импортировать, создаем временный класс
+    BaseIntegrationTest = unittest.TestCase
 
 # Проверка доступности сети
-def is_network_available():
+def is_network_available(url=None):
     """Проверяет доступность тестового сервера."""
     if not DEPS_AVAILABLE or not httpx:
         return False
     
+    # Если URL не передан, используем значение по умолчанию
+    if url is None:
+        url = os.environ.get('B3_TEST_URL', 'https://app.test.oc.big3.ru')
+    
     try:
         client = httpx.Client(timeout=5.0)
-        response = client.get(TEST_BASE_URL)
+        response = client.get(url)
         return response.status_code < 500
     except Exception:
         return False
@@ -66,17 +67,26 @@ def is_network_available():
             client.close()
 
 
-@skipIf(SKIP_INTEGRATION, "Интеграционные тесты отключены")
 @skipIf(not DEPS_AVAILABLE, "httpx или PyJWT не установлены")
-@skipIf(not is_network_available(), f"Тестовый сервер {TEST_BASE_URL} недоступен")
-class TestAuthenticationIntegration(unittest.TestCase):
+class TestAuthenticationIntegration(BaseIntegrationTest):
     """Интеграционные тесты системы авторизации с реальным API."""
     
     @classmethod
     def setUpClass(cls):
         """Предупреждение о выполнении интеграционных тестов."""
+        # Сначала проверяем SKIP_INTEGRATION_TESTS напрямую, чтобы избежать ошибок
+        skip_tests = os.environ.get('SKIP_INTEGRATION_TESTS', 'false').lower() == 'true'
+        if skip_tests:
+            raise unittest.SkipTest("Интеграционные тесты отключены (SKIP_INTEGRATION_TESTS=true)")
+            
+        super().setUpClass()  # Вызовет установку test_url и других атрибутов
+        
+        # Проверка доступности сети
+        if not is_network_available(cls.test_url):
+            raise unittest.SkipTest(f"Тестовый сервер {cls.test_url} недоступен")
+        
         warnings.warn(
-            f"Выполняются интеграционные тесты с {TEST_BASE_URL}",
+            f"Выполняются интеграционные тесты с {cls.test_url}",
             UserWarning
         )
     
@@ -89,9 +99,9 @@ class TestAuthenticationIntegration(unittest.TestCase):
         """Тест успешной авторизации через логин/пароль."""
         # Arrange
         print(f"\n=== ДЕТАЛЬНОЕ ТЕСТИРОВАНИЕ АВТОРИЗАЦИИ ЧЕРЕЗ CREDENTIALS ===")
-        print(f"🌐 URL сервера: {TEST_BASE_URL}")
-        print(f"👤 Имя пользователя: {TEST_USERNAME}")
-        print(f"🔐 Пароль (длина): {len(TEST_PASSWORD)} символов")
+        print(f"🌐 URL сервера: {self.test_url}")
+        print(f"👤 Имя пользователя: {self.test_username}")
+        print(f"🔐 Пароль (длина): {len(self.test_password)} символов")
         print(f"🕐 Время начала теста: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         
         # Act
@@ -100,9 +110,9 @@ class TestAuthenticationIntegration(unittest.TestCase):
             start_time = time.time()
             
             client = B3Client.from_credentials(
-                base_url=TEST_BASE_URL,
-                username=TEST_USERNAME,
-                password=TEST_PASSWORD,
+                base_url=self.test_url,
+                username=self.test_username,
+                password=self.test_password,
                 use_mock=False  # ВАЖНО: реальные запросы для интеграционного теста
             )
             
@@ -218,8 +228,8 @@ class TestAuthenticationIntegration(unittest.TestCase):
         # Act & Assert
         with self.assertRaises(AuthenticationError) as ctx:
             client = B3Client.from_credentials(
-                base_url=TEST_BASE_URL,
-                username=TEST_USERNAME,
+                base_url=self.test_url,
+                username=self.test_username,
                 password=wrong_password,
                 use_mock=False  # ВАЖНО: реальные запросы для интеграционного теста
             )
@@ -241,7 +251,7 @@ class TestAuthenticationIntegration(unittest.TestCase):
         client = B3Client.from_credentials(
             base_url=TEST_BASE_URL,
             username=TEST_USERNAME,
-            password=TEST_PASSWORD,
+            password=self.test_password,
             use_mock=False  # ВАЖНО: реальные запросы для интеграционного теста
         )
         
@@ -364,7 +374,7 @@ class TestAuthenticationIntegration(unittest.TestCase):
         client = B3Client.from_credentials(
             base_url=TEST_BASE_URL,
             username=TEST_USERNAME,
-            password=TEST_PASSWORD,
+            password=self.test_password,
             use_mock=False  # ВАЖНО: реальные запросы для интеграционного теста
         )
         
@@ -397,15 +407,16 @@ class TestAuthenticationIntegration(unittest.TestCase):
             "Хотя бы один запрос должен быть успешным"
         )
     
-    @skipIf(not TEST_JWT_PRIVATE_KEY, "JWT приватный ключ не предоставлен")
     def test_jwt_auth_success(self):
         """Тест JWT авторизации (если доступен приватный ключ)."""
+        if not self.test_jwt_key:
+            self.skipTest("JWT приватный ключ не предоставлен")
         # Arrange
         print(f"\n=== Тестирование JWT авторизации ===")
         
         jwt_payload = {
             "user": {
-                "email": f"{TEST_USERNAME}@example.com",
+                "email": f"{self.test_username}@example.com",
                 "esiaId": "test-esia-id-123"
             },
             "roles": ["admin", "test_role"],
@@ -420,7 +431,7 @@ class TestAuthenticationIntegration(unittest.TestCase):
             client = B3Client.from_jwt(
                 base_url=TEST_BASE_URL,
                 jwt_payload=jwt_payload,
-                private_key=TEST_JWT_PRIVATE_KEY,
+                private_key=self.test_jwt_key,
                 use_mock=False  # ВАЖНО: реальные запросы для интеграционного теста
             )
             
@@ -448,7 +459,7 @@ class TestAuthenticationIntegration(unittest.TestCase):
         client = B3Client.from_credentials(
             base_url=TEST_BASE_URL,
             username=TEST_USERNAME,
-            password=TEST_PASSWORD,
+            password=self.test_password,
             timeout=0.001,  # 1 миллисекунда - гарантированный таймаут
             use_mock=False  # ВАЖНО: реальные запросы для интеграционного теста
         )
@@ -470,7 +481,7 @@ class TestAuthenticationIntegration(unittest.TestCase):
         client = B3Client.from_credentials(
             base_url=TEST_BASE_URL,
             username=TEST_USERNAME,
-            password=TEST_PASSWORD,
+            password=self.test_password,
             use_mock=False  # ВАЖНО: реальные запросы для интеграционного теста
         )
         
@@ -503,7 +514,7 @@ class TestAuthenticationIntegration(unittest.TestCase):
         client = B3Client.from_credentials(
             base_url=TEST_BASE_URL,
             username=TEST_USERNAME,
-            password=TEST_PASSWORD,
+            password=self.test_password,
             use_mock=False
         )
         
@@ -516,7 +527,7 @@ class TestAuthenticationIntegration(unittest.TestCase):
         client = B3Client.from_credentials(
             base_url=TEST_BASE_URL,  # Даже с 'test' в URL
             username=TEST_USERNAME,
-            password=TEST_PASSWORD,
+            password=self.test_password,
             use_mock=True  # Явно указываем mock режим
         )
         
@@ -532,9 +543,9 @@ class TestAuthenticationIntegration(unittest.TestCase):
             # Создаем клиент без явного указания use_mock
             # для URL с 'test' - должно выдать warning
             client = B3Client.from_credentials(
-                base_url=TEST_BASE_URL,  # содержит 'test'
-                username=TEST_USERNAME,
-                password=TEST_PASSWORD
+                base_url=self.test_url,  # содержит 'test'
+                username=self.test_username,
+                password=self.test_password
                 # use_mock=None (по умолчанию)
             )
             
@@ -546,12 +557,11 @@ class TestAuthenticationIntegration(unittest.TestCase):
         self.assertIn("force_real_requests=True", warning_message)
 
 
-class TestAuthenticationPerformance(unittest.TestCase):
+class TestAuthenticationPerformance(BaseIntegrationTest):
     """Тесты производительности системы авторизации."""
     
-    @skipIf(SKIP_INTEGRATION, "Интеграционные тесты отключены")
     @skipIf(not DEPS_AVAILABLE, "httpx или PyJWT не установлены") 
-    @skipIf(not is_network_available(), f"Тестовый сервер {TEST_BASE_URL} недоступен")
+    @skipIf(not is_network_available(), "Тестовый сервер недоступен")
     def test_token_caching_performance(self):
         """Тест что токены кэшируются и не запрашиваются каждый раз."""
         # Arrange
@@ -560,7 +570,7 @@ class TestAuthenticationPerformance(unittest.TestCase):
         client = B3Client.from_credentials(
             base_url=TEST_BASE_URL,
             username=TEST_USERNAME,
-            password=TEST_PASSWORD,
+            password=self.test_password,
             use_mock=False  # ВАЖНО: реальные запросы для интеграционного теста
         )
         
@@ -615,8 +625,8 @@ if __name__ == '__main__':
     print("=" * 70)
     print("B3SDK Authentication Integration Tests")
     print("=" * 70)
-    print(f"Test Server: {TEST_BASE_URL}")
-    print(f"Username: {TEST_USERNAME}")
+    print(f"Test Server: {os.environ.get('B3_TEST_URL', 'https://app.test.oc.big3.ru')}")
+    print(f"Username: {os.environ.get('B3_TEST_USERNAME', 'admin')}")
     print(f"Network Available: {is_network_available()}")
     print(f"Dependencies: httpx={'✓' if httpx else '✗'}, jwt={'✓' if jwt else '✗'}")
     print("=" * 70)
