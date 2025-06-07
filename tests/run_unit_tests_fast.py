@@ -11,24 +11,7 @@ import time
 # Добавляем путь к проекту
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Список unit-тестов для запуска (без интеграционных)
-UNIT_TEST_MODULES = [
-    'tests.test_b3client_basic',
-    'tests.test_b3client_crud',
-    'tests.test_b3client_integration',
-    'tests.test_config',
-    'tests.test_factories',
-    'tests.test_query_builder_full',
-    'tests.test_authentication',
-    'tests.test_transport_mock_control',
-    'tests.test_uc001_crud_operations',
-    'tests.test_uc002_query_builder',
-    'tests.test_uc003_event_driven',
-    'tests.test_uc004_bulk_operations',
-    'tests.test_uc005_integration_config',
-    'tests.test_uc006_portal_builder',
-    'tests.test_uc007_eav_json',
-]
+# Для новой структуры используем discovery вместо списка модулей
 
 def main():
     """Запуск unit-тестов."""
@@ -44,13 +27,15 @@ def main():
     suite = unittest.TestSuite()
     
     # Загружаем только unit тесты
-    for module_name in UNIT_TEST_MODULES:
-        try:
-            module = loader.loadTestsFromName(module_name)
-            suite.addTests(module)
-            print(f"✓ Загружен модуль: {module_name}")
-        except Exception as e:
-            print(f"✗ Ошибка загрузки {module_name}: {e}")
+    test_dir = os.path.dirname(os.path.abspath(__file__))
+    unit_dir = os.path.join(test_dir, 'unit')
+    
+    if os.path.exists(unit_dir):
+        print("Загрузка unit тестов...")
+        unit_tests = loader.discover(unit_dir, pattern='test_*.py', top_level_dir=test_dir)
+        suite.addTests(unit_tests)
+    else:
+        print("Директория unit тестов не найдена!")
     
     print(f"\nЗапуск {suite.countTestCases()} unit-тестов...\n")
     

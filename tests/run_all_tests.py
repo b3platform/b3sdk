@@ -46,10 +46,19 @@ def main():
     # Создаем test suite
     suite = unittest.TestSuite()
     
-    # Загружаем основные тесты
-    print("Загрузка основных тестов...")
-    main_tests = test_loader.discover(test_dir, pattern='test_*.py', top_level_dir=test_dir)
-    suite.addTests(main_tests)
+    # Загружаем unit тесты
+    print("Загрузка unit тестов...")
+    unit_dir = os.path.join(test_dir, 'unit')
+    if os.path.exists(unit_dir):
+        unit_tests = test_loader.discover(unit_dir, pattern='test_*.py', top_level_dir=test_dir)
+        suite.addTests(unit_tests)
+    
+    # Загружаем scenario тесты
+    print("Загрузка scenario тестов...")
+    scenarios_dir = os.path.join(test_dir, 'scenarios')
+    if os.path.exists(scenarios_dir):
+        scenario_tests = test_loader.discover(scenarios_dir, pattern='test_*.py', top_level_dir=test_dir)
+        suite.addTests(scenario_tests)
     
     # Загружаем интеграционные тесты
     integration_dir = os.path.join(test_dir, 'integration')
