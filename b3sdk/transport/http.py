@@ -51,6 +51,8 @@ class HttpTransport:
         self.timeout = timeout
         self.api_version = api_version
         self._force_real_requests = force_real_requests  # Инкапсуляция
+        self._session = None  # Для переиспользования соединений
+        self._owns_session = False  # Флаг владения session для правильного закрытия
         
         # Добавляем /api к base_url автоматически
         if not self.base_url.endswith('/api'):
@@ -129,8 +131,14 @@ class HttpTransport:
             return self._mock_request(method, url, params, json, request_headers)
         
         try:
-            # Выполнение запроса
-            response = requests.request(
+            # Создаем session для переиспользования соединений (решает ResourceWarning)
+            if self._session is None and requests is not None:
+                self._session = requests.Session()
+                self._owns_session = True  # Мы создали session, мы его закроем
+            
+            # Выполнение запроса через session
+            session = self._session if self._session else requests
+            response = session.request(
                 method=method.upper(),
                 url=url,
                 params=params,
@@ -250,3 +258,26 @@ class HttpTransport:
             'json': {'id': 1, 'name': 'test'},
             'headers': {'Content-Type': 'application/json'}
         }
+    
+    def close(self):
+        """Закрывает HTTP session и освобождает ресурсы."""
+        if self._session is not None and self._owns_session:
+            try:
+                self._session.close()
+            except Exception:
+                pass  # Игнорируем ошибки при закрытии
+            finally:
+                self._session = None
+                self._owns_session = False
+    
+    def __enter__(self):
+        """Поддержка контекстного менеджера."""
+        return self
+    
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        """Закрытие ресурсов при выходе из контекста."""
+        self.close()
+    
+    def __del__(self):
+        """Закрываем session при удалении объекта."""
+        self.close()

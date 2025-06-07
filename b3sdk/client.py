@@ -346,15 +346,33 @@ class B3Client:
             'statuses': []
         }
     
+    def close(self):
+        """Закрывает все ресурсы клиента и освобождает соединения."""
+        # Закрываем транспорт если он создан
+        if self._transport is not None:
+            # Проверяем есть ли метод close у транспорта
+            if hasattr(self._transport, 'close'):
+                self._transport.close()
+            # Для AuthenticatedTransport нужно закрыть базовый транспорт
+            elif hasattr(self._transport, 'base_transport'):
+                base = self._transport.base_transport
+                if hasattr(base, 'close'):
+                    base.close()
+    
     def __enter__(self):
         """Context manager входа."""
         return self
     
     def __exit__(self, exc_type, exc_val, exc_tb):
-        """Context manager выхода."""
-        # Закрытие соединений если необходимо
-        if hasattr(self._transport, 'close'):
-            self._transport.close()
+        """Context manager выхода - закрывает ресурсы."""
+        self.close()
+    
+    def __del__(self):
+        """Закрытие ресурсов при удалении объекта."""
+        try:
+            self.close()
+        except Exception:
+            pass  # Игнорируем ошибки при сборке мусора
     
     def __repr__(self) -> str:
         """Строковое представление клиента."""
