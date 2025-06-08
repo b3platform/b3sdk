@@ -98,7 +98,7 @@ class TestQuerySetKwargsFilter(unittest.TestCase):
         qs = self.dataset.filter(
             participant__name__icontains="test",
             attrs_vals__city="Moscow",
-            metadata__tags__contains="important"
+            metadata__tags__contains="important"  # contains для строк, не списков
         )
         
         self.assertEqual(len(qs._filters), 3)
@@ -186,6 +186,11 @@ class TestQuerySetKwargsFilter(unittest.TestCase):
         
         # Фильтр должен быть добавлен (как поле name__unknown_lookup с lookup exact)
         self.assertEqual(len(qs._filters), 1)
+        
+        # Проверяем что это интерпретируется как поле, а не lookup
+        params = qs._build_params()
+        self.assertIn("name__unknown_lookup", params)  # Поле с exact lookup
+        self.assertEqual(params["name__unknown_lookup"], "test")
     
     def test_empty_kwargs(self):
         """Тест filter() без аргументов."""
@@ -226,6 +231,67 @@ class TestQuerySetKwargsFilter(unittest.TestCase):
         self.assertEqual(params['archived__not'], "true")
 
 
+    def test_duplicate_field_filters(self):
+        """Тест поведения при дублирующихся фильтрах для одного поля."""
+        # В Python kwargs не может быть дублирующих ключей,
+        # но через цепочку filter() можно
+        qs = self.dataset\
+            .filter(status="active")\
+            .filter(status="pending")  # Перезапишет предыдущий
+        
+        params = qs._build_params()
+        
+        # В текущей реализации последний фильтр перезаписывает предыдущий
+        # TODO: возможно стоит выбрасывать предупреждение?
+        self.assertEqual(params["status"], "pending")
+    
+    def test_special_values_handling(self):
+        """Тест обработки специальных значений в kwargs."""
+        qs = self.dataset.filter(
+            # Пустая строка
+            field1="",
+            # Ноль
+            field2=0,
+            # Пустой список для __in
+            field3__in=[],
+            # Float
+            price=99.99
+        )
+        
+        params = qs._build_params()
+        
+        # Все значения должны сохраняться
+        self.assertEqual(params['field1'], "")
+        self.assertEqual(params['field2'], 0)
+        self.assertEqual(params['field3__in'], "")  # Пустой список -> пустая строка
+        self.assertEqual(params['price'], 99.99)
+
+
+    def test_unicode_and_special_chars(self):
+        """Тест обработки unicode и специальных символов."""
+        qs = self.dataset.filter(
+            # Unicode
+            name="Москва",
+            city__icontains="Санкт-Петербург",
+            # Специальные символы
+            description="Test & Demo",
+            tags__in=["tag1", "tag/2", "tag:3"],
+            # Emoji
+            status="✅"
+        )
+        
+        params = qs._build_params()
+        
+        # Unicode должен передаваться как есть
+        self.assertEqual(params['name'], "Москва")
+        self.assertEqual(params['city__icontains'], "Санкт-Петербург")
+        
+        # Специальные символы тоже
+        self.assertEqual(params['description'], "Test & Demo")
+        self.assertEqual(params['tags__in'], "tag1,tag/2,tag:3")
+        self.assertEqual(params['status'], "✅")
+
+
 class TestQuerySetKwargsIntegration(unittest.TestCase):
     """Интеграционные тесты kwargs в QuerySet."""
     
@@ -242,10 +308,10 @@ class TestQuerySetKwargsIntegration(unittest.TestCase):
         
         # Сложный запрос без Q объектов
         qs = self.dataset.filter(
+            # F выражение должен идти первым (позиционный аргумент)
+            F("population") > 50000,
             # Используем __in для OR условий
             type__in=["city", "town"],
-            # F выражение
-            F("population") > 50000,
             # Простые kwargs
             country="Russia",
             # Kwargs с лукапами
