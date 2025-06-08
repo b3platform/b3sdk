@@ -463,7 +463,7 @@ class QuerySet:
                     }
                     
                     lookup = operator_to_lookup.get(operator, operator)
-                    filter_cond = FilterCondition(arg.field_path, lookup, value)
+                    filter_cond = FilterCondition(arg.field, lookup, value)
                     new_qs._filters.append(filter_cond)
                     
             elif hasattr(arg, 'to_filter_expression'):

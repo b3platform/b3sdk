@@ -120,6 +120,25 @@ class TestRefactoringIntegration(unittest.TestCase):
         self.assertIn("name", params)
         self.assertIn("count__gt", params)
         self.assertIn("tags__contains", params)
+    
+    def test_f_expression_with_lookups_field_name(self):
+        """F выражения с лукапами должны правильно извлекать имя поля."""
+        qs = self.dataset.filter(
+            F("name__icontains") == "test",
+            F("price__gte") == 100,
+            F("tags__in") == ["a", "b"]
+        )
+        
+        params = qs._build_params()
+        
+        # Проверяем что имена полей правильные (без дублирования лукапов)
+        self.assertEqual(params["name__icontains"], "test")
+        self.assertEqual(params["price__gte"], 100)
+        self.assertEqual(params["tags__in"], "a,b")
+        
+        # Не должно быть name__icontains__icontains
+        self.assertNotIn("name__icontains__icontains", params)
+        self.assertNotIn("price__gte__gte", params)
 
 
 if __name__ == '__main__':

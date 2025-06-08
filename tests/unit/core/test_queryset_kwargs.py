@@ -33,13 +33,14 @@ class TestQuerySetKwargsFilter(unittest.TestCase):
         # Должно быть 3 фильтра
         self.assertEqual(len(qs._filters), 3)
         
-        # Проверяем преобразование в фильтры
+        # Проверяем преобразование в URL параметры
         params = qs._build_params()
-        filter_expr = params.get('filter_expression', '')
         
-        self.assertIn('data.name == "Test"', filter_expr)
-        self.assertIn('data.status == "active"', filter_expr)
-        self.assertIn('data.count == 42', filter_expr)
+        # Новый API: отдельные URL параметры вместо filter_expression
+        self.assertEqual(params['name'], "Test")
+        self.assertEqual(params['status'], "active")
+        self.assertEqual(params['count'], 42)
+        self.assertNotIn('filter_expression', params)
     
     def test_kwargs_with_lookups(self):
         """Тест kwargs с Django lookups."""
@@ -53,12 +54,13 @@ class TestQuerySetKwargsFilter(unittest.TestCase):
         self.assertEqual(len(qs._filters), 4)
         
         params = qs._build_params()
-        filter_expr = params.get('filter_expression', '')
         
-        self.assertIn('data.name.icontains("test")', filter_expr)
-        self.assertIn('data.price >= 100', filter_expr)
-        self.assertIn('data.tags in ["tag1", "tag2"]', filter_expr)
-        self.assertIn('date(data.created) == "2024-01-15"', filter_expr)
+        # Новый API: URL параметры с лукапами
+        self.assertEqual(params['name__icontains'], "test")
+        self.assertEqual(params['price__gte'], 100)
+        self.assertEqual(params['tags__in'], "tag1,tag2")
+        self.assertEqual(params['created__date'], "2024-01-15")
+        self.assertNotIn('filter_expression', params)
     
     def test_kwargs_mixed_with_f_expressions(self):
         """Тест смешивания kwargs и F выражений."""
@@ -73,11 +75,12 @@ class TestQuerySetKwargsFilter(unittest.TestCase):
         self.assertEqual(len(qs._filters), 3)
         
         params = qs._build_params()
-        filter_expr = params.get('filter_expression', '')
         
-        self.assertIn('data.population > 1000000', filter_expr)
-        self.assertIn('data.type == "city"', filter_expr)
-        self.assertIn('data.status in ["active", "verified"]', filter_expr)
+        # Новый API: все преобразуется в URL параметры
+        self.assertEqual(params['population__gt'], 1000000)
+        self.assertEqual(params['type'], "city")
+        self.assertEqual(params['status__in'], "active,verified")
+        self.assertNotIn('filter_expression', params)
     
     def test_kwargs_with_in_lookup_for_or_logic(self):
         """Тест использования __in вместо Q объектов для OR логики."""
@@ -95,17 +98,17 @@ class TestQuerySetKwargsFilter(unittest.TestCase):
         qs = self.dataset.filter(
             participant__name__icontains="test",
             attrs_vals__city="Moscow",
-            metadata__tags__contains=["important"]
+            metadata__tags__contains="important"
         )
         
         self.assertEqual(len(qs._filters), 3)
         
         params = qs._build_params()
-        filter_expr = params.get('filter_expression', '')
         
-        self.assertIn('data.participant__name.icontains("test")', filter_expr)
-        self.assertIn('data.attrs_vals__city == "Moscow"', filter_expr)
-        self.assertIn('data.metadata__tags.contains(["important"])', filter_expr)
+        # URL параметры для вложенных полей
+        self.assertEqual(params['participant__name__icontains'], "test")
+        self.assertEqual(params['attrs_vals__city'], "Moscow")
+        self.assertEqual(params['metadata__tags__contains'], "important")
     
     def test_all_lookup_types_via_kwargs(self):
         """Тест всех типов лукапов через kwargs."""
@@ -154,25 +157,24 @@ class TestQuerySetKwargsFilter(unittest.TestCase):
         )
         
         params = qs._build_params()
-        filter_expr = params.get('filter_expression', '')
         
-        # Булевы значения должны быть без кавычек
-        self.assertIn('data.is_active == True', filter_expr)
-        self.assertIn('data.is_deleted == False', filter_expr)
-        self.assertIn('data.verified == True', filter_expr)
+        # Булевы значения преобразуются в строки
+        self.assertEqual(params['is_active'], "true")
+        self.assertEqual(params['is_deleted'], "false")
+        self.assertEqual(params['verified'], "true")
     
     def test_none_value_handling(self):
         """Тест обработки None значений."""
         qs = self.dataset.filter(
             field__exact=None,
-            field__isnull=True  # Эквивалентно
+            field2__isnull=True
         )
         
         params = qs._build_params()
-        filter_expr = params.get('filter_expression', '')
         
-        # None должен преобразовываться в is null
-        self.assertIn('is null', filter_expr)
+        # None остается None, isnull преобразуется в "true"
+        self.assertEqual(params['field'], None)
+        self.assertEqual(params['field2__isnull'], "true")
     
     def test_invalid_lookup_warning_in_kwargs(self):
         """Тест предупреждения для неизвестных лукапов в kwargs."""
@@ -213,14 +215,15 @@ class TestQuerySetKwargsFilter(unittest.TestCase):
             archived=True
         )
         
-        # Должно добавить в _excludes
-        self.assertEqual(len(qs._excludes), 2)
+        # exclude() теперь добавляет в _filters с __not lookups
+        self.assertEqual(len(qs._filters), 2)
+        self.assertEqual(len(qs._excludes), 0)
         
         params = qs._build_params()
-        filter_expr = params.get('filter_expression', '')
         
-        # Exclude должен генерировать NOT
-        self.assertIn('NOT', filter_expr)
+        # exclude преобразуется в __not lookups
+        self.assertEqual(params['status__not'], "deleted")
+        self.assertEqual(params['archived__not'], "true")
 
 
 class TestQuerySetKwargsIntegration(unittest.TestCase):
@@ -257,10 +260,15 @@ class TestQuerySetKwargsIntegration(unittest.TestCase):
         ).limit(100)
         
         # Проверяем структуру запроса
-        self.assertEqual(len(qs._filters), 6)
-        self.assertEqual(len(qs._excludes), 1)
+        # exclude() добавляет в _filters с __not_in lookup
+        self.assertEqual(len(qs._filters), 7)  # 6 фильтров + 1 exclude
+        self.assertEqual(len(qs._excludes), 0)
         self.assertEqual(qs._order_by_fields, ["-population", "name"])
         self.assertEqual(qs._limit_value, 100)
+        
+        # Проверяем параметры
+        params = qs._build_params()
+        self.assertEqual(params['status__not_in'], "destroyed,abandoned")
     
     def test_real_world_example(self):
         """Тест реального примера использования."""
@@ -278,9 +286,18 @@ class TestQuerySetKwargsIntegration(unittest.TestCase):
         # Проверяем что запрос построен правильно
         params = active_users._build_params()
         
-        self.assertIn('filter_expression', params)
+        # Новый API: нет filter_expression
+        self.assertNotIn('filter_expression', params)
         self.assertIn('ordering', params)
         self.assertEqual(params['ordering'], '-last_login')
+        
+        # Проверяем все URL параметры
+        self.assertEqual(params['status'], 'active')
+        self.assertEqual(params['email__iendswith'], '@example.com')
+        self.assertEqual(params['profile__city__in'], 'Moscow,Saint Petersburg')
+        self.assertEqual(params['last_login__date'], '2024-01-15')
+        self.assertEqual(params['is_verified'], 'true')
+        self.assertEqual(params['role__not'], 'blocked')
 
 
 if __name__ == '__main__':
