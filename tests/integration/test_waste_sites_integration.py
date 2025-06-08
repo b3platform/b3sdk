@@ -353,15 +353,20 @@ class TestWasteSitesIntegration(BaseIntegrationTest):
             waste_sites = self.client.dataset("waste_site", model_name="waste_site")
             
             # Создаем сложный запрос с использованием F() объектов
+            # Примечание: для проверки NOT NULL используем exclude с isnull()
+            # Это генерирует параметры вида: lat__isnull=false в URL
             query = waste_sites.filter(
-                F("is_deleted") == False,
-                F("lat").is_not_null(),
-                F("lon").is_not_null()
+                F("is_deleted") == False
+            ).exclude(
+                F("lat").isnull()
+            ).exclude(
+                F("lon").isnull()
             ).limit(5)
                     
             result = query.execute()
             
             logger.info(f"✓ Найдено записей с координатами: {len(result)}")
+            self.assertTrue(result, "Должны быть результаты")
             
             # Проверяем что у всех есть координаты
             for item in result:
