@@ -1,12 +1,24 @@
 """
 Публичный API для построения запросов с Query Builder.
 
-Включает F() функцию для создания field expressions и специализированные исключения.
+Включает:
+- F() функцию для создания field expressions
+- Специализированные исключения для обработки ошибок
+
+ВАЖНО: Q объекты были удалены из-за несовместимости с универсальным эндпоинтом.
+Используйте filter() с __in lookups для OR логики.
 
 Примеры использования:
     from b3sdk import B3Client, F
     from b3sdk.api.query import FieldError, QueryError
     
+    # F выражения для фильтров
+    territories.filter(F("population") > 1000000)
+    
+    # Вместо Q объектов используйте __in
+    territories.filter(name__in=["Москва", "Санкт-Петербург"])
+    
+    # Обработка ошибок
     try:
         results = territories.filter(F("invalid_field") == "value").execute()
     except FieldError as e:
@@ -14,8 +26,8 @@
     except QueryError as e:
         print(f"Query error: {e.message}")
 """
-from typing import List
-from b3sdk.core.query_builder import F as _F, FieldExpression
+from typing import List, Dict, Any, Union
+from b3sdk.core.query_builder import F as _F, FieldExpression, FilterExpression, LogicalExpression
 from b3sdk.types.exceptions import B3SDKException
 
 

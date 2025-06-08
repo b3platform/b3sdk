@@ -210,11 +210,9 @@ class DatasetRepository:
         if args:
             qs = qs.filter(*args)
         
-        # Обрабатываем kwargs для обратной совместимости
+        # Обрабатываем kwargs - передаем их напрямую в QuerySet
         if kwargs:
-            from b3sdk.core.query_builder import F
-            for field, value in kwargs.items():
-                qs = qs.filter(F(field) == value)
+            qs = qs.filter(**kwargs)
         
         return qs
     
@@ -222,35 +220,27 @@ class DatasetRepository:
         """
         Создание QuerySet с исключающими фильтрами.
         
+        ВАЖНО: Из-за ограничений API, exclude() поддерживает только простые 
+        исключения через kwargs. F выражения и Q объекты не поддерживаются.
+        
         Args:
-            *args: FilterExpression объекты для исключения
-            **kwargs: Простые условия исключения
+            **kwargs: Простые условия исключения (field=value или field__lookup=value)
             
         Returns:
             QuerySet объект с исключающими фильтрами
             
         Examples:
-            from b3sdk.api.query import F
-            
-            territories.exclude(F("is_deleted") == True)
+            # Простое исключение
             territories.exclude(status="deleted")
+            
+            # Исключение из списка  
+            territories.exclude(type__in=["archived", "draft"])
         """
         from b3sdk.core.query_builder import QuerySet
         
-        # Создаем QuerySet
+        # Создаем QuerySet и передаем параметры напрямую
         qs = QuerySet(self.dataset_code, self.transport)
-        
-        # Обрабатываем F() объекты
-        if args:
-            qs = qs.exclude(*args)
-        
-        # Обрабатываем kwargs
-        if kwargs:
-            from b3sdk.core.query_builder import F
-            for field, value in kwargs.items():
-                qs = qs.exclude(F(field) == value)
-        
-        return qs
+        return qs.exclude(*args, **kwargs)
     
     def search(self, query: str) -> 'QuerySet':
         """
