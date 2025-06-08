@@ -24,22 +24,30 @@ if TYPE_CHECKING:
 class DatasetRepository:
     """Репозиторий для работы с dataset через универсальный эндпоинт."""
     
-    def __init__(self, dataset_code: str, transport: Transport):
+    def __init__(self, dataset_code: str, transport: Transport, model_name: Optional[str] = None):
         """
         Инициализация репозитория.
         
         Args:
-            dataset_code: Код dataset (без префикса wf__)
+            dataset_code: Код dataset (DocType.code) без префикса wf__
             transport: Транспорт для HTTP запросов
+            model_name: Имя модели/таблицы (если отличается от dataset_code)
         """
         self.dataset_code = dataset_code
         self.transport = transport
         self._prefix = "wf__"
+        # Если model_name не указан, используем dataset_code
+        self.model_name = model_name or dataset_code
     
     @property
     def full_dataset_code(self) -> str:
-        """Полный код dataset с префиксом wf__."""
-        return f"{self._prefix}{self.dataset_code}"
+        """
+        Полный код dataset с префиксом wf__ в формате:
+        wf__<model_name>__<dataset_code>
+        
+        Например: wf__waste_site__waste_site
+        """
+        return f"{self._prefix}{self.model_name}__{self.dataset_code}"
     
     def create(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """

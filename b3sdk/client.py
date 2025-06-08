@@ -108,27 +108,36 @@ class B3Client:
             
         return self._transport
     
-    def dataset(self, dataset_code: str) -> DatasetRepository:
+    def dataset(self, dataset_code: str, model_name: Optional[str] = None) -> DatasetRepository:
         """
         Получение репозитория для работы с указанным dataset.
         
         Args:
-            dataset_code: Код dataset (без префикса wf__)
+            dataset_code: Код dataset (DocType.code) без префикса wf__
+            model_name: Имя модели/таблицы (если отличается от dataset_code)
             
         Returns:
             DatasetRepository для выполнения CRUD операций
             
         Example:
+            >>> # Если model_name совпадает с dataset_code
             >>> territories = client.dataset("territories")
-            >>> territory = territories.create({"name": "Москва", "type": "city"})
+            >>> 
+            >>> # Если model_name отличается от dataset_code
+            >>> waste_sites = client.dataset("waste_site", model_name="waste_site")
+            >>> # Результирующий URL: /wf__waste_site__waste_site/
         """
-        if dataset_code not in self._dataset_repositories:
-            self._dataset_repositories[dataset_code] = DatasetRepository(
+        # Используем комбинацию dataset_code и model_name как ключ
+        cache_key = f"{model_name or dataset_code}::{dataset_code}"
+        
+        if cache_key not in self._dataset_repositories:
+            self._dataset_repositories[cache_key] = DatasetRepository(
                 dataset_code=dataset_code,
-                transport=self.transport
+                transport=self.transport,
+                model_name=model_name
             )
         
-        return self._dataset_repositories[dataset_code]
+        return self._dataset_repositories[cache_key]
     
     @classmethod
     def from_token(
