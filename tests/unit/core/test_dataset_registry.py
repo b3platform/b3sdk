@@ -1,7 +1,14 @@
 """
-Тесты для класса DatasetRegistry - сервис обнаружения схем датасетов.
+Unit тесты для DatasetRegistry - сервиса обнаружения схем датасетов.
 
-TDD: RED phase - пишем тесты до реализации.
+Тестируем:
+- Сканирование директорий и поиск *_dataset.json файлов  
+- Парсинг и валидацию схем
+- Обработку конфликтов (дубликатов)
+- Игнорирование невалидных файлов
+- Кеширование результатов
+- ADR-012: model="docitem" по умолчанию
+- Edge cases и граничные условия
 """
 import unittest
 from unittest.mock import patch, mock_open, MagicMock
@@ -11,7 +18,7 @@ import tempfile
 import shutil
 import os
 
-# Импорт классов, которые еще не существуют (TDD RED phase)
+# Импорты для тестирования
 from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk.core.dataset_schema import DatasetSchema
 from b3sdk.types.exceptions import SchemaDiscoveryError, SchemaConflictError
@@ -28,8 +35,7 @@ class TestDatasetRegistryBasics(unittest.TestCase):
         self.datasets_dir.mkdir()
         
         # Очищаем кеш перед каждым тестом
-        if hasattr(DatasetRegistry.discover_datasets, 'cache_clear'):
-            DatasetRegistry.discover_datasets.cache_clear()
+        DatasetRegistry.clear_cache()
     
     def tearDown(self):
         """Очистка временных директорий."""
@@ -158,8 +164,7 @@ class TestDatasetRegistryErrorHandling(unittest.TestCase):
         self.datasets_dir = Path(self.test_dir) / "datasets"
         self.datasets_dir.mkdir()
         
-        if hasattr(DatasetRegistry.discover_datasets, 'cache_clear'):
-            DatasetRegistry.discover_datasets.cache_clear()
+        DatasetRegistry.clear_cache()
     
     def tearDown(self):
         """Очистка."""
@@ -283,8 +288,7 @@ class TestDatasetRegistryGetSchema(unittest.TestCase):
         self.datasets_dir = Path(self.test_dir) / "datasets"
         self.datasets_dir.mkdir()
         
-        if hasattr(DatasetRegistry.discover_datasets, 'cache_clear'):
-            DatasetRegistry.discover_datasets.cache_clear()
+        DatasetRegistry.clear_cache()
         
         # Создаем тестовые схемы
         schema1 = {
@@ -387,8 +391,7 @@ class TestDatasetRegistryIntegration(unittest.TestCase):
         self.datasets_dir = Path(self.test_dir) / "datasets"
         self.datasets_dir.mkdir()
         
-        if hasattr(DatasetRegistry.discover_datasets, 'cache_clear'):
-            DatasetRegistry.discover_datasets.cache_clear()
+        DatasetRegistry.clear_cache()
     
     def tearDown(self):
         """Очистка."""
@@ -446,7 +449,284 @@ class TestDatasetRegistryIntegration(unittest.TestCase):
                 
                 # И dataset_code тоже "product"
                 self.assertEqual(schemas["product"].dataset_code, "product")
+    
+    def test_schema_file_encoding(self):
+        """Схемы с UTF-8 символами должны корректно загружаться."""
+        schema = {
+            "model": "участники",
+            "datasets": [{
+                "code": "участники",
+                "name": "Участники мероприятий",
+                "attributes": [{
+                    "code": "имя",
+                    "name": "Имя участника",
+                    "type": "text"
+                }]
+            }]
+        }
+        
+        with open(self.datasets_dir / "unicode_dataset.json", 'w', encoding='utf-8') as f:
+            json.dump(schema, f, ensure_ascii=False)
+        
+        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
+            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
+                schemas = DatasetRegistry.discover_datasets()
+                
+                self.assertIn("участники", schemas)
+                schema = schemas["участники"]
+                self.assertEqual(schema.dataset_name, "Участники мероприятий")
+
+
+class TestDatasetRegistryEdgeCases(unittest.TestCase):
+    """Тесты граничных случаев и особых сценариев."""
+    
+    def setUp(self):
+        """Подготовка."""
+        self.test_dir = tempfile.mkdtemp()
+        self.datasets_dir = Path(self.test_dir) / "datasets"
+        self.datasets_dir.mkdir()
+        DatasetRegistry.clear_cache()
+    
+    def tearDown(self):
+        """Очистка."""
+        shutil.rmtree(self.test_dir)
+        DatasetRegistry.clear_cache()
+    
+    def test_adr_012_default_model_docitem(self):
+        """ADR-012: Схема без model должна использовать docitem по умолчанию."""
+        # Схема без поля model, датасет должен быть docitem для совместимости
+        schema_data = {
+            "datasets": [{
+                "code": "docitem",  # Должен совпадать с model по умолчанию
+                "name": "Документы",
+                "attributes": [
+                    {"code": "title", "name": "Заголовок", "type": "text"}
+                ]
+            }]
+        }
+        
+        with open(self.datasets_dir / "docitem_dataset.json", 'w') as f:
+            json.dump(schema_data, f)
+        
+        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
+            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
+                schemas = DatasetRegistry.discover_datasets()
+                
+                self.assertEqual(len(schemas), 1)
+                self.assertIn("docitem", schemas)
+                
+                # Проверяем что model установлен в docitem
+                doc_schema = schemas["docitem"]
+                self.assertEqual(doc_schema.model_code, "docitem")
+    
+    def test_glob_pattern_matching(self):
+        """Только файлы *_dataset.json должны обрабатываться."""
+        # Создаем разные файлы
+        valid_schema = {
+            "model": "test",
+            "datasets": [{"code": "test", "name": "Test", "attributes": []}]
+        }
+        
+        # Валидный файл
+        with open(self.datasets_dir / "test_dataset.json", 'w') as f:
+            json.dump(valid_schema, f)
+            
+        # Файлы которые должны игнорироваться
+        with open(self.datasets_dir / "schema.json", 'w') as f:
+            json.dump(valid_schema, f)
+            
+        with open(self.datasets_dir / "test_data.json", 'w') as f:
+            json.dump(valid_schema, f)
+            
+        with open(self.datasets_dir / "dataset.json", 'w') as f:
+            json.dump(valid_schema, f)
+        
+        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
+            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
+                schemas = DatasetRegistry.discover_datasets()
+                
+                # Должна загрузиться только одна схема
+                self.assertEqual(len(schemas), 1)
+                self.assertIn("test", schemas)
+    
+    def test_duplicate_files_across_paths(self):
+        """Один и тот же файл в разных путях должен обрабатываться только один раз."""
+        # Создаем вторую директорию datasets
+        second_datasets_dir = Path(self.test_dir) / "home" / "datasets"
+        second_datasets_dir.mkdir(parents=True)
+        
+        # Создаем одинаковую схему в обеих директориях
+        schema = {
+            "model": "test",
+            "datasets": [{"code": "test", "name": "Test", "attributes": []}]
+        }
+        
+        file1 = self.datasets_dir / "test_dataset.json"
+        file2 = second_datasets_dir / "test_dataset.json"
+        
+        with open(file1, 'w') as f:
+            json.dump(schema, f)
+        with open(file2, 'w') as f:
+            json.dump(schema, f)
+        
+        # Подменяем пути поиска
+        with patch.object(DatasetRegistry, '_get_search_paths',
+                         return_value=[self.datasets_dir, second_datasets_dir]):
+            # Должна быть ошибка конфликта
+            with self.assertRaises(SchemaConflictError) as ctx:
+                DatasetRegistry.discover_datasets()
+            
+            self.assertEqual(ctx.exception.dataset_code, "test")
+    
+    def test_symlinks_handling(self):
+        """Символические ссылки на файлы должны обрабатываться корректно."""
+        # Пропускаем тест на Windows
+        if os.name == 'nt':
+            self.skipTest("Symlinks require admin privileges on Windows")
+        
+        # Создаем схему
+        schema = {
+            "model": "test",
+            "datasets": [{"code": "test", "name": "Test", "attributes": []}]
+        }
+        
+        original_file = self.datasets_dir / "test_dataset.json"
+        with open(original_file, 'w') as f:
+            json.dump(schema, f)
+        
+        # Создаем symlink
+        symlink_file = self.datasets_dir / "link_dataset.json"
+        symlink_file.symlink_to(original_file)
+        
+        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
+            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
+                # DatasetRegistry использует resolve() и обрабатывает файл только один раз
+                schemas = DatasetRegistry.discover_datasets()
+                # Должна загрузиться только одна схема
+                self.assertEqual(len(schemas), 1)
+                self.assertIn("test", schemas)
+    
+    def test_very_large_schema(self):
+        """Большие схемы должны корректно обрабатываться."""
+        # Создаем схему с множеством атрибутов
+        attributes = []
+        for i in range(100):
+            attributes.append({
+                "code": f"field_{i}",
+                "name": f"Field {i}",
+                "type": "text"
+            })
+        
+        schema = {
+            "model": "large",
+            "datasets": [{
+                "code": "large",
+                "name": "Large Dataset",
+                "attributes": attributes
+            }]
+        }
+        
+        with open(self.datasets_dir / "large_dataset.json", 'w') as f:
+            json.dump(schema, f)
+        
+        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
+            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
+                schemas = DatasetRegistry.discover_datasets()
+                
+                self.assertIn("large", schemas)
+                large_schema = schemas["large"]
+                fields = large_schema.get_fields()
+                self.assertEqual(len(fields), 100)
+    
+    def test_dataset_with_multiple_datasets_array(self):
+        """Схема с несколькими датасетами должна использовать тот, что совпадает с model."""
+        schema = {
+            "model": "main",
+            "datasets": [
+                {
+                    "code": "secondary",
+                    "name": "Secondary Dataset",
+                    "attributes": []
+                },
+                {
+                    "code": "main",
+                    "name": "Main Dataset",
+                    "attributes": [
+                        {"code": "id", "name": "ID", "type": "int"}
+                    ]
+                },
+                {
+                    "code": "tertiary",
+                    "name": "Tertiary Dataset",
+                    "attributes": []
+                }
+            ]
+        }
+        
+        with open(self.datasets_dir / "multi_dataset.json", 'w') as f:
+            json.dump(schema, f)
+        
+        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
+            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
+                schemas = DatasetRegistry.discover_datasets()
+                
+                self.assertEqual(len(schemas), 1)
+                self.assertIn("main", schemas)
+                
+                main_schema = schemas["main"]
+                self.assertEqual(main_schema.dataset_name, "Main Dataset")
+                fields = main_schema.get_fields()
+                self.assertEqual(len(fields), 1)
+
+
+class TestDatasetRegistryValidation(unittest.TestCase):
+    """Тесты валидации структуры схем."""
+    
+    def test_validate_schema_structure_valid_cases(self):
+        """_validate_schema_structure должен принимать валидные схемы."""
+        valid_schemas = [
+            # Минимальная валидная схема
+            {"datasets": [{"code": "test"}]},
+            # Полная схема
+            {
+                "model": "test",
+                "datasets": [{
+                    "code": "test",
+                    "name": "Test",
+                    "attributes": []
+                }]
+            },
+            # Несколько датасетов
+            {"datasets": [{"code": "test1"}, {"code": "test2"}]}
+        ]
+        
+        for schema in valid_schemas:
+            with self.subTest(schema=schema):
+                self.assertTrue(DatasetRegistry._validate_schema_structure(schema))
+    
+    def test_validate_schema_structure_invalid_cases(self):
+        """_validate_schema_structure должен отклонять невалидные схемы."""
+        invalid_schemas = [
+            # Нет datasets
+            {"model": "test"},
+            # datasets не список
+            {"datasets": "not a list"},
+            # Пустой datasets
+            {"datasets": []},
+            # Элемент без code
+            {"datasets": [{"name": "Test"}]},
+            # Элемент не dict
+            {"datasets": ["not a dict"]},
+            # datasets содержит None
+            {"datasets": [None]},
+            # datasets содержит число
+            {"datasets": [123]}
+        ]
+        
+        for schema in invalid_schemas:
+            with self.subTest(schema=schema):
+                self.assertFalse(DatasetRegistry._validate_schema_structure(schema))
 
 
 if __name__ == '__main__':
-    unittest.main()
+    unittest.main(verbosity=2)
