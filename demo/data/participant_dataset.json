@@ -1,4 +1,5 @@
 {
+  "model": "participant",
   "statuses": [
     {
       "code": "active",

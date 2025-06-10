@@ -1,4 +1,5 @@
 {
+    "model": "waste_site",
     "datasets": [
         {
             "code": "waste_site",
