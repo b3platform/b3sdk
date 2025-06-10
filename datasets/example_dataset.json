@@ -1,0 +1,42 @@
+{
+  "model": "example",
+  "datasets": [
+    {
+      "code": "example",
+      "name": "Пример датасета",
+      "attributes": [
+        {
+          "code": "id",
+          "name": "ID",
+          "type": "int",
+          "required": true
+        },
+        {
+          "code": "name",
+          "name": "Название",
+          "type": "text",
+          "required": true
+        },
+        {
+          "code": "description",
+          "name": "Описание",
+          "type": "text",
+          "required": false
+        },
+        {
+          "code": "status",
+          "name": "Статус",
+          "type": "enum",
+          "required": true,
+          "enum_values": ["active", "inactive", "pending"]
+        },
+        {
+          "code": "created_at",
+          "name": "Дата создания",
+          "type": "date_time",
+          "required": true
+        }
+      ]
+    }
+  ]
+}
