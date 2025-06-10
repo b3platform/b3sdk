@@ -1,0 +1,254 @@
+"""
+Тесты интеграции схем в B3Client.
+
+TDD: RED phase - пишем тесты до реализации.
+"""
+import unittest
+from unittest.mock import Mock, patch, MagicMock
+import warnings
+from typing import Dict, Any
+
+from b3sdk.client import B3Client
+from b3sdk.core.dataset_service import DatasetRepository
+from b3sdk.core.dataset_schema import DatasetSchema
+from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk.transport.base import Transport
+from b3sdk.types.exceptions import SchemaDiscoveryError
+
+
+class TestB3ClientSchemaIntegration(unittest.TestCase):
+    """Тесты B3Client с автоматической загрузкой схем."""
+    
+    def setUp(self):
+        """Подготовка для тестов."""
+        # Mock транспорта
+        self.mock_transport = Mock(spec=Transport)
+        
+        # Тестовая схема
+        self.test_schema = Mock(spec=DatasetSchema)
+        self.test_schema.model_code = "test_model"
+        self.test_schema.dataset_code = "test_model"
+        
+        # Мокаем DatasetRegistry
+        self.registry_patcher = patch('b3sdk.client.DatasetRegistry')
+        self.mock_registry = self.registry_patcher.start()
+        
+    def tearDown(self):
+        """Очистка после тестов."""
+        self.registry_patcher.stop()
+    
+    def test_dataset_automatically_loads_schema(self):
+        """dataset() должен автоматически загружать схему из DatasetRegistry."""
+        # Настраиваем mock
+        self.mock_registry.get_schema.return_value = self.test_schema
+        
+        # Создаем клиент
+        client = B3Client(
+            base_url="https://test.api",
+            token="test_token",
+            transport=self.mock_transport
+        )
+        
+        # Получаем dataset
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            
+            dataset_repo = client.dataset("test_model")
+            
+            # Проверяем что схема была запрошена
+            self.mock_registry.get_schema.assert_called_once_with("test_model")
+            
+            # Проверяем что репозиторий создан со схемой
+            self.assertIsInstance(dataset_repo, DatasetRepository)
+            self.assertEqual(dataset_repo._schema, self.test_schema)
+    
+    
+    def test_dataset_handles_registry_exceptions(self):
+        """dataset() пробрасывает исключения от DatasetRegistry."""
+        # DatasetRegistry выбрасывает исключение
+        self.mock_registry.get_schema.side_effect = RuntimeError("Registry error")
+        
+        client = B3Client(
+            base_url="https://test.api",
+            token="test_token",
+            transport=self.mock_transport
+        )
+        
+        # Ошибка registry должна пробрасываться
+        with self.assertRaises(RuntimeError) as ctx:
+            client.dataset("test_dataset")
+        
+        self.assertEqual(str(ctx.exception), "Registry error")
+    
+    def test_dataset_uses_model_name_from_schema(self):
+        """dataset() использует model_name из схемы если она загружена."""
+        # Схема с model_code отличным от dataset_code
+        self.test_schema.model_code = "actual_model"
+        self.test_schema.dataset_code = "dataset_alias"
+        self.mock_registry.get_schema.return_value = self.test_schema
+        
+        client = B3Client(
+            base_url="https://test.api",
+            token="test_token",
+            transport=self.mock_transport
+        )
+        
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            
+            # Передаем model_name, но он должен быть переопределен схемой
+            dataset_repo = client.dataset("dataset_alias", model_name="ignored_model")
+            
+            # model_name должен быть из схемы
+            self.assertEqual(dataset_repo.model_name, "actual_model")
+    
+    def test_dataset_caching_with_schema(self):
+        """dataset() кеширует репозитории правильно при наличии схем."""
+        self.mock_registry.get_schema.return_value = self.test_schema
+        
+        client = B3Client(
+            base_url="https://test.api",
+            token="test_token",
+            transport=self.mock_transport
+        )
+        
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            
+            # Первый вызов
+            repo1 = client.dataset("test_model")
+            
+            # Второй вызов - должен вернуть тот же объект
+            repo2 = client.dataset("test_model")
+            
+            self.assertIs(repo1, repo2)
+            
+            # DatasetRegistry.get_schema вызван только один раз
+            self.mock_registry.get_schema.assert_called_once()
+    
+    def test_discover_datasets_new_method(self):
+        """discover_datasets() - новый метод для просмотра доступных схем."""
+        # Настраиваем mock для discover_datasets
+        mock_schemas = {
+            "dataset1": Mock(dataset_name="Dataset 1"),
+            "dataset2": Mock(dataset_name="Dataset 2")
+        }
+        self.mock_registry.discover_datasets.return_value = mock_schemas
+        
+        client = B3Client(
+            base_url="https://test.api",
+            token="test_token",
+            transport=self.mock_transport
+        )
+        
+        # Вызываем новый метод
+        schemas = client.discover_datasets()
+        
+        # Проверяем результат
+        self.assertEqual(schemas, mock_schemas)
+        self.mock_registry.discover_datasets.assert_called_once()
+    
+    def test_discover_datasets_handles_no_schemas(self):
+        """discover_datasets() обрабатывает случай когда схем нет."""
+        # DatasetRegistry выбрасывает NoSchemasFoundError
+        self.mock_registry.discover_datasets.side_effect = SchemaDiscoveryError.no_schemas([])
+        
+        client = B3Client(
+            base_url="https://test.api",
+            token="test_token",
+            transport=self.mock_transport
+        )
+        
+        # Должен вернуть пустой словарь, а не упасть
+        schemas = client.discover_datasets()
+        
+        self.assertEqual(schemas, {})
+        self.mock_registry.discover_datasets.assert_called_once()
+    
+    def test_dataset_with_different_model_and_code(self):
+        """dataset() правильно обрабатывает случай когда model != code."""
+        # Схема с model отличным от code
+        mock_schema = Mock(spec=DatasetSchema)
+        mock_schema.model_code = "actual_model"
+        mock_schema.dataset_code = "waste_site"
+        self.mock_registry.get_schema.return_value = mock_schema
+        
+        client = B3Client(
+            base_url="https://test.api",
+            token="test_token",
+            transport=self.mock_transport
+        )
+        
+        # model_name параметр игнорируется
+        repo = client.dataset("waste_site", model_name="ignored_model")
+        
+        # model_name из схемы
+        self.assertEqual(repo.dataset_code, "waste_site")
+        self.assertEqual(repo.model_name, "actual_model")
+
+
+class TestB3ClientFactoryMethodsWithSchema(unittest.TestCase):
+    """Тесты фабричных методов B3Client с учетом схем."""
+    
+    def setUp(self):
+        """Подготовка."""
+        # Мокаем DatasetRegistry
+        self.registry_patcher = patch('b3sdk.client.DatasetRegistry')
+        self.mock_registry = self.registry_patcher.start()
+        # Создаем mock схему по умолчанию
+        mock_schema = Mock(spec=DatasetSchema)
+        mock_schema.model_code = "test"
+        self.mock_registry.get_schema.return_value = mock_schema
+    
+    def tearDown(self):
+        """Очистка."""
+        self.registry_patcher.stop()
+    
+    def test_from_token_creates_client_with_schema_support(self):
+        """from_token() создает клиент с поддержкой схем."""
+        client = B3Client.from_token("https://test.api", "test_token")
+        
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            
+            # Должен работать dataset() метод
+            repo = client.dataset("test")
+            self.assertIsInstance(repo, DatasetRepository)
+    
+    def test_from_credentials_creates_client_with_schema_support(self):
+        """from_credentials() создает клиент с поддержкой схем."""
+        with patch('b3sdk.client.CredentialsAuthProvider'):
+            client = B3Client.from_credentials(
+                "https://test.api",
+                "user",
+                "pass"
+            )
+            
+            # Настраиваем mock 
+            mock_schema = Mock(spec=DatasetSchema)
+            mock_schema.model_code = "test"
+            self.mock_registry.get_schema.return_value = mock_schema
+            
+            repo = client.dataset("test")
+            self.assertIsInstance(repo, DatasetRepository)
+    
+    def test_from_jwt_creates_client_with_schema_support(self):
+        """from_jwt() создает клиент с поддержкой схем."""
+        with patch('b3sdk.client.JWTAuthProvider'):
+            client = B3Client.from_jwt(
+                "https://test.api",
+                {"user": "test"},
+                "private_key"
+            )
+            
+            # Настраиваем mock
+            mock_schema = Mock(spec=DatasetSchema)
+            mock_schema.model_code = "test"
+            self.mock_registry.get_schema.return_value = mock_schema
+            
+            repo = client.dataset("test")
+            self.assertIsInstance(repo, DatasetRepository)
+
+
+if __name__ == '__main__':
+    unittest.main()

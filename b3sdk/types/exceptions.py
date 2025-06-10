@@ -138,6 +138,18 @@ class SchemaConflictError(SchemaDiscoveryError):
         super().__init__(message, dataset_code=dataset_code, searched_paths=conflicting_paths)
 
 
+class SchemaNotFoundError(B3SDKException):
+    """Схема датасета не найдена и не может быть загружена."""
+    
+    def __init__(self, dataset_code: str):
+        self.dataset_code = dataset_code
+        message = (
+            f"Schema for dataset '{dataset_code}' is required but not found. "
+            f"Please create a schema file in ./datasets/ or ~/datasets/"
+        )
+        super().__init__(message)
+
+
 class DatasetFieldValidationError(B3SDKException):
     """Ошибка валидации поля датасета."""
     

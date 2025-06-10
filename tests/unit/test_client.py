@@ -11,10 +11,30 @@
 import unittest
 import sys
 from pathlib import Path
+from unittest.mock import patch, Mock
 
 
 class TestB3ClientBasic(unittest.TestCase):
     """Тесты базовой функциональности B3Client."""
+    
+    def setUp(self):
+        """Настройка моков для DatasetRegistry."""
+        # Мокаем DatasetRegistry для всех тестов
+        self.registry_patcher = patch('b3sdk.client.DatasetRegistry')
+        self.mock_registry = self.registry_patcher.start()
+        
+        # Создаем мок схемы по умолчанию
+        from b3sdk.core.dataset_schema import DatasetSchema
+        self.mock_schema = Mock(spec=DatasetSchema)
+        self.mock_schema.model_code = "territories"
+        self.mock_schema.dataset_code = "territories"
+        
+        # По умолчанию возвращаем схему
+        self.mock_registry.get_schema.return_value = self.mock_schema
+    
+    def tearDown(self):
+        """Очистка после тестов."""
+        self.registry_patcher.stop()
     
     def test_client_import_and_initialization(self):
         """Тест импорта и инициализации B3Client."""
@@ -39,7 +59,7 @@ class TestB3ClientBasic(unittest.TestCase):
         
         # Assert
         self.assertEqual(territories.dataset_code, "territories")
-        self.assertEqual(territories.full_dataset_code, "wf__territories")
+        self.assertEqual(territories.full_dataset_code, "wf__territories__territories")
         self.assertIsNotNone(territories.transport)
     
     def test_dataset_repository_caching(self):
@@ -81,6 +101,9 @@ class TestB3ClientBasic(unittest.TestCase):
             'headers': {}
         }
         
+        # Настраиваем схему с валидацией
+        self.mock_schema.validate_data = Mock()
+        
         # Act
         client = B3Client("https://api.test.com", "test_token", transport=mock_transport)
         
@@ -88,6 +111,9 @@ class TestB3ClientBasic(unittest.TestCase):
         self.assertIs(client.transport, mock_transport)
         territories = client.dataset("territories")
         result = territories.create({"name": "Test"})
+        
+        # Проверяем что валидация была вызвана
+        self.mock_schema.validate_data.assert_called_once_with({"name": "Test"})
         
         # Проверяем что mock был вызван
         mock_transport.request.assert_called()

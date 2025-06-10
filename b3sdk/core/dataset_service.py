@@ -19,25 +19,30 @@ from b3sdk.types.exceptions import ValidationError, NotFoundError, PermissionErr
 
 if TYPE_CHECKING:
     from b3sdk.core.query_builder import QuerySet, FilterExpression
+    from b3sdk.core.dataset_schema import DatasetSchema
 
 
 class DatasetRepository:
     """Репозиторий для работы с dataset через универсальный эндпоинт."""
     
-    def __init__(self, dataset_code: str, transport: Transport, model_name: Optional[str] = None):
+    def __init__(self, dataset_code: str, transport: Transport, schema: 'DatasetSchema'):
         """
         Инициализация репозитория.
         
         Args:
             dataset_code: Код dataset (DocType.code) без префикса wf__
             transport: Транспорт для HTTP запросов
-            model_name: Имя модели/таблицы (если отличается от dataset_code)
+            schema: Схема датасета (обязательна)
         """
+        if schema is None:
+            raise ValueError("Schema is required for DatasetRepository")
+            
         self.dataset_code = dataset_code
         self.transport = transport
         self._prefix = "wf__"
-        # Если model_name не указан, используем dataset_code
-        self.model_name = model_name or dataset_code
+        self._schema = schema
+        # Model name всегда берем из схемы
+        self.model_name = schema.model_code
     
     @property
     def full_dataset_code(self) -> str:
@@ -61,8 +66,12 @@ class DatasetRepository:
             
         Raises:
             ValidationError: При ошибках валидации
+            DatasetFieldValidationError: При ошибках валидации полей
             PermissionError: При недостатке прав
         """
+        # Валидация данных через схему
+        self._schema.validate_data(data)
+        
         response = self.transport.request(
             'POST',
             f'/{self.full_dataset_code}/',
@@ -113,7 +122,11 @@ class DatasetRepository:
         Raises:
             NotFoundError: Если объект не найден
             ValidationError: При ошибках валидации
+            DatasetFieldValidationError: При ошибках валидации полей
         """
+        # Частичная валидация при update
+        self._schema.validate_data(data, partial=True)
+        
         response = self.transport.request(
             'PUT',
             f'/{self.full_dataset_code}/{obj_id}/',
@@ -316,3 +329,12 @@ class DatasetRepository:
         # Возвращаем только данные без метаинформации
         result = response['json']
         return result.get('data', result)
+    
+    def get_schema(self) -> Optional['DatasetSchema']:
+        """
+        Возвращает схему датасета.
+        
+        Returns:
+            DatasetSchema или None если схемы нет (для обратной совместимости)
+        """
+        return self._schema

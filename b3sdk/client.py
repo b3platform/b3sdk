@@ -30,6 +30,8 @@ from b3sdk.transport.auth.token import TokenAuthProvider
 from b3sdk.transport.auth.credentials import CredentialsAuthProvider
 from b3sdk.transport.auth.jwt import JWTAuthProvider
 from b3sdk.core.dataset_service import DatasetRepository
+from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk.types.exceptions import SchemaNotFoundError
 
 
 class B3Client:
@@ -114,30 +116,53 @@ class B3Client:
         
         Args:
             dataset_code: Код dataset (DocType.code) без префикса wf__
-            model_name: Имя модели/таблицы (если отличается от dataset_code)
+            model_name: Игнорируется (используется схема)
             
         Returns:
             DatasetRepository для выполнения CRUD операций
+        
+        Raises:
+            SchemaNotFoundError: Если схема для dataset не найдена
             
         Example:
-            >>> # Если model_name совпадает с dataset_code
+            >>> # Схема должна быть в ./datasets/ или ~/datasets/
             >>> territories = client.dataset("territories")
-            >>> 
-            >>> # Если model_name отличается от dataset_code
-            >>> waste_sites = client.dataset("waste_site", model_name="waste_site")
-            >>> # Результирующий URL: /wf__waste_site__waste_site/
         """
-        # Используем комбинацию dataset_code и model_name как ключ
-        cache_key = f"{model_name or dataset_code}::{dataset_code}"
+        # Ключ кеша теперь без model_name (он всегда из схемы)
+        cache_key = dataset_code
         
         if cache_key not in self._dataset_repositories:
+            # Загружаем схему через DatasetRegistry
+            schema = DatasetRegistry.get_schema(dataset_code)
+            
+            if schema is None:
+                raise SchemaNotFoundError(dataset_code)
+            
             self._dataset_repositories[cache_key] = DatasetRepository(
                 dataset_code=dataset_code,
                 transport=self.transport,
-                model_name=model_name
+                schema=schema
             )
         
         return self._dataset_repositories[cache_key]
+    
+    def discover_datasets(self) -> Dict[str, Any]:
+        """
+        Получение списка доступных схем датасетов.
+        
+        Returns:
+            Словарь с доступными схемами {dataset_code: DatasetSchema}
+            
+        Example:
+            >>> schemas = client.discover_datasets()
+            >>> for code, schema in schemas.items():
+            ...     print(f"{code}: {schema.dataset_name}")
+        """
+        try:
+            return DatasetRegistry.discover_datasets()
+        except Exception:
+            # Если схем нет, возвращаем пустой словарь
+            return {}
     
     @classmethod
     def from_token(
