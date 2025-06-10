@@ -1,0 +1,287 @@
+{
+    "model": "waste_site",
+    "datasets": [
+        {
+            "code": "waste_site",
+            "name": "МНО (места накопления отходов)",
+            "default_status": "active",
+            "attributes": [
+                {
+                    "code": "id",
+                    "name": "ID",
+                    "type": "int"
+                },
+                {
+                    "code": "address",
+                    "name": "Адрес",
+                    "type": "text"
+                },
+                {
+                    "code": "yards_id",
+                    "name": "ID дворовой площадки",
+                    "type": "text"
+                },
+                {
+                    "code": "participant_inn",
+                    "name": "Владелец / ИНН",
+                    "type": "text"
+                },
+                {
+                    "code": "participant_kpp",
+                    "name": "Владелец / КПП",
+                    "type": "text"
+                },
+                {
+                    "code": "date_add",
+                    "name": "Дата установки",
+                    "type": "date_time"
+                },
+                {
+                    "code": "datetime_create",
+                    "name": "Время добавления",
+                    "type": "date_time"
+                },
+                {
+                    "code": "inspection_date",
+                    "name": "Дата последней проверки",
+                    "type": "date_time"
+                },
+                {
+                    "code": "borough",
+                    "name": "Муниципалитет",
+                    "type": "object",
+                    "ref": "boroughs"
+                },
+                {
+                    "code": "region",
+                    "name": "Регион",
+                    "type": "object",
+                    "ref": "federal_subjects"
+                },
+                {
+                    "code": "status",
+                    "name": "Статус в документообороте",
+                    "type": "object",
+                    "ref": "doc_statuses"
+                },
+                {
+                    "code": "category",
+                    "name": "Категория МНО",
+                    "type": "enum",
+                    "enum_values": ["1", "2", "3", "4", "5"]
+                },
+                {
+                    "code": "container_quantity",
+                    "name": "Количество контейнеров",
+                    "type": "int"
+                },
+                {
+                    "code": "containers_qty",
+                    "name": "Агрегированное количество контейнеров",
+                    "type": "int"
+                },
+                {
+                    "code": "waste_volume",
+                    "name": "Объем образуемых отходов в год",
+                    "type": "float"
+                },
+                {
+                    "code": "tmp_volume_containers_2",
+                    "name": "Объем в контейнерах (вторсырье)",
+                    "type": "float"
+                },
+                {
+                    "code": "volume_difference",
+                    "name": "Разница объемов в процентах",
+                    "type": "float"
+                },
+                {
+                    "code": "lat",
+                    "name": "Широта",
+                    "type": "float"
+                },
+                {
+                    "code": "lon",
+                    "name": "Долгота",
+                    "type": "float"
+                },
+                {
+                    "code": "ag_exists",
+                    "name": "Есть договор",
+                    "type": "bool"
+                },
+                {
+                    "code": "is_deleted",
+                    "name": "Удалено",
+                    "type": "bool"
+                },
+                {
+                    "code": "uploaded_file",
+                    "name": "Присоединенный файл",
+                    "type": "text"
+                },
+                {
+                    "code": "waste_source_quantity",
+                    "name": "Количество источников отходов",
+                    "type": "int"
+                },
+                {
+                    "code": "borough_population",
+                    "name": "Население муниципалитета",
+                    "type": "int"
+                }
+            ],
+            "status_transitions": [
+                {
+                    "status_from": "draft",
+                    "status_to": "active",
+                    "name": "Активировать",
+                    "code": "activate",
+                    "color_theme": "success"
+                },
+                {
+                    "status_from": "active",
+                    "status_to": "inactive",
+                    "name": "Деактивировать",
+                    "code": "deactivate",
+                    "color_theme": "warning"
+                },
+                {
+                    "status_from": "active",
+                    "status_to": "archive",
+                    "name": "Архивировать",
+                    "code": "archive",
+                    "color_theme": "neutral"
+                }
+            ]
+        },
+        {
+            "code": "boroughs",
+            "name": "Муниципалитеты",
+            "attributes": [
+                {
+                    "code": "name",
+                    "name": "Название",
+                    "type": "text"
+                },
+                {
+                    "code": "population",
+                    "name": "Население",
+                    "type": "int"
+                },
+                {
+                    "code": "federal_subject",
+                    "name": "Субъект федерации",
+                    "type": "object",
+                    "ref": "federal_subjects"
+                }
+            ]
+        },
+        {
+            "code": "federal_subjects",
+            "name": "Субъекты федерации",
+            "attributes": [
+                {
+                    "code": "name",
+                    "name": "Название",
+                    "type": "text"
+                },
+                {
+                    "code": "district",
+                    "name": "Федеральный округ",
+                    "type": "object",
+                    "ref": "districts"
+                }
+            ]
+        },
+        {
+            "code": "districts",
+            "name": "Федеральные округа",
+            "attributes": [
+                {
+                    "code": "name",
+                    "name": "Название",
+                    "type": "text"
+                }
+            ]
+        },
+        {
+            "code": "doc_statuses",
+            "name": "Статусы документооборота",
+            "attributes": [
+                {
+                    "code": "name",
+                    "name": "Название",
+                    "type": "text"
+                }
+            ]
+        },
+        {
+            "code": "users",
+            "attributes": [
+                {
+                    "code": "waste_sites",
+                    "name": "МНО",
+                    "type": "object",
+                    "ref": "waste_site",
+                    "is_multiple": true
+                }
+            ]
+        }
+    ],
+    "statuses": [
+        {
+            "code": "draft",
+            "name": "Черновик",
+            "color": "warning",
+            "icon": "fas fa-edit"
+        },
+        {
+            "code": "active",
+            "name": "Активный",
+            "color": "success",
+            "icon": "fas fa-check"
+        },
+        {
+            "code": "inactive",
+            "name": "Неактивный",
+            "color": "neutral",
+            "icon": "fas fa-pause"
+        },
+        {
+            "code": "archive",
+            "name": "Архивный",
+            "color": "secondary",
+            "icon": "fas fa-archive"
+        }
+    ],
+    "personal_offices": [
+        {
+            "code": "waste_management",
+            "name": "Управление отходами",
+            "menu": [
+                {
+                    "code": "waste_sites",
+                    "name": "МНО",
+                    "icon": "fas fa-map-marker-alt",
+                    "sort_index": 1,
+                    "form_list_code": "form_list_waste_sites"
+                },
+                {
+                    "code": "analytics",
+                    "name": "Аналитика",
+                    "icon": "fas fa-chart-bar",
+                    "sort_index": 2,
+                    "form_list_code": "form_analytics_waste_sites"
+                },
+                {
+                    "code": "reports",
+                    "name": "Отчеты",
+                    "icon": "fas fa-file-alt",
+                    "sort_index": 3,
+                    "form_list_code": "form_reports_waste_sites"
+                }
+            ]
+        }
+    ]
+}

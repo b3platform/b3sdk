@@ -93,8 +93,8 @@ class TestFieldFilterConsistency(unittest.TestCase):
         """Смешанные F и kwargs должны работать корректно."""
         qs = self.dataset.filter(
             F("price") > 100,
+            F("status").in_(["active", "pending"]),
             name__icontains="test",
-            F("status__in") == ["active", "pending"],
             is_verified=True
         )
         
