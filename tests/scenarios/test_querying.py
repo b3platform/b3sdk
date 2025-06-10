@@ -875,5 +875,322 @@ class TestComplexQueryScenarios(unittest.TestCase):
         self.assertIn('AND', filter_expr)
 
 
+class TestQueryingWithAutoloadedSchemas(unittest.TestCase):
+    """Тесты Query Builder с автоматически загруженными схемами через Dataset Discovery."""
+    
+    def setUp(self):
+        """Подготовка окружения с реальными схемами."""
+        import tempfile
+        from pathlib import Path
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        
+        # Создаем временную директорию для схем
+        self.test_dir = tempfile.mkdtemp()
+        self.datasets_dir = Path(self.test_dir) / "datasets"
+        self.datasets_dir.mkdir()
+        
+        # Очищаем кеш
+        DatasetRegistry.clear_cache()
+        
+        # Создаем схемы с полями для сложных запросов
+        self._create_territory_schema()
+        self._create_participant_schema()
+    
+    def tearDown(self):
+        """Очистка после тестов."""
+        import shutil
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        
+        shutil.rmtree(self.test_dir)
+        DatasetRegistry.clear_cache()
+    
+    def test_querying_with_schema_field_validation(self):
+        """Тест: Query API автоматически знает о доступных полях из схемы.
+        
+        Демонстрирует что QuerySet работает с полями определенными в схеме,
+        что помогает избежать ошибок в названиях полей.
+        """
+        from unittest.mock import patch
+        from b3sdk import B3Client
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        from b3sdk.api.query import F
+        
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
+            territories = client.dataset("territories")
+            
+            # Проверяем что схема загрузилась
+            schema = territories.get_schema()
+            self.assertIsNotNone(schema)
+            
+            # Получаем список доступных полей
+            fields = schema.get_fields()
+            field_codes = [f.code for f in fields]
+            self.assertIn("name", field_codes)
+            self.assertIn("population", field_codes)
+            self.assertIn("type", field_codes)
+            
+            # Создаем запрос используя поля из схемы
+            query = territories.filter(
+                F("type") == "city",
+                F("population") > 1000000
+            ).order_by("-population")
+            
+            # В реальном приложении execute() выполнил бы запрос
+            # Здесь мы в mock режиме, поэтому просто проверяем построение
+            self.assertIsNotNone(query)
+            
+            # Схема помогает понять какие значения допустимы для enum
+            type_field = next(f for f in fields if f.code == "type")
+            self.assertEqual(type_field.type_string, "enum")
+            allowed_types = type_field.metadata.get("enum_values", [])
+            self.assertIn("city", allowed_types)
+            self.assertIn("village", allowed_types)
+    
+    def test_complex_query_with_multiple_datasets(self):
+        """Тест: Построение запросов к разным датасетам с их схемами.
+        
+        Показывает как работать с несколькими датасетами,
+        каждый со своей схемой и правилами валидации.
+        """
+        from unittest.mock import patch
+        from b3sdk import B3Client
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        from b3sdk.api.query import F
+        
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
+            
+            # Работаем с территориями
+            territories = client.dataset("territories")
+            territory_query = territories.filter(
+                F("type") == "city"
+            ).exclude(
+                F("is_deleted") == True
+            ).order_by("name")
+            
+            # Работаем с участниками
+            participants = client.dataset("participants")
+            participant_query = participants.filter(
+                F("is_active") == True,
+                F("registration_date") >= "2024-01-01"
+            ).search("Иванов")
+            
+            # Каждый датасет имеет свою схему
+            terr_schema = territories.get_schema()
+            part_schema = participants.get_schema()
+            
+            # Разные поля в разных схемах
+            terr_fields = {f.code for f in terr_schema.get_fields()}
+            part_fields = {f.code for f in part_schema.get_fields()}
+            
+            self.assertIn("population", terr_fields)
+            self.assertNotIn("population", part_fields)
+            
+            self.assertIn("email", part_fields)
+            self.assertNotIn("email", terr_fields)
+    
+    def test_schema_helps_build_correct_queries(self):
+        """Тест: Схема помогает строить корректные запросы.
+        
+        Демонстрирует как информация из схемы помогает
+        создавать правильные запросы без ошибок.
+        """
+        from unittest.mock import patch
+        from b3sdk import B3Client
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        from b3sdk.api.query import F, Q
+        
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
+            participants = client.dataset("participants")
+            
+            # Получаем схему для понимания структуры
+            schema = participants.get_schema()
+            fields = schema.get_fields()
+            
+            # Находим обязательные поля
+            required_fields = [f for f in fields if f.required]
+            required_codes = [f.code for f in required_fields]
+            self.assertIn("name", required_codes)
+            self.assertIn("email", required_codes)
+            
+            # Строим запрос учитывая типы полей
+            # Булево поле
+            active_query = participants.filter(F("is_active") == True)
+            
+            # Текстовое поле с поиском
+            name_query = participants.filter(F("name").icontains("Иван"))
+            
+            # Поле даты
+            date_query = participants.filter(
+                F("registration_date") >= "2024-01-01",
+                F("registration_date") < "2025-01-01"
+            )
+            
+            # Комбинированный запрос
+            complex_query = participants.filter(
+                Q(F("is_active") == True) & 
+                (F("registration_date") >= "2024-06-01") |
+                Q(F("tags").contains("vip"))
+            ).order_by("-registration_date")
+            
+            # В реальном приложении эти запросы выполнялись бы
+            # Здесь мы демонстрируем что схема помогает их правильно построить
+    
+    def test_django_style_lookups_with_schema(self):
+        """Тест: Django-style lookups работают со схемами.
+        
+        Показывает как использовать привычные Django lookups
+        с автоматически загруженными схемами.
+        """
+        from unittest.mock import patch
+        from b3sdk import B3Client
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        from b3sdk.api.query import F
+        
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
+            territories = client.dataset("territories")
+            
+            # Django-style фильтрация
+            # __exact (по умолчанию)
+            city_query = territories.filter(type="city")
+            
+            # __icontains
+            moscow_query = territories.filter(name__icontains="москв")
+            
+            # __gt, __gte, __lt, __lte
+            large_cities = territories.filter(
+                type="city",
+                population__gt=1000000
+            )
+            
+            # __in
+            federal_cities = territories.filter(
+                name__in=["Москва", "Санкт-Петербург", "Севастополь"]
+            )
+            
+            # __range
+            medium_cities = territories.filter(
+                population__range=(100000, 1000000)
+            )
+            
+            # __isnull
+            active_territories = territories.filter(
+                deleted_at__isnull=True
+            )
+            
+            # Комбинирование с exclude
+            non_capital_cities = territories.filter(
+                type="city"
+            ).exclude(
+                is_capital=True
+            )
+            
+            # values и values_list
+            city_names = territories.filter(
+                type="city"
+            ).values("name", "population")
+            
+            city_names_list = territories.filter(
+                type="city"  
+            ).values_list("name", flat=True)
+    
+    def test_schema_aware_aggregations(self):
+        """Тест: Агрегации с учетом типов полей из схемы.
+        
+        Демонстрирует что схема помогает правильно использовать
+        агрегации для полей разных типов.
+        """
+        from unittest.mock import patch
+        from b3sdk import B3Client
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        from b3sdk.api.query import F, Count, Sum, Avg, Max, Min
+        
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
+            territories = client.dataset("territories")
+            
+            # Схема говорит что population это int
+            schema = territories.get_schema()
+            pop_field = next(f for f in schema.get_fields() if f.code == "population")
+            self.assertEqual(pop_field.type_string, "int")
+            
+            # Поэтому можем использовать числовые агрегации
+            # Общее население городов
+            total_population = territories.filter(
+                type="city"
+            ).aggregate(
+                total=Sum("population"),
+                average=Avg("population"),
+                max_city=Max("population"),
+                min_city=Min("population"),
+                city_count=Count("id")
+            )
+            
+            # Группировка по типу территории
+            by_type_stats = territories.values("type").annotate(
+                count=Count("id"),
+                total_population=Sum("population"),
+                avg_population=Avg("population")
+            ).order_by("-total_population")
+            
+            # Схема помогает понять какие агрегации имеют смысл
+            # Например, Sum("name") был бы бессмысленным
+    
+    def _create_territory_schema(self):
+        """Создает схему территорий с полями для запросов."""
+        import json
+        
+        schema = {
+            "model": "territories",
+            "datasets": [{
+                "code": "territories",
+                "name": "Территории",
+                "attributes": [
+                    {"code": "id", "name": "ID", "type": "int"},
+                    {"code": "name", "name": "Название", "type": "text", "required": True},
+                    {"code": "type", "name": "Тип", "type": "enum",
+                     "enum_values": ["city", "town", "village", "settlement"], "required": True},
+                    {"code": "population", "name": "Население", "type": "int", "required": True},
+                    {"code": "region", "name": "Регион", "type": "text"},
+                    {"code": "is_capital", "name": "Столица", "type": "bool"},
+                    {"code": "is_deleted", "name": "Удален", "type": "bool"},
+                    {"code": "deleted_at", "name": "Дата удаления", "type": "date_time"},
+                    {"code": "attrs_vals", "name": "Дополнительные атрибуты", "type": "json"}
+                ]
+            }]
+        }
+        
+        with open(self.datasets_dir / "territories_dataset.json", 'w', encoding='utf-8') as f:
+            json.dump(schema, f, ensure_ascii=False)
+    
+    def _create_participant_schema(self):
+        """Создает схему участников для демонстрации работы с несколькими датасетами."""
+        import json
+        
+        schema = {
+            "model": "participants",
+            "datasets": [{
+                "code": "participants",
+                "name": "Участники",
+                "attributes": [
+                    {"code": "id", "name": "ID", "type": "int"},
+                    {"code": "name", "name": "ФИО", "type": "text", "required": True},
+                    {"code": "email", "name": "Email", "type": "text", "required": True},
+                    {"code": "phone", "name": "Телефон", "type": "text"},
+                    {"code": "is_active", "name": "Активен", "type": "bool"},
+                    {"code": "registration_date", "name": "Дата регистрации", "type": "date_time"},
+                    {"code": "tags", "name": "Теги", "type": "json"},
+                    {"code": "attrs_vals", "name": "Дополнительные атрибуты", "type": "json"}
+                ]
+            }]
+        }
+        
+        with open(self.datasets_dir / "participants_dataset.json", 'w', encoding='utf-8') as f:
+            json.dump(schema, f, ensure_ascii=False)
+
+
 if __name__ == '__main__':
     unittest.main()

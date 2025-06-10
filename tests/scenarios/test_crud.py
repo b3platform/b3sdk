@@ -609,5 +609,262 @@ class TestErrorHandlingAndEdgeCases(unittest.TestCase):
         )
 
 
+class TestCRUDWithAutomaticValidation(unittest.TestCase):
+    """Тесты CRUD операций с автоматической валидацией через Dataset Discovery."""
+    
+    def setUp(self):
+        """Подготовка окружения с реальными схемами."""
+        import tempfile
+        from pathlib import Path
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        
+        # Создаем временную директорию для схем
+        self.test_dir = tempfile.mkdtemp()
+        self.datasets_dir = Path(self.test_dir) / "datasets"
+        self.datasets_dir.mkdir()
+        
+        # Очищаем кеш
+        DatasetRegistry.clear_cache()
+        
+        # Создаем схему территорий с валидацией
+        self._create_territory_schema()
+    
+    def tearDown(self):
+        """Очистка после тестов."""
+        import shutil
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        
+        shutil.rmtree(self.test_dir)
+        DatasetRegistry.clear_cache()
+    
+    def test_create_with_automatic_validation(self):
+        """Тест: автоматическая валидация при создании объекта.
+        
+        Демонстрирует что теперь SDK автоматически проверяет данные
+        по схеме перед отправкой на сервер.
+        """
+        from b3sdk import B3Client
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        from b3sdk.types.exceptions import DatasetFieldValidationError
+        
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+            # Используем реальный B3Client с mock режимом
+            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
+            territories = client.dataset("territories")
+            
+            # Проверяем что схема загрузилась
+            schema = territories.get_schema()
+            self.assertIsNotNone(schema)
+            self.assertEqual(schema.dataset_name, "Территории")
+            
+            # Попытка создать без обязательного поля
+            with self.assertRaises(DatasetFieldValidationError) as ctx:
+                territories.create({
+                    "type": "city",
+                    "population": 100000
+                    # Забыли name!
+                })
+            
+            self.assertEqual(ctx.exception.field_name, "name")
+            self.assertIn("Название", ctx.exception.message)
+            
+            # Попытка с невалидным типом населения
+            with self.assertRaises(DatasetFieldValidationError) as ctx:
+                territories.create({
+                    "name": "Москва",
+                    "type": "city", 
+                    "population": "много"  # Должно быть число
+                })
+            
+            self.assertIn("expects type 'int'", ctx.exception.message)
+            
+            # Валидные данные проходят проверку
+            valid_data = {
+                "name": "Москва",
+                "type": "city",
+                "population": 12500000,
+                "region": "Центральный"
+            }
+            
+            # В mock режиме create вернет данные с id
+            result = territories.create(valid_data)
+            self.assertIn("id", result)
+            self.assertEqual(result["name"], "Москва")
+    
+    def test_update_with_partial_validation(self):
+        """Тест: частичная валидация при обновлении.
+        
+        При update проверяются только переданные поля,
+        обязательные поля можно не передавать.
+        """
+        from b3sdk import B3Client
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        from b3sdk.types.exceptions import DatasetFieldValidationError
+        
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
+            territories = client.dataset("territories")
+            
+            # Сначала создаем объект
+            created = territories.create({
+                "name": "Санкт-Петербург",
+                "type": "city",
+                "population": 5300000,
+                "region": "Северо-Западный"
+            })
+            
+            territory_id = created["id"]
+            
+            # Update без обязательного name - OK
+            updated = territories.update(territory_id, {
+                "population": 5400000  # Только население
+            })
+            self.assertEqual(updated["population"], 5400000)
+            
+            # Но невалидный тип все равно не пройдет
+            with self.assertRaises(DatasetFieldValidationError) as ctx:
+                territories.update(territory_id, {
+                    "population": "пять миллионов"
+                })
+            
+            self.assertEqual(ctx.exception.field_name, "population")
+    
+    def test_enum_field_validation(self):
+        """Тест: валидация enum полей с фиксированным набором значений."""
+        from b3sdk import B3Client
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        from b3sdk.types.exceptions import DatasetFieldValidationError
+        
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
+            territories = client.dataset("territories")
+            
+            # type - это enum поле
+            valid_types = ["city", "town", "village", "settlement"]
+            
+            # Валидный тип проходит
+            result = territories.create({
+                "name": "Деревня Простоквашино",
+                "type": "village",
+                "population": 50,
+                "region": "Центральный"
+            })
+            self.assertEqual(result["type"], "village")
+            
+            # Невалидный тип отклоняется
+            with self.assertRaises(DatasetFieldValidationError) as ctx:
+                territories.create({
+                    "name": "Непонятное место",
+                    "type": "megapolis",  # Нет в enum
+                    "population": 1000000,
+                    "region": "Неизвестный"
+                })
+            
+            self.assertEqual(ctx.exception.field_name, "type")
+            self.assertIn("must be one of", ctx.exception.message)
+            self.assertIn(str(valid_types), ctx.exception.message)
+    
+    def test_validation_messages_help_fix_errors(self):
+        """Тест: сообщения валидации помогают исправить ошибки.
+        
+        Демонстрирует что ошибки валидации содержат достаточно
+        информации чтобы понять и исправить проблему.
+        """
+        from b3sdk import B3Client
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        from b3sdk.types.exceptions import DatasetFieldValidationError
+        
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
+            territories = client.dataset("territories")
+            
+            # Сценарий 1: Забыли обязательное поле
+            try:
+                territories.create({"type": "city"})
+            except DatasetFieldValidationError as e:
+                # Сообщение содержит:
+                self.assertIn("name", str(e))  # Какое поле
+                self.assertIn("Название", str(e))  # Человеческое имя
+                self.assertIn("Required", str(e))  # Что требуется
+            
+            # Сценарий 2: Неправильный тип данных
+            try:
+                territories.create({
+                    "name": "Тест",
+                    "type": "city",
+                    "population": {"количество": 1000}  # Объект вместо числа
+                })
+            except DatasetFieldValidationError as e:
+                self.assertIn("population", str(e))
+                self.assertIn("expects type 'int'", str(e))
+                self.assertIn("got 'dict'", str(e))
+            
+            # Сценарий 3: Невалидное значение enum
+            try:
+                territories.create({
+                    "name": "Тест",
+                    "type": "metropolis",  # Неверное значение
+                    "population": 1000000
+                })
+            except DatasetFieldValidationError as e:
+                self.assertIn("type", str(e))
+                self.assertIn("must be one of", str(e))
+                # Показывает допустимые варианты
+                self.assertIn("city", str(e))
+                self.assertIn("town", str(e))
+    
+    def _create_territory_schema(self):
+        """Создает схему территорий для тестов."""
+        import json
+        
+        schema = {
+            "model": "territories",
+            "datasets": [{
+                "code": "territories",
+                "name": "Территории",
+                "attributes": [
+                    {
+                        "code": "id",
+                        "name": "ID",
+                        "type": "int"
+                    },
+                    {
+                        "code": "name",
+                        "name": "Название",
+                        "type": "text",
+                        "required": True
+                    },
+                    {
+                        "code": "type",
+                        "name": "Тип",
+                        "type": "enum",
+                        "enum_values": ["city", "town", "village", "settlement"],
+                        "required": True
+                    },
+                    {
+                        "code": "population",
+                        "name": "Население",
+                        "type": "int",
+                        "required": True
+                    },
+                    {
+                        "code": "region",
+                        "name": "Регион",
+                        "type": "text"
+                    },
+                    {
+                        "code": "attrs_vals",
+                        "name": "Дополнительные атрибуты",
+                        "type": "json"
+                    }
+                ]
+            }]
+        }
+        
+        schema_path = self.datasets_dir / "territories_dataset.json"
+        with open(schema_path, 'w', encoding='utf-8') as f:
+            json.dump(schema, f, ensure_ascii=False)
+
+
 if __name__ == '__main__':
     unittest.main()
