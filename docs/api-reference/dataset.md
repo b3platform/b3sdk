@@ -17,7 +17,7 @@ territories = client.dataset("territories")
 
 ### create
 
-Создание нового объекта в dataset.
+Создание нового объекта в dataset с автоматической валидацией по схеме.
 
 ```python
 def create(self, data: Dict[str, Any]) -> Dict[str, Any]
@@ -37,7 +37,8 @@ def create(self, data: Dict[str, Any]) -> Dict[str, Any]
 
 | Исключение | Когда возникает |
 |------------|-----------------|
-| `ValidationError` | При ошибках валидации данных |
+| `DatasetFieldValidationError` | При невалидных данных согласно схеме |
+| `ValidationError` | При ошибках валидации на сервере |
 | `PermissionError` | При недостатке прав доступа |
 
 #### Пример
@@ -96,7 +97,7 @@ brief_info = territories.get(123, only=["id", "name", "population"])
 
 ### update
 
-Обновление объекта.
+Обновление объекта с частичной валидацией по схеме.
 
 ```python
 def update(
@@ -122,7 +123,8 @@ def update(
 | Исключение | Когда возникает |
 |------------|-----------------|
 | `NotFoundError` | Если объект не найден |
-| `ValidationError` | При ошибках валидации данных |
+| `DatasetFieldValidationError` | При невалидных данных согласно схеме |
+| `ValidationError` | При ошибках валидации на сервере |
 
 #### Пример
 
@@ -214,6 +216,45 @@ cities = territories.list(
     only=["id", "name", "type"],
     limit=100
 )
+```
+
+### get_schema
+
+Получение схемы датасета для работы с метаинформацией о полях.
+
+```python
+def get_schema(self) -> DatasetSchema
+```
+
+#### Возвращает
+
+`DatasetSchema` — объект схемы с информацией о структуре датасета.
+
+#### Примеры
+
+```python
+# Получение схемы
+schema = territories.get_schema()
+
+print(f"Датасет: {schema.dataset_name}")
+print(f"Код: {schema.dataset_code}")
+print(f"Модель: {schema.model_code}")
+
+# Работа с полями
+fields = schema.get_fields()
+for field in fields:
+    required = " (обязательное)" if field.required else ""
+    print(f"- {field.name} ({field.code}): {field.type_string}{required}")
+
+# Получение обязательных полей
+required_fields = [f for f in fields if f.required]
+print(f"Обязательных полей: {len(required_fields)}")
+
+# Проверка enum значений
+for field in fields:
+    if field.type_string == "enum":
+        values = field.metadata.get("enum_values", [])
+        print(f"Поле {field.name} может принимать значения: {values}")
 ```
 
 ## Query методы
@@ -465,6 +506,7 @@ innovative = companies.filter(
 
 ## См. также
 
+- [Dataset Discovery](../guides/dataset-discovery.md) — автоматическое обнаружение схем
 - [B3Client API](client.md) — инициализация клиента
 - [Query API](query.md) — подробнее о QuerySet и фильтрах
 - [Быстрый старт](../getting-started/quickstart.md) — примеры использования

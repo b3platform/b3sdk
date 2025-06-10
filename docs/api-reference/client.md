@@ -190,21 +190,66 @@ def dataset(
 | Параметр | Тип | Описание | По умолчанию |
 |----------|-----|----------|--------------|
 | `dataset_code` | `str` | Код dataset без префикса wf__ | Обязательный |
-| `model_name` | `Optional[str]` | Имя модели (если отличается от dataset_code) | `None` |
+| `model_name` | `Optional[str]` | Игнорируется (используется схема) | `None` |
 
 #### Возвращает
 
 `DatasetRepository` — объект для выполнения CRUD операций с dataset.
 
+#### Исключения
+
+| Исключение | Когда возникает |
+|------------|-----------------|
+| `SchemaNotFoundError` | Если схема для dataset не найдена в директориях `./datasets/` или `~/datasets/` |
+
 #### Примеры
 
 ```python
-# Простое использование
+# Схема должна быть в ./datasets/territories_dataset.json
 territories = client.dataset("territories")
 
-# С указанием model_name
-waste_sites = client.dataset("waste_site", model_name="waste_site")
-# Результирующий URL: /api/wf__waste_site__waste_site/
+# Если схема не найдена
+try:
+    unknown = client.dataset("unknown_dataset")
+except SchemaNotFoundError as e:
+    print(f"Схема для датасета '{e.dataset_code}' не найдена")
+```
+
+> **Важно**: С версии 2.0 схема датасета обязательна. Создайте файл `datasets/<dataset_code>_dataset.json` с описанием структуры.
+
+### discover_datasets
+
+Получение списка всех доступных схем датасетов.
+
+```python
+def discover_datasets(self) -> Dict[str, DatasetSchema]
+```
+
+#### Возвращает
+
+`Dict[str, DatasetSchema]` — словарь с доступными схемами, где ключ — код датасета, значение — объект схемы.
+
+#### Примеры
+
+```python
+# Получить все доступные схемы
+schemas = client.discover_datasets()
+
+for code, schema in schemas.items():
+    print(f"{code}: {schema.dataset_name}")
+    # Вывод: territories: Территории
+
+# Проверить доступность датасета
+if "territories" in client.discover_datasets():
+    territories = client.dataset("territories")
+
+# Изучить структуру датасета
+schemas = client.discover_datasets()
+if "users" in schemas:
+    user_schema = schemas["users"]
+    fields = user_schema.get_fields()
+    for field in fields:
+        print(f"- {field.name} ({field.code}): {field.type_string}")
 ```
 
 ### close
@@ -254,7 +299,11 @@ def transport(self) -> Transport
 
 ```python
 from b3sdk import B3Client
-from b3sdk.types.exceptions import ValidationError, NotFoundError
+from b3sdk.types.exceptions import (
+    DatasetFieldValidationError, 
+    SchemaNotFoundError,
+    NotFoundError
+)
 
 # Инициализация клиента
 with B3Client.from_credentials(
@@ -263,16 +312,20 @@ with B3Client.from_credentials(
     password="secure-password"
 ) as client:
     
-    # Получение репозитория
-    territories = client.dataset("territories")
+    # Проверка доступных датасетов
+    schemas = client.discover_datasets()
+    print(f"Доступно {len(schemas)} датасетов")
     
     try:
-        # Создание новой записи
+        # Получение репозитория (требуется схема в ./datasets/territories_dataset.json)
+        territories = client.dataset("territories")
+        
+        # Создание новой записи с автоматической валидацией
         new_city = territories.create({
             "name": "Инновационный",
-            "type": "city",
-            "population": 50000,
-            "federal_district": "ЦФО"
+            "type": "city",  # Валидируется по enum из схемы
+            "population": 50000,  # Валидируется тип int
+            "region": "Центральный"
         })
         print(f"Создан город с ID: {new_city['id']}")
         
@@ -284,14 +337,16 @@ with B3Client.from_credentials(
         
         print(f"Найдено {len(big_cities)} городов-миллионников")
         
-        # Обновление данных
+        # Обновление данных (частичная валидация)
         territories.update(new_city['id'], {
-            "population": 55000,
-            "has_metro": False
+            "population": 55000
         })
         
-    except ValidationError as e:
-        print(f"Ошибка валидации: {e.validation_errors}")
+    except SchemaNotFoundError as e:
+        print(f"Схема не найдена: {e.dataset_code}")
+        print("Создайте файл datasets/territories_dataset.json")
+    except DatasetFieldValidationError as e:
+        print(f"Ошибка в поле '{e.field_name}': {e.message}")
     except NotFoundError as e:
         print(f"Запись не найдена: {e}")
 ```
@@ -322,9 +377,13 @@ client = B3Client.from_token(
 | `ConnectionError` | При проблемах с сетевым соединением |
 | `TimeoutError` | При превышении таймаута запроса |
 | `AuthenticationError` | При ошибках авторизации |
+| `SchemaNotFoundError` | При попытке доступа к dataset без схемы |
+| `SchemaDiscoveryError` | При проблемах обнаружения схем |
+| `DatasetFieldValidationError` | При невалидных данных согласно схеме |
 
 ## См. также
 
+- [Dataset Discovery](../guides/dataset-discovery.md) — автоматическое обнаружение схем
 - [DatasetRepository API](dataset.md) — CRUD операции с данными
 - [Query API](query.md) — построение сложных запросов
 - [Быстрый старт](../getting-started/quickstart.md) — примеры использования

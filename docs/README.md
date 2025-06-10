@@ -8,6 +8,9 @@
 - [**Введение**](introduction.md) — обзор возможностей и преимуществ библиотеки
 - [**Быстрый старт**](getting-started/quickstart.md) — создание первой интеграции за 10 минут
 
+### Руководства
+- [**Dataset Discovery**](guides/dataset-discovery.md) — автоматическое обнаружение схем и валидация данных
+
 ### Справочник API
 - [**B3Client**](api-reference/client.md) — главный класс для работы с API платформы
 - [**DatasetRepository**](api-reference/dataset.md) — CRUD операции с наборами данных
@@ -19,7 +22,8 @@
 
 1. Прочитайте [введение](introduction.md) для понимания основных возможностей библиотеки
 2. Пройдите [быстрый старт](getting-started/quickstart.md) для создания первой интеграции
-3. Изучите [справочник API](api-reference/client.md) для углублённой работы с библиотекой
+3. Изучите [Dataset Discovery](guides/dataset-discovery.md) для понимания автоматической валидации
+4. Обратитесь к [справочнику API](api-reference/client.md) для углублённой работы с библиотекой
 
 ## 💡 Быстрые ссылки
 
@@ -35,9 +39,15 @@ from b3sdk import B3Client
 # Инициализация клиента
 client = B3Client.from_token("https://api.example.com", "your-token-here")
 
-# Работа с данными
+# Работа с данными (требуется схема в ./datasets/territories_dataset.json)
 territories = client.dataset("territories")
-moscow = territories.get(123)
+
+# Создание записи с автоматической валидацией
+city = territories.create({
+    "name": "Москва",
+    "type": "city",
+    "population": 12500000
+})
 ```
 
 ## 📋 Требования
