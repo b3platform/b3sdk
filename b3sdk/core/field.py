@@ -70,4 +70,6 @@ class Field:
         """Проверяет соответствие типа с учетом особенностей Big3."""
         if self.type_string in ["int", "float"] and isinstance(value, (int, float)):
             return True  # Числа взаимозаменяемы в Big3
+        if self.type_string in ["json", "object"] and isinstance(value, (dict, list)):
+            return True  # JSON может быть и dict, и list
         return isinstance(value, self.field_type)

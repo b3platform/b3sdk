@@ -373,6 +373,30 @@ class TestFieldTypeValidation(unittest.TestCase):
                 with self.subTest(value=value):
                     with self.assertRaises(DatasetFieldValidationError):
                         field.validate(value)
+    
+    def test_validate_json_field_accepts_dict_and_list(self):
+        """JSON поле принимает и dict, и list."""
+        # Arrange
+        field = Field(
+            code="data",
+            name="Данные",
+            field_type=dict,
+            type_string="json"
+        )
+        
+        # Act - должны проходить и dict и list
+        field.validate({})  # Пустой dict
+        field.validate({"key": "value"})  # Dict с данными
+        field.validate([])  # Пустой list
+        field.validate([1, 2, 3])  # List с данными
+        field.validate([{"nested": "dict"}])  # Вложенные структуры
+        
+        # Act & Assert - другие типы не проходят
+        invalid_values = ["string", 123, True]
+        for value in invalid_values:
+            with self.subTest(value=value):
+                with self.assertRaises(DatasetFieldValidationError):
+                    field.validate(value)
 
 
 class TestFieldEnumValidation(unittest.TestCase):

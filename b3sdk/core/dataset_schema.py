@@ -96,7 +96,9 @@ class DatasetSchema:
             field = self._get_field_by_code(field_code)
             if field:
                 field.validate(value)
-            # Игнорируем неизвестные поля (для обратной совместимости)
+            else:
+                # Строгий режим - неизвестные поля вызывают ошибку
+                raise ValueError(f"Unknown field '{field_code}' in dataset '{self.dataset_code}'")
     
     def _get_main_dataset(self) -> Dict[str, Any]:
         """

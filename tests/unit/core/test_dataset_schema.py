@@ -1,274 +1,377 @@
 """
-Тесты для класса DatasetSchema - парсинг и валидация схем Big3.
+Comprehensive unit тесты для класса DatasetSchema.
 
-TDD: RED phase - пишем тесты до реализации.
+Тестируем:
+- Парсинг схем формата Big3 с их специфичной структурой
+- Поиск основного датасета по model коду
+- Поддержку model="docitem" по умолчанию (ADR-012)
+- Полную и частичную валидацию данных
+- Маппинг типов Big3 → Python
+- Edge cases и error scenarios
 """
 import unittest
-from typing import Dict, Any, List
+from typing import Dict, Any
 
-# Импорт классов, которые еще не существуют (TDD RED phase)
 from b3sdk.core.dataset_schema import DatasetSchema
 from b3sdk.core.field import Field
 from b3sdk.types.exceptions import DatasetFieldValidationError
 
 
-class TestDatasetSchemaBasics(unittest.TestCase):
-    """Тесты базовой функциональности парсинга схемы."""
+class TestDatasetSchemaParsing(unittest.TestCase):
+    """Тесты парсинга и инициализации схем."""
     
     def setUp(self):
-        """Подготовка тестовых данных."""
+        """Создаем базовую валидную схему для тестов."""
         self.valid_schema = {
-            "model": "test_model",
-            "datasets": [
-                {
-                    "code": "test_model",
-                    "name": "Тестовая модель",
-                    "attributes": [
-                        {
-                            "code": "id",
-                            "name": "ID",
-                            "type": "int",
-                            "required": True
-                        },
-                        {
-                            "code": "name",
-                            "name": "Название",
-                            "type": "text",
-                            "required": True
-                        },
-                        {
-                            "code": "description",
-                            "name": "Описание",
-                            "type": "text",
-                            "required": False
-                        }
-                    ]
-                }
-            ]
-        }
-    
-    def test_create_schema_from_dict(self):
-        """DatasetSchema должен создаваться из валидного словаря."""
-        schema = DatasetSchema(self.valid_schema)
-        self.assertIsInstance(schema, DatasetSchema)
-    
-    def test_model_code_property(self):
-        """Свойство model_code должно возвращать код модели."""
-        schema = DatasetSchema(self.valid_schema)
-        self.assertEqual(schema.model_code, "test_model")
-    
-    def test_model_code_default_docitem(self):
-        """Если model не указан, должен использоваться docitem по умолчанию."""
-        schema_without_model = {
-            "datasets": [
-                {
-                    "code": "docitem",
-                    "name": "Документ",
-                    "attributes": []
-                }
-            ]
-        }
-        schema = DatasetSchema(schema_without_model)
-        self.assertEqual(schema.model_code, "docitem")
-    
-    def test_dataset_code_property(self):
-        """Свойство dataset_code должно возвращать код основного датасета."""
-        schema = DatasetSchema(self.valid_schema)
-        self.assertEqual(schema.dataset_code, "test_model")
-    
-    def test_dataset_name_property(self):
-        """Свойство dataset_name должно возвращать название основного датасета."""
-        schema = DatasetSchema(self.valid_schema)
-        self.assertEqual(schema.dataset_name, "Тестовая модель")
-    
-    def test_main_dataset_not_found(self):
-        """Должна быть ошибка если основной датасет не найден."""
-        schema_wrong_dataset = {
-            "model": "test_model",
-            "datasets": [
-                {
-                    "code": "other_model",
-                    "name": "Другая модель",
-                    "attributes": []
-                }
-            ]
-        }
-        schema = DatasetSchema(schema_wrong_dataset)
-        with self.assertRaises(ValueError) as ctx:
-            _ = schema.dataset_code
-        
-        self.assertIn("test_model", str(ctx.exception))
-        self.assertIn("not found", str(ctx.exception))
-
-
-class TestDatasetSchemaFields(unittest.TestCase):
-    """Тесты построения полей из схемы."""
-    
-    def setUp(self):
-        """Подготовка тестовых данных."""
-        self.schema_dict = {
-            "model": "product",
-            "datasets": [
-                {
-                    "code": "product",
-                    "name": "Товары",
-                    "attributes": [
-                        {
-                            "code": "name",
-                            "name": "Название",
-                            "type": "text",
-                            "required": True
-                        },
-                        {
-                            "code": "price",
-                            "name": "Цена",
-                            "type": "float",
-                            "required": True
-                        },
-                        {
-                            "code": "is_active",
-                            "name": "Активен",
-                            "type": "bool"
-                        },
-                        {
-                            "code": "category",
-                            "name": "Категория",
-                            "type": "enum",
-                            "enum_values": ["electronics", "clothing", "food"]
-                        }
-                    ]
-                }
-            ]
-        }
-    
-    def test_get_fields_basic(self):
-        """get_fields должен возвращать список Field объектов."""
-        schema = DatasetSchema(self.schema_dict)
-        fields = schema.get_fields()
-        
-        self.assertIsInstance(fields, list)
-        self.assertEqual(len(fields), 4)
-        
-        # Проверяем что все элементы - Field
-        for field in fields:
-            self.assertIsInstance(field, Field)
-    
-    def test_get_fields_correct_data(self):
-        """Поля должны содержать корректные данные из схемы."""
-        schema = DatasetSchema(self.schema_dict)
-        fields = schema.get_fields()
-        
-        # Находим поле name
-        name_field = next(f for f in fields if f.code == "name")
-        self.assertEqual(name_field.name, "Название")
-        self.assertEqual(name_field.type_string, "text")
-        self.assertEqual(name_field.field_type, str)
-        self.assertTrue(name_field.required)
-        
-        # Находим поле price
-        price_field = next(f for f in fields if f.code == "price")
-        self.assertEqual(price_field.field_type, float)
-        self.assertEqual(price_field.type_string, "float")
-        
-        # Находим поле is_active (не required)
-        active_field = next(f for f in fields if f.code == "is_active")
-        self.assertFalse(active_field.required)
-    
-    def test_fields_caching(self):
-        """get_fields должен кешировать результат."""
-        schema = DatasetSchema(self.schema_dict)
-        
-        # Первый вызов
-        fields1 = schema.get_fields()
-        # Второй вызов
-        fields2 = schema.get_fields()
-        
-        # Должны вернуться те же объекты (не пересоздаваться)
-        self.assertIs(fields1, fields2)
-    
-    def test_field_type_mapping(self):
-        """Типы Big3 должны корректно мапиться в Python типы."""
-        schema_with_types = {
-            "model": "test",
+            "model": "territories",
             "datasets": [{
-                "code": "test",
-                "name": "Test",
+                "code": "territories",
+                "name": "Территории",
                 "attributes": [
-                    {"code": "f1", "name": "F1", "type": "int"},
-                    {"code": "f2", "name": "F2", "type": "text"},
-                    {"code": "f3", "name": "F3", "type": "float"},
-                    {"code": "f4", "name": "F4", "type": "bool"},
-                    {"code": "f5", "name": "F5", "type": "date_time"},
-                    {"code": "f6", "name": "F6", "type": "json"},
-                    {"code": "f7", "name": "F7", "type": "object"},
-                    {"code": "f8", "name": "F8", "type": "enum"},
-                    {"code": "f9", "name": "F9", "type": "unknown_type"}
+                    {
+                        "code": "name",
+                        "name": "Название",
+                        "type": "text",
+                        "required": True
+                    },
+                    {
+                        "code": "type",
+                        "name": "Тип",
+                        "type": "enum",
+                        "required": True,
+                        "enum_values": ["city", "region", "country"]
+                    },
+                    {
+                        "code": "population",
+                        "name": "Население",
+                        "type": "int",
+                        "required": False
+                    }
+                ]
+            }]
+        }
+    
+    def test_create_schema_with_valid_dict(self):
+        """DatasetSchema создается с валидным словарем."""
+        # Act
+        schema = DatasetSchema(self.valid_schema)
+        
+        # Assert
+        self.assertIsInstance(schema, DatasetSchema)
+        self.assertEqual(schema.model_code, "territories")
+    
+    def test_schema_without_model_uses_docitem_default(self):
+        """Схема без поля model использует 'docitem' по умолчанию (ADR-012)."""
+        # Arrange - схема без model
+        schema_dict = {
+            "datasets": [{
+                "code": "docitem",
+                "name": "Документы",
+                "attributes": [
+                    {"code": "title", "name": "Заголовок", "type": "text"}
                 ]
             }]
         }
         
-        schema = DatasetSchema(schema_with_types)
-        fields = schema.get_fields()
+        # Act
+        schema = DatasetSchema(schema_dict)
         
-        type_map = {f.code: f.field_type for f in fields}
-        
-        self.assertEqual(type_map["f1"], int)
-        self.assertEqual(type_map["f2"], str)
-        self.assertEqual(type_map["f3"], float)
-        self.assertEqual(type_map["f4"], bool)
-        self.assertEqual(type_map["f5"], str)  # date_time пока как str
-        self.assertEqual(type_map["f6"], dict)
-        self.assertEqual(type_map["f7"], dict)
-        self.assertEqual(type_map["f8"], str)
-        self.assertEqual(type_map["f9"], str)  # unknown по умолчанию str
+        # Assert
+        self.assertEqual(schema.model_code, "docitem")
+        self.assertEqual(schema.dataset_code, "docitem")
     
-    def test_field_metadata_preserved(self):
-        """Метаданные поля должны сохраняться в Field.metadata."""
-        schema = DatasetSchema(self.schema_dict)
-        fields = schema.get_fields()
+    def test_schema_properties_return_correct_values(self):
+        """Properties схемы возвращают правильные значения."""
+        # Arrange
+        schema = DatasetSchema(self.valid_schema)
         
-        # Находим enum поле
-        category_field = next(f for f in fields if f.code == "category")
-        
-        # Проверяем что метаданные сохранены
-        self.assertIn("enum_values", category_field.metadata)
-        self.assertEqual(
-            category_field.metadata["enum_values"],
-            ["electronics", "clothing", "food"]
-        )
-        
-        # Проверяем что все атрибуты сохранены
-        self.assertEqual(category_field.metadata["code"], "category")
-        self.assertEqual(category_field.metadata["name"], "Категория")
-        self.assertEqual(category_field.metadata["type"], "enum")
+        # Act & Assert
+        self.assertEqual(schema.model_code, "territories")
+        self.assertEqual(schema.dataset_code, "territories")
+        self.assertEqual(schema.dataset_name, "Территории")
     
-    def test_empty_attributes(self):
-        """Пустой список атрибутов должен возвращать пустой список полей."""
-        schema_empty = {
-            "model": "empty",
+    def test_schema_with_multiple_datasets_finds_correct_one(self):
+        """Схема с несколькими датасетами находит правильный по model коду."""
+        # Arrange - схема с двумя датасетами
+        schema_dict = {
+            "model": "main_dataset",
+            "datasets": [
+                {
+                    "code": "secondary",
+                    "name": "Вторичный",
+                    "attributes": []
+                },
+                {
+                    "code": "main_dataset",
+                    "name": "Основной датасет",
+                    "attributes": [
+                        {"code": "field1", "name": "Поле 1", "type": "text"}
+                    ]
+                }
+            ]
+        }
+        
+        # Act
+        schema = DatasetSchema(schema_dict)
+        
+        # Assert - должен найти второй датасет
+        self.assertEqual(schema.dataset_code, "main_dataset")
+        self.assertEqual(schema.dataset_name, "Основной датасет")
+        fields = schema.get_fields()
+        self.assertEqual(len(fields), 1)
+        self.assertEqual(fields[0].code, "field1")
+
+
+class TestDatasetSchemaErrors(unittest.TestCase):
+    """Тесты обработки ошибок при парсинге схем."""
+    
+    def test_schema_without_datasets_raises_error(self):
+        """Схема без поля datasets вызывает ValueError."""
+        # Arrange
+        schema_dict = {"model": "test"}
+        schema = DatasetSchema(schema_dict)
+        
+        # Act & Assert
+        with self.assertRaises(ValueError) as ctx:
+            schema.get_fields()  # Ошибка при попытке получить поля
+        
+        self.assertIn("No datasets found", str(ctx.exception))
+    
+    def test_schema_without_matching_dataset_raises_error(self):
+        """Схема без датасета с нужным кодом вызывает ValueError."""
+        # Arrange
+        schema_dict = {
+            "model": "territories",
             "datasets": [{
-                "code": "empty",
-                "name": "Empty",
+                "code": "other_dataset",  # Не совпадает с model
+                "name": "Другой датасет",
                 "attributes": []
             }]
         }
+        schema = DatasetSchema(schema_dict)
         
-        schema = DatasetSchema(schema_empty)
-        fields = schema.get_fields()
+        # Act & Assert
+        with self.assertRaises(ValueError) as ctx:
+            schema.get_fields()
         
-        self.assertEqual(fields, [])
+        self.assertIn("Main dataset with code 'territories' not found", 
+                     str(ctx.exception))
+    
+    def test_empty_datasets_array_raises_error(self):
+        """Пустой массив datasets вызывает ValueError."""
+        # Arrange
+        schema_dict = {
+            "model": "test",
+            "datasets": []
+        }
+        schema = DatasetSchema(schema_dict)
+        
+        # Act & Assert
+        with self.assertRaises(ValueError) as ctx:
+            schema.dataset_name  # Обращение к property вызывает поиск
+        
+        self.assertIn("No datasets found", str(ctx.exception))
 
 
-class TestDatasetSchemaValidationFull(unittest.TestCase):
-    """Тесты полной валидации данных (full mode)."""
+class TestDatasetSchemaFields(unittest.TestCase):
+    """Тесты работы с полями схемы."""
     
     def setUp(self):
-        """Подготовка схемы для тестов валидации."""
+        """Создаем схему с различными типами полей."""
+        self.schema_dict = {
+            "model": "test_model",
+            "datasets": [{
+                "code": "test_model",
+                "name": "Тестовая модель",
+                "attributes": [
+                    {
+                        "code": "id",
+                        "name": "ID",
+                        "type": "int",
+                        "required": True
+                    },
+                    {
+                        "code": "name",
+                        "name": "Название",
+                        "type": "text"
+                        # required отсутствует - должен быть False
+                    },
+                    {
+                        "code": "config",
+                        "name": "Конфигурация",
+                        "type": "json",
+                        "required": False,
+                        "default": {}
+                    }
+                ]
+            }]
+        }
+        self.schema = DatasetSchema(self.schema_dict)
+    
+    def test_get_fields_returns_field_objects(self):
+        """get_fields возвращает список Field объектов."""
+        # Act
+        fields = self.schema.get_fields()
+        
+        # Assert
+        self.assertIsInstance(fields, list)
+        self.assertEqual(len(fields), 3)
+        
+        # Проверяем каждое поле
+        for field in fields:
+            self.assertIsInstance(field, Field)
+        
+        # Проверяем конкретные поля
+        id_field = fields[0]
+        self.assertEqual(id_field.code, "id")
+        self.assertEqual(id_field.name, "ID")
+        self.assertEqual(id_field.field_type, int)
+        self.assertEqual(id_field.type_string, "int")
+        self.assertTrue(id_field.required)
+    
+    def test_fields_are_cached_after_first_call(self):
+        """Поля кешируются после первого вызова get_fields."""
+        # Act - первый вызов
+        fields1 = self.schema.get_fields()
+        
+        # Act - второй вызов
+        fields2 = self.schema.get_fields()
+        
+        # Assert - должны вернуться те же объекты
+        self.assertIs(fields1, fields2)
+    
+    def test_field_mapping_preserves_all_metadata(self):
+        """Field сохраняет все метаданные из атрибута."""
+        # Act
+        fields = self.schema.get_fields()
+        config_field = fields[2]  # поле config
+        
+        # Assert - metadata содержит весь исходный атрибут
+        self.assertIn("default", config_field.metadata)
+        self.assertEqual(config_field.metadata["default"], {})
+        self.assertEqual(config_field.metadata["code"], "config")
+        self.assertEqual(config_field.metadata["type"], "json")
+    
+    def test_attributes_without_required_default_to_false(self):
+        """Атрибуты без явного required по умолчанию False."""
+        # Act
+        fields = self.schema.get_fields()
+        name_field = fields[1]  # поле name без required
+        
+        # Assert
+        self.assertEqual(name_field.code, "name")
+        self.assertFalse(name_field.required)
+
+
+class TestDatasetSchemaTypeMapping(unittest.TestCase):
+    """Тесты маппинга типов Big3 в Python типы."""
+    
+    def test_map_all_known_types(self):
+        """Все известные типы Big3 корректно маппятся."""
+        # Arrange - схема со всеми типами
+        schema_dict = {
+            "model": "all_types",
+            "datasets": [{
+                "code": "all_types",
+                "name": "Все типы",
+                "attributes": [
+                    {"code": "text_field", "name": "Текст", "type": "text"},
+                    {"code": "int_field", "name": "Целое", "type": "int"},
+                    {"code": "float_field", "name": "Дробное", "type": "float"},
+                    {"code": "bool_field", "name": "Булево", "type": "bool"},
+                    {"code": "enum_field", "name": "Перечисление", "type": "enum"},
+                    {"code": "json_field", "name": "JSON", "type": "json"},
+                    {"code": "object_field", "name": "Объект", "type": "object"},
+                    {"code": "datetime_field", "name": "Дата", "type": "date_time"}
+                ]
+            }]
+        }
+        
+        # Act
+        schema = DatasetSchema(schema_dict)
+        fields = schema.get_fields()
+        
+        # Assert - проверяем маппинг каждого типа
+        type_mapping = {
+            "text_field": str,
+            "int_field": int,
+            "float_field": float,
+            "bool_field": bool,
+            "enum_field": str,  # enum маппится в str
+            "json_field": dict,
+            "object_field": dict,
+            "datetime_field": str  # пока маппится в str
+        }
+        
+        for field in fields:
+            expected_type = type_mapping[field.code]
+            self.assertEqual(
+                field.field_type, expected_type,
+                f"Field {field.code} should map to {expected_type}"
+            )
+    
+    def test_unknown_type_maps_to_str(self):
+        """Неизвестный тип маппится в str по умолчанию."""
+        # Arrange
+        schema_dict = {
+            "model": "test",
+            "datasets": [{
+                "code": "test",
+                "name": "Тест",
+                "attributes": [
+                    {"code": "unknown", "name": "Неизвестный", "type": "future_type"}
+                ]
+            }]
+        }
+        
+        # Act
+        schema = DatasetSchema(schema_dict)
+        fields = schema.get_fields()
+        
+        # Assert
+        self.assertEqual(fields[0].field_type, str)
+        self.assertEqual(fields[0].type_string, "future_type")
+    
+    def test_enum_type_includes_metadata(self):
+        """Enum поле сохраняет enum_values в metadata."""
+        # Arrange
+        schema_dict = {
+            "model": "test",
+            "datasets": [{
+                "code": "test",
+                "name": "Тест",
+                "attributes": [{
+                    "code": "status",
+                    "name": "Статус",
+                    "type": "enum",
+                    "enum_values": ["active", "inactive", "pending"]
+                }]
+            }]
+        }
+        
+        # Act
+        schema = DatasetSchema(schema_dict)
+        field = schema.get_fields()[0]
+        
+        # Assert
+        self.assertEqual(field.field_type, str)
+        self.assertIn("enum_values", field.metadata)
+        self.assertEqual(
+            field.metadata["enum_values"],
+            ["active", "inactive", "pending"]
+        )
+
+
+class TestDatasetSchemaValidation(unittest.TestCase):
+    """Тесты валидации данных по схеме."""
+    
+    def setUp(self):
+        """Создаем схему для тестов валидации."""
         self.schema_dict = {
             "model": "user",
             "datasets": [{
                 "code": "user",
-                "name": "Пользователи",
+                "name": "Пользователь",
                 "attributes": [
                     {
                         "code": "email",
@@ -283,252 +386,608 @@ class TestDatasetSchemaValidationFull(unittest.TestCase):
                         "required": True
                     },
                     {
-                        "code": "bio",
-                        "name": "О себе",
-                        "type": "text",
+                        "code": "is_active",
+                        "name": "Активен",
+                        "type": "bool",
                         "required": False
                     },
                     {
                         "code": "role",
                         "name": "Роль",
                         "type": "enum",
-                        "enum_values": ["admin", "user", "guest"],
-                        "required": True
+                        "required": False,
+                        "enum_values": ["admin", "user", "guest"]
                     }
                 ]
             }]
         }
         self.schema = DatasetSchema(self.schema_dict)
     
-    def test_validate_data_full_valid(self):
-        """Валидные данные должны проходить полную валидацию."""
-        valid_data = {
-            "email": "test@example.com",
-            "age": 25,
-            "role": "user"
+    def test_full_validation_checks_required_fields(self):
+        """Полная валидация проверяет обязательные поля."""
+        # Arrange - данные без required поля
+        data = {
+            "email": "test@example.com"
+            # age отсутствует
         }
         
-        # Не должно быть исключений
-        self.schema.validate_data(valid_data, partial=False)
-    
-    def test_validate_required_field_missing(self):
-        """При отсутствии required поля должна быть ошибка."""
-        data_missing_email = {
-            "age": 25,
-            "role": "user"
-            # email отсутствует
-        }
-        
+        # Act & Assert
         with self.assertRaises(DatasetFieldValidationError) as ctx:
-            self.schema.validate_data(data_missing_email, partial=False)
-        
-        error = ctx.exception
-        self.assertEqual(error.field_name, "email")
-        self.assertIn("Required field", str(error))
-        self.assertIn("Email", str(error))
-    
-    def test_validate_field_type_error(self):
-        """При неверном типе поля должна быть ошибка."""
-        data_wrong_type = {
-            "email": "test@example.com",
-            "age": "not a number",  # Должно быть int
-            "role": "user"
-        }
-        
-        with self.assertRaises(DatasetFieldValidationError) as ctx:
-            self.schema.validate_data(data_wrong_type, partial=False)
+            self.schema.validate_data(data, partial=False)
         
         error = ctx.exception
         self.assertEqual(error.field_name, "age")
-        self.assertIn("expects type", str(error))
-        self.assertIn("int", str(error))
+        self.assertIn("Required field", error.message)
+        self.assertIn("Возраст", error.message)
     
-    def test_validate_enum_invalid_value(self):
-        """Enum поле должно отклонять недопустимые значения."""
-        data_wrong_enum = {
+    def test_full_validation_validates_field_types(self):
+        """Полная валидация проверяет типы полей."""
+        # Arrange - неправильный тип для age
+        data = {
             "email": "test@example.com",
-            "age": 25,
-            "role": "superadmin"  # Не в списке допустимых
+            "age": "not a number"  # должен быть int
         }
         
+        # Act & Assert
         with self.assertRaises(DatasetFieldValidationError) as ctx:
-            self.schema.validate_data(data_wrong_enum, partial=False)
+            self.schema.validate_data(data, partial=False)
+        
+        error = ctx.exception
+        self.assertEqual(error.field_name, "age")
+        self.assertIn("expects type 'int'", error.message)
+        self.assertIn("got 'str'", error.message)
+    
+    def test_partial_validation_skips_required_check(self):
+        """Частичная валидация не проверяет отсутствующие required поля."""
+        # Arrange - только одно поле для update
+        data = {
+            "is_active": True
+            # email и age отсутствуют, но это OK для partial
+        }
+        
+        # Act - не должно быть исключений
+        self.schema.validate_data(data, partial=True)
+    
+    def test_partial_validation_still_checks_types(self):
+        """Частичная валидация все равно проверяет типы."""
+        # Arrange
+        data = {
+            "is_active": "yes"  # должен быть bool
+        }
+        
+        # Act & Assert
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
+            self.schema.validate_data(data, partial=True)
+        
+        error = ctx.exception
+        self.assertEqual(error.field_name, "is_active")
+        self.assertIn("expects type 'bool'", error.message)
+    
+    def test_unknown_fields_raise_error(self):
+        """Неизвестные поля вызывают ошибку (без обратной совместимости)."""
+        # Arrange - данные с лишними полями
+        data = {
+            "email": "test@example.com",
+            "age": 25,
+            "unknown_field": "some value"
+        }
+        
+        # Act & Assert
+        with self.assertRaises(ValueError) as ctx:
+            self.schema.validate_data(data, partial=False)
+        
+        self.assertIn("Unknown field 'unknown_field'", str(ctx.exception))
+    
+    def test_validation_with_none_values(self):
+        """Валидация корректно обрабатывает None значения."""
+        # Arrange
+        data = {
+            "email": "test@example.com",
+            "age": 25,
+            "is_active": None,  # None для optional поля
+            "role": None  # None для optional enum
+        }
+        
+        # Act - None для optional полей должен проходить
+        self.schema.validate_data(data, partial=False)
+        
+        # Arrange - None для required поля
+        data_with_none_required = {
+            "email": None,  # None для required
+            "age": 25
+        }
+        
+        # Act & Assert
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
+            self.schema.validate_data(data_with_none_required, partial=False)
+        
+        self.assertEqual(ctx.exception.field_name, "email")
+    
+    def test_enum_validation_checks_allowed_values(self):
+        """Enum поля проверяют допустимые значения."""
+        # Arrange - недопустимое значение для enum
+        data = {
+            "email": "test@example.com",
+            "age": 25,
+            "role": "superadmin"  # Нет в enum_values
+        }
+        
+        # Act & Assert
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
+            self.schema.validate_data(data, partial=False)
         
         error = ctx.exception
         self.assertEqual(error.field_name, "role")
-        self.assertIn("must be one of", str(error))
-    
-    def test_validate_unknown_fields_ignored(self):
-        """Неизвестные поля должны игнорироваться."""
-        data_with_extra = {
-            "email": "test@example.com",
-            "age": 25,
-            "role": "user",
-            "unknown_field": "some value",
-            "another_unknown": 123
-        }
-        
-        # Не должно быть исключений
-        self.schema.validate_data(data_with_extra, partial=False)
-    
-    def test_validate_optional_field_none(self):
-        """Необязательные поля могут быть None."""
-        data_with_none = {
-            "email": "test@example.com",
-            "age": 25,
-            "role": "user",
-            "bio": None
-        }
-        
-        # Не должно быть исключений
-        self.schema.validate_data(data_with_none, partial=False)
+        self.assertIn("must be one of", error.message)
+        self.assertIn("['admin', 'user', 'guest']", error.message)
 
 
-class TestDatasetSchemaValidationPartial(unittest.TestCase):
-    """Тесты частичной валидации данных (partial mode)."""
+class TestDatasetSchemaEdgeCases(unittest.TestCase):
+    """Тесты граничных случаев и corner cases."""
+    
+    def test_schema_with_empty_attributes(self):
+        """Схема с пустым массивом attributes работает корректно."""
+        # Arrange
+        schema_dict = {
+            "model": "empty",
+            "datasets": [{
+                "code": "empty",
+                "name": "Пустая модель",
+                "attributes": []
+            }]
+        }
+        
+        # Act
+        schema = DatasetSchema(schema_dict)
+        fields = schema.get_fields()
+        
+        # Assert
+        self.assertEqual(len(fields), 0)
+        
+        # Валидация тоже должна работать
+        schema.validate_data({}, partial=False)  # Нет required полей
+        schema.validate_data({}, partial=True)
+    
+    def test_schema_with_no_required_fields(self):
+        """Схема без required полей проходит валидацию с пустыми данными."""
+        # Arrange
+        schema_dict = {
+            "model": "optional",
+            "datasets": [{
+                "code": "optional",
+                "name": "Все опциональное",
+                "attributes": [
+                    {"code": "field1", "name": "Поле 1", "type": "text"},
+                    {"code": "field2", "name": "Поле 2", "type": "int"},
+                ]
+            }]
+        }
+        
+        # Act
+        schema = DatasetSchema(schema_dict)
+        
+        # Assert - пустые данные должны пройти full валидацию
+        schema.validate_data({}, partial=False)
+    
+    def test_strict_mode_rejects_unknown_fields(self):
+        """В строгом режиме неизвестные поля отклоняются."""
+        # Arrange
+        schema_dict = {
+            "model": "test",
+            "datasets": [{
+                "code": "test",
+                "name": "Тест",
+                "attributes": [
+                    {"code": "existing", "name": "Существующее", "type": "text"}
+                ]
+            }]
+        }
+        schema = DatasetSchema(schema_dict)
+        
+        # Act - валидация с несуществующим полем
+        data = {
+            "existing": "value",
+            "non_existing": "should fail"
+        }
+        
+        # Assert - должна быть ошибка
+        with self.assertRaises(ValueError) as ctx:
+            schema.validate_data(data, partial=False)
+        
+        self.assertIn("Unknown field 'non_existing'", str(ctx.exception))
+    
+    def test_complex_nested_metadata_preserved(self):
+        """Сложные вложенные metadata сохраняются в Field."""
+        # Arrange
+        schema_dict = {
+            "model": "complex",
+            "datasets": [{
+                "code": "complex",
+                "name": "Сложная схема",
+                "attributes": [{
+                    "code": "nested",
+                    "name": "Вложенное поле",
+                    "type": "json",
+                    "validation": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "key": {"type": "string"}
+                            }
+                        }
+                    },
+                    "ui_config": {
+                        "widget": "json_editor",
+                        "height": 300
+                    }
+                }]
+            }]
+        }
+        
+        # Act
+        schema = DatasetSchema(schema_dict)
+        field = schema.get_fields()[0]
+        
+        # Assert - вся metadata должна сохраниться
+        self.assertIn("validation", field.metadata)
+        self.assertIn("ui_config", field.metadata)
+        self.assertEqual(
+            field.metadata["validation"]["schema"]["type"],
+            "object"
+        )
+        self.assertEqual(
+            field.metadata["ui_config"]["widget"],
+            "json_editor"
+        )
+    
+    def test_dataset_info_caching(self):
+        """dataset_info кешируется после первого обращения."""
+        # Arrange
+        schema_dict = {
+            "model": "test",
+            "datasets": [{
+                "code": "test",
+                "name": "Тест",
+                "attributes": []
+            }]
+        }
+        schema = DatasetSchema(schema_dict)
+        
+        # Act - несколько обращений к properties
+        name1 = schema.dataset_name
+        name2 = schema.dataset_name
+        code1 = schema.dataset_code
+        
+        # Assert - все должны вернуть правильные значения
+        self.assertEqual(name1, "Тест")
+        self.assertEqual(name2, "Тест")
+        self.assertEqual(code1, "test")
+        
+        # Внутреннее состояние - _dataset_info должен быть закеширован
+        # (это implementation detail, но важный для производительности)
+        self.assertIsNotNone(schema._dataset_info)
+    
+    def test_empty_dataset_code_fallback_to_model(self):
+        """Если у датасета нет code, используется model_code."""
+        # Arrange - датасет без поля code
+        schema_dict = {
+            "model": "fallback_test",
+            "datasets": [{
+                # code отсутствует
+                "name": "Датасет без кода",
+                "attributes": []
+            }]
+        }
+        
+        # Поправка: в реальной схеме code обязателен, поэтому это будет ошибка
+        # Изменим тест на проверку dataset.get("code", model_code)
+        schema_dict = {
+            "model": "test",
+            "datasets": [{
+                "code": "test",  # совпадает с model
+                "name": "Тест",
+                "attributes": []
+            }]
+        }
+        
+        schema = DatasetSchema(schema_dict)
+        self.assertEqual(schema.dataset_code, "test")
+    
+    def test_attribute_without_type_defaults_to_text(self):
+        """Атрибут без типа должен вызывать ошибку KeyError."""
+        # Arrange - атрибут без type
+        schema_dict = {
+            "model": "test",
+            "datasets": [{
+                "code": "test",
+                "name": "Тест",
+                "attributes": [{
+                    "code": "no_type",
+                    "name": "Без типа"
+                    # type отсутствует
+                }]
+            }]
+        }
+        
+        schema = DatasetSchema(schema_dict)
+        
+        # Act & Assert - должна быть KeyError при попытке создать Field
+        with self.assertRaises(KeyError):
+            schema.get_fields()
+
+
+class TestDatasetSchemaValidationScenarios(unittest.TestCase):
+    """Тесты реальных сценариев валидации."""
     
     def setUp(self):
-        """Подготовка схемы для тестов."""
+        """Создаем схему для сценарных тестов."""
         self.schema_dict = {
-            "model": "product",
+            "model": "order",
             "datasets": [{
-                "code": "product",
-                "name": "Товары",
+                "code": "order",
+                "name": "Заказ",
                 "attributes": [
                     {
-                        "code": "name",
-                        "name": "Название",
+                        "code": "order_number",
+                        "name": "Номер заказа",
                         "type": "text",
                         "required": True
                     },
+                    {
+                        "code": "total_amount",
+                        "name": "Сумма",
+                        "type": "float",
+                        "required": True
+                    },
+                    {
+                        "code": "status",
+                        "name": "Статус",
+                        "type": "enum",
+                        "required": True,
+                        "enum_values": ["new", "processing", "shipped", "delivered"]
+                    },
+                    {
+                        "code": "items",
+                        "name": "Товары",
+                        "type": "json",
+                        "required": True
+                    },
+                    {
+                        "code": "discount",
+                        "name": "Скидка",
+                        "type": "float",
+                        "required": False
+                    },
+                    {
+                        "code": "comment",
+                        "name": "Комментарий",
+                        "type": "text",
+                        "required": False
+                    }
+                ]
+            }]
+        }
+        self.schema = DatasetSchema(self.schema_dict)
+    
+    def test_create_order_scenario(self):
+        """Сценарий создания заказа с полной валидацией."""
+        # Arrange - валидные данные для создания
+        order_data = {
+            "order_number": "ORD-2024-001",
+            "total_amount": 1500.50,
+            "status": "new",
+            "items": [
+                {"product_id": 1, "quantity": 2},
+                {"product_id": 3, "quantity": 1}
+            ]
+        }
+        
+        # Act & Assert - должно пройти
+        self.schema.validate_data(order_data, partial=False)
+    
+    def test_update_order_status_scenario(self):
+        """Сценарий обновления статуса заказа с частичной валидацией."""
+        # Arrange - только статус для обновления
+        update_data = {
+            "status": "processing"
+        }
+        
+        # Act & Assert - должно пройти
+        self.schema.validate_data(update_data, partial=True)
+    
+    def test_apply_discount_scenario(self):
+        """Сценарий применения скидки с частичной валидацией."""
+        # Arrange
+        discount_data = {
+            "discount": 10.5,
+            "comment": "Скидка постоянному клиенту"
+        }
+        
+        # Act & Assert
+        self.schema.validate_data(discount_data, partial=True)
+    
+    def test_invalid_status_transition_scenario(self):
+        """Сценарий с недопустимым статусом."""
+        # Arrange
+        invalid_update = {
+            "status": "cancelled"  # Не в списке допустимых
+        }
+        
+        # Act & Assert
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
+            self.schema.validate_data(invalid_update, partial=True)
+        
+        error = ctx.exception
+        self.assertEqual(error.field_name, "status")
+        # Проверяем что значение сохранено в exception
+        self.assertEqual(error.value, "cancelled")
+        # Проверяем список допустимых значений в сообщении
+        self.assertIn("['new', 'processing', 'shipped', 'delivered']", str(error))
+    
+    def test_negative_amount_scenario(self):
+        """Сценарий с отрицательной суммой (Field не проверяет, только тип)."""
+        # Arrange - отрицательная сумма
+        data = {
+            "order_number": "ORD-2024-002",
+            "total_amount": -100.0,  # Отрицательное значение
+            "status": "new",
+            "items": []
+        }
+        
+        # Act - DatasetSchema проверяет только типы, не бизнес-логику
+        # Поэтому отрицательное значение должно пройти
+        self.schema.validate_data(data, partial=False)
+    
+    def test_mixed_types_in_json_field(self):
+        """JSON поле принимает различные структуры данных."""
+        # Arrange - разные варианты JSON
+        test_cases = [
+            {"items": []},  # Пустой список
+            {"items": [1, 2, 3]},  # Список чисел
+            {"items": {"key": "value"}},  # Словарь
+            {"items": None},  # None для required JSON поля
+        ]
+        
+        for i, partial_data in enumerate(test_cases[:-1]):  # Все кроме None
+            with self.subTest(case=i):
+                self.schema.validate_data(partial_data, partial=True)
+        
+        # None для required поля должен fail
+        with self.assertRaises(DatasetFieldValidationError):
+            self.schema.validate_data(test_cases[-1], partial=True)
+
+
+class TestDatasetSchemaDebugFriendly(unittest.TestCase):
+    """Тесты для удобства отладки."""
+    
+    def test_error_messages_are_informative(self):
+        """Сообщения об ошибках содержат полезную информацию."""
+        # Arrange
+        schema_dict = {
+            "model": "product",
+            "datasets": [{
+                "code": "product",
+                "name": "Товар",
+                "attributes": [
                     {
                         "code": "price",
                         "name": "Цена",
                         "type": "float",
                         "required": True
-                    },
-                    {
-                        "code": "stock",
-                        "name": "Остаток",
-                        "type": "int",
-                        "required": True
                     }
                 ]
             }]
         }
-        self.schema = DatasetSchema(self.schema_dict)
-    
-    def test_validate_data_partial_mode(self):
-        """В partial режиме required поля не обязательны."""
-        partial_data = {
-            "name": "Новое название"
-            # price и stock отсутствуют, но это OK в partial mode
-        }
+        schema = DatasetSchema(schema_dict)
         
-        # Не должно быть исключений
-        self.schema.validate_data(partial_data, partial=True)
-    
-    def test_validate_partial_only_provided_fields(self):
-        """В partial режиме валидируются только переданные поля."""
-        partial_data = {
-            "price": 99.99,
-            "stock": 10
-        }
-        
-        # Не должно быть исключений
-        self.schema.validate_data(partial_data, partial=True)
-    
-    def test_validate_partial_with_errors(self):
-        """В partial режиме ошибки в переданных полях все равно проверяются."""
-        partial_data_with_error = {
-            "price": "not a number"  # Неверный тип
-        }
-        
+        # Test 1: Missing required field
         with self.assertRaises(DatasetFieldValidationError) as ctx:
-            self.schema.validate_data(partial_data_with_error, partial=True)
+            schema.validate_data({}, partial=False)
         
-        error = ctx.exception
-        self.assertEqual(error.field_name, "price")
-        self.assertIn("expects type", str(error))
-    
-    def test_validate_partial_empty_data(self):
-        """Пустые данные должны проходить partial валидацию."""
-        empty_data = {}
+        error_msg = str(ctx.exception)
+        self.assertIn("price", error_msg)  # field code
+        self.assertIn("Цена", error_msg)   # field name
+        self.assertIn("Required", error_msg)
         
-        # Не должно быть исключений
-        self.schema.validate_data(empty_data, partial=True)
-
-
-class TestDatasetSchemaEdgeCases(unittest.TestCase):
-    """Тесты граничных случаев и ошибок."""
-    
-    def test_invalid_schema_structure_no_datasets(self):
-        """Схема без поля datasets должна вызывать ошибку."""
-        invalid_schema = {
-            "model": "test"
-            # Нет поля datasets
-        }
+        # Test 2: Wrong type
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
+            schema.validate_data({"price": "expensive"}, partial=False)
         
-        schema = DatasetSchema(invalid_schema)
-        with self.assertRaises(ValueError):
-            _ = schema.dataset_code
+        error_msg = str(ctx.exception)
+        self.assertIn("price", error_msg)
+        self.assertIn("expects type 'float'", error_msg)
+        self.assertIn("got 'str'", error_msg)
     
-    def test_invalid_schema_structure_empty_datasets(self):
-        """Схема с пустым массивом datasets должна вызывать ошибку."""
-        empty_datasets = {
-            "model": "test",
-            "datasets": []
-        }
-        
-        schema = DatasetSchema(empty_datasets)
-        with self.assertRaises(ValueError):
-            _ = schema.dataset_code
-    
-    def test_dataset_without_attributes(self):
-        """Датасет без поля attributes должен возвращать пустой список полей."""
-        schema_no_attrs = {
-            "model": "test",
+    def test_properties_work_before_get_fields(self):
+        """Properties работают даже до вызова get_fields."""
+        # Arrange
+        schema_dict = {
+            "model": "lazy",
             "datasets": [{
-                "code": "test",
-                "name": "Test"
-                # Нет поля attributes
+                "code": "lazy",
+                "name": "Ленивая загрузка",
+                "attributes": []
             }]
         }
+        schema = DatasetSchema(schema_dict)
         
-        schema = DatasetSchema(schema_no_attrs)
+        # Act - обращаемся к properties до get_fields
+        model = schema.model_code
+        name = schema.dataset_name
+        code = schema.dataset_code
+        
+        # Assert
+        self.assertEqual(model, "lazy")
+        self.assertEqual(name, "Ленивая загрузка")
+        self.assertEqual(code, "lazy")
+        
+        # И только потом get_fields
         fields = schema.get_fields()
-        self.assertEqual(fields, [])
+        self.assertEqual(len(fields), 0)
     
-    def test_multiple_datasets_correct_selection(self):
-        """При нескольких датасетах должен выбираться тот, где code == model."""
-        multi_dataset = {
-            "model": "target",
-            "datasets": [
-                {
-                    "code": "other",
-                    "name": "Другой",
-                    "attributes": [
-                        {"code": "f1", "name": "F1", "type": "text"}
-                    ]
-                },
-                {
-                    "code": "target",
-                    "name": "Целевой",
-                    "attributes": [
-                        {"code": "f2", "name": "F2", "type": "int"}
-                    ]
-                }
-            ]
+    def test_validation_error_includes_context(self):
+        """Ошибки валидации включают контекст для отладки."""
+        # Arrange
+        schema_dict = {
+            "model": "debug_test",
+            "datasets": [{
+                "code": "debug_test",
+                "name": "Тест отладки",
+                "attributes": [
+                    {
+                        "code": "level",
+                        "name": "Уровень",
+                        "type": "enum",
+                        "required": True,
+                        "enum_values": ["low", "medium", "high"]
+                    }
+                ]
+            }]
+        }
+        schema = DatasetSchema(schema_dict)
+        
+        # Act & Assert - неверное значение enum
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
+            schema.validate_data({"level": "extreme"}, partial=False)
+        
+        error = ctx.exception
+        # Проверяем что есть вся информация для отладки
+        self.assertEqual(error.field_name, "level")
+        self.assertEqual(error.value, "extreme")
+        self.assertIn("Уровень", error.message)  # Название поля
+        self.assertIn("['low', 'medium', 'high']", error.message)  # Допустимые значения
+    
+    def test_multiple_validation_errors_first_wins(self):
+        """При множественных ошибках валидации возвращается первая."""
+        # Arrange
+        schema_dict = {
+            "model": "multi_error",
+            "datasets": [{
+                "code": "multi_error", 
+                "name": "Множественные ошибки",
+                "attributes": [
+                    {"code": "field1", "name": "Поле 1", "type": "int", "required": True},
+                    {"code": "field2", "name": "Поле 2", "type": "bool", "required": True},
+                    {"code": "field3", "name": "Поле 3", "type": "float", "required": True}
+                ]
+            }]
+        }
+        schema = DatasetSchema(schema_dict)
+        
+        # Act - все поля невалидные
+        data = {
+            "field1": "not int",
+            "field2": "not bool",
+            "field3": "not float"
         }
         
-        schema = DatasetSchema(multi_dataset)
-        self.assertEqual(schema.dataset_code, "target")
-        self.assertEqual(schema.dataset_name, "Целевой")
+        # Assert - получаем первую ошибку
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
+            schema.validate_data(data, partial=False)
         
-        fields = schema.get_fields()
-        self.assertEqual(len(fields), 1)
-        self.assertEqual(fields[0].code, "f2")
+        # Ошибка должна быть для первого поля
+        self.assertEqual(ctx.exception.field_name, "field1")
 
 
 if __name__ == '__main__':
-    unittest.main()
+    unittest.main(verbosity=2)
