@@ -97,3 +97,55 @@ class InvalidCredentialsError(AuthenticationError):
 class JWTError(AuthenticationError):
     """Ошибка работы с JWT токенами."""
     pass
+
+
+# Исключения для работы со схемами датасетов
+
+class SchemaDiscoveryError(B3SDKException):
+    """Ошибка обнаружения схемы датасета."""
+    
+    def __init__(self, message: str, dataset_code: Optional[str] = None, 
+                 searched_paths: Optional[List[str]] = None):
+        super().__init__(message)
+        self.dataset_code = dataset_code
+        self.searched_paths = searched_paths or []
+    
+    @classmethod
+    def not_found(cls, dataset_code: str, searched_paths: List[str]) -> 'SchemaDiscoveryError':
+        """Создать ошибку для случая, когда схема не найдена."""
+        message = (
+            f"Schema for dataset '{dataset_code}' not found. "
+            f"Searched in: {', '.join(searched_paths)}"
+        )
+        return cls(message, dataset_code=dataset_code, searched_paths=searched_paths)
+    
+    @classmethod
+    def no_schemas(cls, searched_paths: List[str]) -> 'SchemaDiscoveryError':
+        """Создать ошибку для случая, когда не найдено ни одной схемы."""
+        message = f"No dataset schemas found. Searched in: {', '.join(searched_paths)}"
+        return cls(message, dataset_code=None, searched_paths=searched_paths)
+
+
+class SchemaConflictError(SchemaDiscoveryError):
+    """Конфликт схем - найдено несколько схем для одного датасета."""
+    
+    def __init__(self, dataset_code: str, conflicting_paths: List[str]):
+        self.conflicting_paths = conflicting_paths
+        message = (
+            f"Multiple schemas found for dataset '{dataset_code}' in: "
+            f"{', '.join(conflicting_paths)}. Please remove duplicates."
+        )
+        super().__init__(message, dataset_code=dataset_code, searched_paths=conflicting_paths)
+
+
+class DatasetFieldValidationError(B3SDKException):
+    """Ошибка валидации поля датасета."""
+    
+    def __init__(self, field_name: str, message: str, value: Any = None):
+        self.field_name = field_name
+        self.message = message
+        self.value = value
+        full_message = f"Validation error in field '{field_name}': {message}"
+        super().__init__(full_message)
+        # Сохраняем оригинальное сообщение для обратной совместимости
+        self.message = message
