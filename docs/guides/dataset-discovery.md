@@ -154,6 +154,59 @@ Dataset Discovery поддерживает все типы данных плат
 
 ## Продвинутые возможности
 
+### Работа с множественными датасетами
+
+Один JSON файл может содержать несколько датасетов. Например, `participant_dataset.json`:
+
+```json
+{
+  "model": "participant",  // Группировка датасетов
+  "datasets": [
+    {
+      "code": "participants",  // Уникальный код датасета
+      "name": "Контрагенты",
+      "attributes": [...]
+    },
+    {
+      "code": "type_company",  // Другой датасет в том же файле
+      "name": "Типы компаний",
+      "attributes": [...]
+    },
+    {
+      "code": "employees",
+      "name": "Сотрудники",
+      "attributes": [...]
+    },
+    {
+      "code": "regions",
+      "name": "Регионы",
+      "attributes": [...]
+    }
+  ]
+}
+```
+
+Каждый датасет доступен по своему уникальному коду:
+
+```python
+# Все датасеты из файла доступны независимо
+participants = client.dataset("participants")
+type_company = client.dataset("type_company")
+employees = client.dataset("employees")
+regions = client.dataset("regions")
+
+# model используется для формирования URL:
+# /wf__participant__participants/
+# /wf__participant__type_company/
+# /wf__participant__employees/
+# /wf__participant__regions/
+```
+
+**Важно**: `model` и `code` - это разные поля:
+- `model` - группирует датасеты (может повторяться)
+- `code` - уникальный идентификатор датасета
+- НЕТ требования о совпадении `model` и `code`
+
 ### Обнаружение доступных схем
 
 ```python
