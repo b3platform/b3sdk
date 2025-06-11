@@ -15,7 +15,7 @@ class TestFieldFilterConsistency(unittest.TestCase):
     def setUp(self):
         """Подготовка тестового окружения."""
         self.client = B3Client("https://api.test.com", "test_token")
-        self.dataset = self.client.dataset("test_dataset")
+        self.dataset = self.client.dataset("regions")
     
     def test_simple_equality_consistency(self):
         """F выражение и kwargs должны давать одинаковые параметры."""

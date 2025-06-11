@@ -26,8 +26,8 @@ class TestB3ClientSchemaIntegration(unittest.TestCase):
         
         # Тестовая схема
         self.test_schema = Mock(spec=DatasetSchema)
-        self.test_schema.model_code = "test_model"
-        self.test_schema.dataset_code = "test_model"
+        self.test_schema.model_code = "participant"
+        self.test_schema.dataset_code = "participants"
         
         # Мокаем DatasetRegistry
         self.registry_patcher = patch('b3sdk.client.DatasetRegistry')
@@ -53,10 +53,10 @@ class TestB3ClientSchemaIntegration(unittest.TestCase):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             
-            dataset_repo = client.dataset("test_model")
+            dataset_repo = client.dataset("participants")
             
             # Проверяем что схема была запрошена
-            self.mock_registry.get_schema.assert_called_once_with("test_model")
+            self.mock_registry.get_schema.assert_called_once_with("participants")
             
             # Проверяем что репозиторий создан со схемой
             self.assertIsInstance(dataset_repo, DatasetRepository)
@@ -76,15 +76,15 @@ class TestB3ClientSchemaIntegration(unittest.TestCase):
         
         # Ошибка registry должна пробрасываться
         with self.assertRaises(RuntimeError) as ctx:
-            client.dataset("test_dataset")
+            client.dataset("regions")
         
         self.assertEqual(str(ctx.exception), "Registry error")
     
     def test_dataset_uses_model_name_from_schema(self):
         """dataset() использует model_name из схемы если она загружена."""
         # Схема с model_code отличным от dataset_code
-        self.test_schema.model_code = "actual_model"
-        self.test_schema.dataset_code = "dataset_alias"
+        self.test_schema.model_code = "participant"
+        self.test_schema.dataset_code = "employees"
         self.mock_registry.get_schema.return_value = self.test_schema
         
         client = B3Client(
@@ -97,10 +97,10 @@ class TestB3ClientSchemaIntegration(unittest.TestCase):
             warnings.simplefilter("ignore")
             
             # Передаем model_name, но он должен быть переопределен схемой
-            dataset_repo = client.dataset("dataset_alias", model_name="ignored_model")
+            dataset_repo = client.dataset("employees", model_name="ignored_model")
             
             # model_name должен быть из схемы
-            self.assertEqual(dataset_repo.model_name, "actual_model")
+            self.assertEqual(dataset_repo.model_name, "participant")
     
     def test_dataset_caching_with_schema(self):
         """dataset() кеширует репозитории правильно при наличии схем."""
@@ -116,10 +116,10 @@ class TestB3ClientSchemaIntegration(unittest.TestCase):
             warnings.simplefilter("ignore")
             
             # Первый вызов
-            repo1 = client.dataset("test_model")
+            repo1 = client.dataset("participants")
             
             # Второй вызов - должен вернуть тот же объект
-            repo2 = client.dataset("test_model")
+            repo2 = client.dataset("participants")
             
             self.assertIs(repo1, repo2)
             
@@ -197,7 +197,7 @@ class TestB3ClientFactoryMethodsWithSchema(unittest.TestCase):
         self.mock_registry = self.registry_patcher.start()
         # Создаем mock схему по умолчанию
         mock_schema = Mock(spec=DatasetSchema)
-        mock_schema.model_code = "test"
+        mock_schema.model_code = "participant"
         self.mock_registry.get_schema.return_value = mock_schema
     
     def tearDown(self):
@@ -212,7 +212,7 @@ class TestB3ClientFactoryMethodsWithSchema(unittest.TestCase):
             warnings.simplefilter("ignore")
             
             # Должен работать dataset() метод
-            repo = client.dataset("test")
+            repo = client.dataset("regions")
             self.assertIsInstance(repo, DatasetRepository)
     
     def test_from_credentials_creates_client_with_schema_support(self):
@@ -226,10 +226,10 @@ class TestB3ClientFactoryMethodsWithSchema(unittest.TestCase):
             
             # Настраиваем mock 
             mock_schema = Mock(spec=DatasetSchema)
-            mock_schema.model_code = "test"
+            mock_schema.model_code = "participant"
             self.mock_registry.get_schema.return_value = mock_schema
             
-            repo = client.dataset("test")
+            repo = client.dataset("regions")
             self.assertIsInstance(repo, DatasetRepository)
     
     def test_from_jwt_creates_client_with_schema_support(self):
@@ -243,10 +243,10 @@ class TestB3ClientFactoryMethodsWithSchema(unittest.TestCase):
             
             # Настраиваем mock
             mock_schema = Mock(spec=DatasetSchema)
-            mock_schema.model_code = "test"
+            mock_schema.model_code = "participant"
             self.mock_registry.get_schema.return_value = mock_schema
             
-            repo = client.dataset("test")
+            repo = client.dataset("regions")
             self.assertIsInstance(repo, DatasetRepository)
 
 

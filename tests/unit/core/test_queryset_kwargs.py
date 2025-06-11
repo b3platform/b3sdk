@@ -19,7 +19,7 @@ class TestQuerySetKwargsFilter(unittest.TestCase):
         from b3sdk import B3Client
         
         self.client = B3Client("https://api.test.com", "test_token")
-        self.dataset = self.client.dataset("test_dataset")
+        self.dataset = self.client.dataset("regions")
     
     def test_simple_kwargs_filter(self):
         """Тест простой фильтрации через kwargs."""
@@ -300,7 +300,7 @@ class TestQuerySetKwargsIntegration(unittest.TestCase):
         from b3sdk import B3Client
         
         self.client = B3Client("https://api.test.com", "test_token")
-        self.dataset = self.client.dataset("test_dataset")
+        self.dataset = self.client.dataset("regions")
     
     def test_complex_query_scenario(self):
         """Тест сложного сценария с разными типами фильтров."""

@@ -156,28 +156,6 @@
             ]
         },
         {
-            "code": "boroughs",
-            "name": "Муниципалитеты",
-            "attributes": [
-                {
-                    "code": "name",
-                    "name": "Название",
-                    "type": "text"
-                },
-                {
-                    "code": "population",
-                    "name": "Население",
-                    "type": "int"
-                },
-                {
-                    "code": "federal_subject",
-                    "name": "Субъект федерации",
-                    "type": "object",
-                    "ref": "federal_subjects"
-                }
-            ]
-        },
-        {
             "code": "federal_subjects",
             "name": "Субъекты федерации",
             "attributes": [

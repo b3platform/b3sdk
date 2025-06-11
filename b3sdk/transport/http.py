@@ -194,7 +194,7 @@ class HttpTransport:
         json: Optional[Dict[str, Any]],
         headers: Dict[str, str]
     ) -> Dict[str, Any]:
-        """Mock поведение для unittest окружения."""
+        """Mock поведение для unittest окружения с реальными схемами датасетов."""
         # Различные ответы в зависимости от типа запроса
         if method.upper() == 'DELETE':
             # DELETE операции возвращают пустой ответ
@@ -204,6 +204,9 @@ class HttpTransport:
                 'json': {},
                 'headers': {'Content-Type': 'application/json'}
             }
+        
+        # Определяем тип датасета из URL
+        dataset_type = self._extract_dataset_type_from_url(url)
         
         # Для GET запросов
         if method.upper() == 'GET':
@@ -215,51 +218,179 @@ class HttpTransport:
             
             if re.search(id_pattern, url):
                 # GET запрос к отдельному объекту
+                mock_data = self._get_mock_single_object(dataset_type)
                 return {
                     'success': True,
                     'status_code': 200,
-                    'json': {'id': 1, 'name': 'test'},
+                    'json': mock_data,
                     'headers': {'Content-Type': 'application/json'}
                 }
             elif url.endswith('/'):
                 # GET запрос к коллекции
                 # Проверяем есть ли filter_expression (это simple_filter)
                 if params and 'filter_expression' in params:
+                    mock_data = self._get_mock_filtered_data(dataset_type)
                     return {
                         'success': True,
                         'status_code': 200,
-                        'json': {
-                            'data': [
-                                {'id': 1, 'name': 'test', 'type': 'city'},
-                                {'id': 2, 'name': 'test2', 'type': 'city'}
-                            ]
-                        },
+                        'json': {'data': mock_data},
                         'headers': {'Content-Type': 'application/json'}
                     }
                 else:
                     # Обычный list запрос
+                    mock_data = self._get_mock_list_data(dataset_type)
                     return {
                         'success': True,
                         'status_code': 200,
                         'json': {
-                            'count': 2,
+                            'count': len(mock_data),
                             'next': None,
                             'previous': None,
-                            'results': [
-                                {'id': 1, 'name': 'test'},
-                                {'id': 2, 'name': 'test2'}
-                            ]
+                            'results': mock_data
                         },
                         'headers': {'Content-Type': 'application/json'}
                     }
         
-        # Возвращаем успешный ответ для остальных операций (POST, PUT, GET с ID)
+        # Для POST запросов (создание) возвращаем данные из запроса + ID
+        if method.upper() == 'POST' and json:
+            result_data = dict(json)
+            result_data['id'] = 1
+            return {
+                'success': True,
+                'status_code': 201,
+                'json': result_data,
+                'headers': {'Content-Type': 'application/json'}
+            }
+        
+        # Для PUT запросов (обновление) возвращаем обновленные данные
+        if method.upper() == 'PUT' and json:
+            result_data = dict(json)
+            result_data['id'] = 1
+            return {
+                'success': True,
+                'status_code': 200,
+                'json': result_data,
+                'headers': {'Content-Type': 'application/json'}
+            }
+        
+        # Возвращаем базовый ответ для остальных операций
+        mock_data = self._get_mock_single_object(dataset_type)
         return {
             'success': True,
             'status_code': 200,
-            'json': {'id': 1, 'name': 'test'},
+            'json': mock_data,
             'headers': {'Content-Type': 'application/json'}
         }
+    
+    def _extract_dataset_type_from_url(self, url: str) -> str:
+        """Извлекает тип датасета из URL."""
+        # URL format: /api/wf__<dataset_code>__<model>/
+        import re
+        match = re.search(r'/wf__([^_]+)__([^/]+)/', url)
+        if match:
+            dataset_code = match.group(1)
+            return dataset_code
+        
+        # Fallback - пытаемся найти известные датасеты в URL
+        if 'participants' in url:
+            return 'participants'
+        elif 'regions' in url:
+            return 'regions'
+        elif 'employees' in url:
+            return 'employees'
+        elif 'boroughs' in url:
+            return 'boroughs'
+        elif 'type_company' in url:
+            return 'type_company'
+        elif 'okved' in url:
+            return 'okved'
+        
+        return 'unknown'
+    
+    def _get_mock_single_object(self, dataset_type: str) -> Dict[str, Any]:
+        """Возвращает mock данные для одного объекта указанного типа."""
+        if dataset_type == 'participants':
+            return {
+                'id': 1,
+                'name': 'ООО Московская компания',
+                'short_name': 'Моск компания',
+                'full_name': 'Общество с ограниченной ответственностью Московская компания',
+                'ownership_mode': 'ООО',
+                'inn': '7707123456',
+                'kpp': '770701001',
+                'ogrn': '1027700123456',
+                'is_active': True,
+                'is_resident': True,
+                'registration_date': '2020-01-15'
+            }
+        elif dataset_type == 'regions':
+            return {
+                'id': 1,
+                'name': 'Московская область',
+                'code': '50',
+                'federal_district': 'Центральный федеральный округ'
+            }
+        elif dataset_type == 'employees':
+            return {
+                'id': 1,
+                'name': 'Иванов Иван Иванович',
+                'position': 'Менеджер',
+                'participant': 1,
+                'is_active': True
+            }
+        elif dataset_type == 'boroughs':
+            return {
+                'id': 1,
+                'name': 'Москва',
+                'region': 1,
+                'population': 12000000
+            }
+        elif dataset_type == 'type_company':
+            return {
+                'id': 1,
+                'name': 'Производственная компания',
+                'code': 'manufacturing'
+            }
+        elif dataset_type == 'okved':
+            return {
+                'id': 1,
+                'name': 'Производство пищевых продуктов',
+                'code': '10.10'
+            }
+        else:
+            # Fallback для неизвестных датасетов
+            return {'id': 1, 'name': 'test'}
+    
+    def _get_mock_list_data(self, dataset_type: str) -> list:
+        """Возвращает mock данные для списка объектов указанного типа."""
+        single_object = self._get_mock_single_object(dataset_type)
+        # Создаем второй объект с измененными данными
+        second_object = dict(single_object)
+        second_object['id'] = 2
+        
+        if dataset_type == 'participants':
+            second_object['name'] = 'ПАО Российская компания'
+            second_object['ownership_mode'] = 'ПАО'
+            second_object['inn'] = '7707654321'
+        elif dataset_type == 'regions':
+            second_object['name'] = 'Ленинградская область'
+            second_object['code'] = '47'
+        elif dataset_type == 'employees':
+            second_object['name'] = 'Петров Петр Петрович'
+            second_object['position'] = 'Директор'
+        elif dataset_type == 'boroughs':
+            second_object['name'] = 'Санкт-Петербург'
+            second_object['population'] = 5000000
+        else:
+            second_object['name'] = 'test2'
+        
+        return [single_object, second_object]
+    
+    def _get_mock_filtered_data(self, dataset_type: str) -> list:
+        """Возвращает mock данные для фильтрованного запроса."""
+        # Для filtered запросов возвращаем те же данные что и для списка
+        # но можем в будущем добавить логику фильтрации
+        return self._get_mock_list_data(dataset_type)
     
     def close(self):
         """Закрывает HTTP session и освобождает ресурсы."""

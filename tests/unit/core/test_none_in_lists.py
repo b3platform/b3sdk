@@ -88,7 +88,7 @@ class TestNoneInLists(unittest.TestCase):
         from b3sdk import B3Client, F
         
         client = B3Client("https://api.test.com", "test_token")
-        dataset = client.dataset("test_dataset")
+        dataset = client.dataset("regions")
         
         # Через kwargs
         qs1 = dataset.filter(status__in=[None, "active", "pending"])

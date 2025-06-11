@@ -36,10 +36,18 @@ class TestDatasetRegistryBasics(unittest.TestCase):
         
         # Очищаем кеш перед каждым тестом
         DatasetRegistry.clear_cache()
+        
+        # Отключаем автоматическую загрузку tests/datasets в тестах
+        self.env_patcher = patch.dict('os.environ', {}, clear=False)
+        self.env_patcher.start()
+        # Убираем B3SDK_USE_MOCK_TRANSPORT чтобы не загружались tests/datasets
+        if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ:
+            del os.environ['B3SDK_USE_MOCK_TRANSPORT']
     
     def tearDown(self):
         """Очистка временных директорий."""
         shutil.rmtree(self.test_dir)
+        self.env_patcher.stop()
     
     def test_discover_datasets_empty_directories(self):
         """При отсутствии схем должна быть ошибка NoSchemasFoundError."""
@@ -165,10 +173,17 @@ class TestDatasetRegistryErrorHandling(unittest.TestCase):
         self.datasets_dir.mkdir()
         
         DatasetRegistry.clear_cache()
+        
+        # Отключаем автоматическую загрузку tests/datasets в тестах
+        self.env_patcher = patch.dict('os.environ', {}, clear=False)
+        self.env_patcher.start()
+        if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ:
+            del os.environ['B3SDK_USE_MOCK_TRANSPORT']
     
     def tearDown(self):
         """Очистка."""
         shutil.rmtree(self.test_dir)
+        self.env_patcher.stop()
     
     def test_schema_conflict_error(self):
         """Дубликаты dataset_code должны вызывать SchemaConflictError."""
@@ -290,6 +305,12 @@ class TestDatasetRegistryGetSchema(unittest.TestCase):
         
         DatasetRegistry.clear_cache()
         
+        # Отключаем автоматическую загрузку tests/datasets в тестах
+        self.env_patcher = patch.dict('os.environ', {}, clear=False)
+        self.env_patcher.start()
+        if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ:
+            del os.environ['B3SDK_USE_MOCK_TRANSPORT']
+        
         # Создаем тестовые схемы
         schema1 = {
             "model": "product",
@@ -318,6 +339,7 @@ class TestDatasetRegistryGetSchema(unittest.TestCase):
     def tearDown(self):
         """Очистка."""
         shutil.rmtree(self.test_dir)
+        self.env_patcher.stop()
     
     def test_get_schema_found(self):
         """get_schema должен возвращать схему по dataset_code."""
@@ -392,10 +414,17 @@ class TestDatasetRegistryIntegration(unittest.TestCase):
         self.datasets_dir.mkdir()
         
         DatasetRegistry.clear_cache()
+        
+        # Отключаем автоматическую загрузку tests/datasets в тестах
+        self.env_patcher = patch.dict('os.environ', {}, clear=False)
+        self.env_patcher.start()
+        if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ:
+            del os.environ['B3SDK_USE_MOCK_TRANSPORT']
     
     def tearDown(self):
         """Очистка."""
         shutil.rmtree(self.test_dir)
+        self.env_patcher.stop()
     
     def test_loaded_schemas_are_dataset_schema_instances(self):
         """Загруженные схемы должны быть экземплярами DatasetSchema."""
@@ -486,11 +515,18 @@ class TestDatasetRegistryEdgeCases(unittest.TestCase):
         self.datasets_dir = Path(self.test_dir) / "datasets"
         self.datasets_dir.mkdir()
         DatasetRegistry.clear_cache()
+        
+        # Отключаем автоматическую загрузку tests/datasets в тестах
+        self.env_patcher = patch.dict('os.environ', {}, clear=False)
+        self.env_patcher.start()
+        if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ:
+            del os.environ['B3SDK_USE_MOCK_TRANSPORT']
     
     def tearDown(self):
         """Очистка."""
         shutil.rmtree(self.test_dir)
         DatasetRegistry.clear_cache()
+        self.env_patcher.stop()
     
     def test_adr_012_default_model_docitem(self):
         """ADR-012: Схема без model должна использовать docitem по умолчанию."""

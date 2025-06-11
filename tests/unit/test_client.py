@@ -55,12 +55,12 @@ class TestB3ClientBasic(unittest.TestCase):
         client = B3Client("https://api.test.com", "test_token")
         
         # Act
-        territories = client.dataset("territories")
+        boroughs = client.dataset("boroughs")
         
         # Assert
-        self.assertEqual(territories.dataset_code, "territories")
-        self.assertEqual(territories.full_dataset_code, "wf__territories__territories")
-        self.assertIsNotNone(territories.transport)
+        self.assertEqual(boroughs.dataset_code, "boroughs")
+        self.assertEqual(boroughs.full_dataset_code, "wf__boroughs__boroughs")
+        self.assertIsNotNone(boroughs.transport)
     
     def test_dataset_repository_caching(self):
         """Тест кеширования DatasetRepository."""
@@ -69,11 +69,11 @@ class TestB3ClientBasic(unittest.TestCase):
         client = B3Client("https://api.test.com", "test_token")
         
         # Act
-        territories1 = client.dataset("territories")
-        territories2 = client.dataset("territories")
+        boroughs1 = client.dataset("boroughs")
+        boroughs2 = client.dataset("boroughs")
         
         # Assert - должны получить тот же объект
-        self.assertIs(territories1, territories2)
+        self.assertIs(boroughs1, boroughs2)
     
     def test_context_manager_support(self):
         """Тест поддержки context manager (with statement)."""
@@ -81,11 +81,11 @@ class TestB3ClientBasic(unittest.TestCase):
         from b3sdk import B3Client
         
         with B3Client("https://api.test.com", "test_token") as client:
-            territories = client.dataset("territories")
+            boroughs = client.dataset("boroughs")
             
             # Assert - внутри контекста все должно работать
-            self.assertIsNotNone(territories)
-            self.assertEqual(territories.dataset_code, "territories")
+            self.assertIsNotNone(boroughs)
+            self.assertEqual(boroughs.dataset_code, "boroughs")
     
     def test_custom_transport_injection(self):
         """Тест инъекции кастомного транспорта."""
@@ -109,8 +109,8 @@ class TestB3ClientBasic(unittest.TestCase):
         
         # Assert
         self.assertIs(client.transport, mock_transport)
-        territories = client.dataset("territories")
-        result = territories.create({"name": "Test"})
+        boroughs = client.dataset("boroughs")
+        result = boroughs.create({"name": "Test"})
         
         # Проверяем что валидация была вызвана
         self.mock_schema.validate_data.assert_called_once_with({"name": "Test"})

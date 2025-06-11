@@ -11,6 +11,9 @@ import time
 # Добавляем путь к проекту
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# Устанавливаем переменную окружения для mock транспорта и поиска тестовых схем
+os.environ['B3SDK_USE_MOCK_TRANSPORT'] = 'true'
+
 # Для новой структуры используем discovery вместо списка модулей
 
 def main():

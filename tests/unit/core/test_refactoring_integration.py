@@ -11,7 +11,7 @@ class TestRefactoringIntegration(unittest.TestCase):
     def setUp(self):
         """Подготовка тестового окружения."""
         self.client = B3Client("https://api.test.com", "test_token")
-        self.dataset = self.client.dataset("test_dataset")
+        self.dataset = self.client.dataset("regions")
     
     def test_kwargs_filter_works(self):
         """Kwargs фильтрация должна работать."""

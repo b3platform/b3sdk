@@ -48,7 +48,7 @@ class TestDatasetRepositoryWithSchema(unittest.TestCase):
                 ]
             }]
         }
-        self.schema = DatasetSchema(self.schema_dict)
+        self.schema = DatasetSchema(self.schema_dict, "test_model")
     
     def test_repository_requires_schema(self):
         """Создание репозитория требует обязательную схему."""
@@ -249,7 +249,7 @@ class TestDatasetRepositorySchemaWithEnum(unittest.TestCase):
                 }]
             }]
         }
-        self.schema = DatasetSchema(self.schema_dict)
+        self.schema = DatasetSchema(self.schema_dict, "test_model")
     
     def test_create_validates_enum_values(self):
         """create() должен валидировать enum значения."""
