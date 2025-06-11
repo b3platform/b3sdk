@@ -93,7 +93,7 @@ class TestDatasetRepositoryWithSchema(unittest.TestCase):
                 "name": "Custom",
                 "attributes": []
             }]
-        })
+        }, "custom_model")
         
         repo = DatasetRepository(
             dataset_code="test",
@@ -249,7 +249,7 @@ class TestDatasetRepositorySchemaWithEnum(unittest.TestCase):
                 }]
             }]
         }
-        self.schema = DatasetSchema(self.schema_dict, "test_model")
+        self.schema = DatasetSchema(self.schema_dict, "doc")
     
     def test_create_validates_enum_values(self):
         """create() должен валидировать enum значения."""
