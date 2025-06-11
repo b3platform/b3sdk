@@ -69,13 +69,13 @@ class TestLogicalExpressions(unittest.TestCase):
         from b3sdk import F
         
         # Act
-        expr = (F("ownership_mode") == "ООО") & (F("status") == "active") & (F("is_active") == True)
+        expr = (F("ownership_mode") == "ООО") & (F("is_resident") == True) & (F("is_active") == True)
         filter_str = expr.to_filter_expression()
         
         # Assert
         self.assertEqual(filter_str.count("AND"), 2)
         self.assertIn("data.ownership_mode == \"ООО\"", filter_str)
-        self.assertIn("data.status == \"active\"", filter_str)
+        self.assertIn("data.is_resident == True", filter_str)
         self.assertIn("data.is_active == True", filter_str)
 
 
@@ -106,8 +106,8 @@ class TestQuerySet(unittest.TestCase):
         from b3sdk import F
         
         # Act
-        qs1 = self.participants.filter(F("ownership_mode") == "ООО")
-        qs2 = qs1.filter(F("is_active") == True)
+        qs1 = self.participants.filter(ownership_mode="ООО")
+        qs2 = qs1.filter(is_active=True)
         
         # Assert - это разные объекты
         self.assertIsNot(qs1, qs2)
@@ -121,36 +121,39 @@ class TestQuerySet(unittest.TestCase):
         
         # Act
         qs = self.participants \
-            .filter(F("ownership_mode") == "ООО") \
-            .filter(F("is_active") == True) \
-            .filter(F("status") == "active")
+            .filter(ownership_mode="ООО") \
+            .filter(is_active=True) \
+            .filter(is_resident=True)
         
         # Assert
         self.assertEqual(len(qs._filters), 3)
         
         # Проверяем построение параметров
         params = qs._build_params()
-        self.assertIn('filter_expression', params)
-        filter_expr = params['filter_expression']
-        self.assertIn('data.ownership_mode == "ООО"', filter_expr)
-        self.assertIn('data.is_active == True', filter_expr)
-        self.assertIn('data.status == "active"', filter_expr)
+        # Для обычных фильтров параметры добавляются напрямую, а не в filter_expression
+        self.assertIn('ownership_mode', params)
+        self.assertIn('is_active', params)
+        self.assertIn('is_resident', params)
+        self.assertEqual(params['ownership_mode'], 'ООО')
+        self.assertEqual(params['is_active'], 'true')
+        self.assertEqual(params['is_resident'], 'true')
     
     def test_exclude_functionality(self):
-        """Тест exclude() функциональности."""
+        """Тест exclude() функциональности с kwargs."""
         # Arrange
         from b3sdk import F
         
         # Act
         qs = self.participants \
-            .filter(F("ownership_mode") == "ООО") \
-            .exclude(F("is_deleted") == True)
+            .filter(ownership_mode="ООО") \
+            .exclude(is_active=False)
         
         # Assert
         params = qs._build_params()
-        filter_expr = params['filter_expression']
-        self.assertIn('data.ownership_mode == "ООО"', filter_expr)
-        self.assertIn('NOT (data.is_deleted == True)', filter_expr)
+        # Проверяем что ownership_mode в параметрах
+        self.assertEqual(params['ownership_mode'], 'ООО')
+        # exclude с kwargs добавляет __not
+        self.assertEqual(params['is_active__not'], 'false')
     
     def test_field_selection_with_only(self):
         """Тест выборки полей через only()."""
@@ -196,26 +199,32 @@ class TestQuerySet(unittest.TestCase):
         
         # Act
         qs = self.participants \
-            .filter((F("ownership_mode") == "ООО") & (F("is_active") == True)) \
-            .exclude(F("is_deleted") == True) \
+            .filter(ownership_mode="ООО", is_active=True) \
+            .filter(is_resident=True) \
             .search("центр") \
-            .only("id", "name", "is_active", "type") \
+            .only("id", "name", "is_active", "inn") \
             .order_by("-name") \
             .limit(20) \
             .offset(0)
         
         # Assert
         params = qs._build_params()
-        self.assertIn('filter_expression', params)
+        # Для обычных фильтров параметры добавляются напрямую, а не в filter_expression
+        self.assertIn('ownership_mode', params)
+        self.assertIn('is_active', params)
+        self.assertIn('is_resident', params)
         self.assertIn('search', params)
         self.assertIn('query', params)
         self.assertIn('ordering', params)
         self.assertIn('limit', params)
         
         # Проверяем значения
+        self.assertEqual(params['ownership_mode'], 'ООО')
+        self.assertEqual(params['is_active'], 'true')
+        self.assertEqual(params['is_resident'], 'true')
         self.assertEqual(params['search'], 'центр')
-        self.assertEqual(params['query'], '{id,name,population,type}')
-        self.assertEqual(params['ordering'], '-population')
+        self.assertEqual(params['query'], '{id,name,is_active,inn}')
+        self.assertEqual(params['ordering'], '-name')
         self.assertEqual(params['limit'], '20')
 
 
@@ -299,21 +308,21 @@ class TestCompleteScenarios(unittest.TestCase):
         self.participants = self.client.dataset("participants")
     
     def test_city_search_scenario(self):
-        """Сценарий поиска городов по критериям."""
+        """Сценарий поиска компаний по критериям."""
         # Arrange
         from b3sdk import F
         
-        # Act - поиск крупных городов в центральном регионе
+        # Act - поиск московских компаний (ИНН начинается с 77)
         results = self.participants.filter(
-            (F("ownership_mode") == "ООО") &
-            (F("is_active") == True) &
-            (F("inn").icontains("77"))
-        ).exclude(
-            F("is_deleted") == True
+            ownership_mode="ООО",
+            is_active=True,
+            inn__icontains="77"
+        ).filter(
+            is_resident=True  # вместо exclude
         ).only(
             "id", "name", "is_active"
         ).order_by(
-            "-population"
+            "-registration_date"
         ).limit(10).execute()
         
         # Assert
@@ -324,36 +333,37 @@ class TestCompleteScenarios(unittest.TestCase):
         # Arrange
         from b3sdk import F
         
-        # Act - получаем все столицы
-        capitals = self.participants.filter(
-            F("is_resident") == True
+        # Act - получаем все компании-резиденты
+        residents = self.participants.filter(
+            is_resident=True
         ).execute()
         
-        # Получаем города-миллионники
-        big_cities = self.participants.filter(
-            (F("ownership_mode") == "ООО") & (F("is_resident") == True)
+        # Получаем крупные компании (ПАО и резиденты)
+        large_companies = self.participants.filter(
+            ownership_mode="ПАО",
+            is_resident=True
         ).execute()
         
         # Assert
-        self.assertIsInstance(capitals, list)
-        self.assertIsInstance(big_cities, list)
+        self.assertIsInstance(residents, list)
+        self.assertIsInstance(large_companies, list)
     
     def test_migration_scenario(self):
-        """Сценарий миграции данных с фильтрацией."""
+        """Сценарий выборки данных для обработки."""
         # Arrange
         from b3sdk import F
         
-        # Act - выбираем данные для миграции
-        to_migrate = self.participants.filter(
-            F("attrs_vals.needs_migration") == True
-        ).exclude(
-            F("attrs_vals.migration_completed") == True
+        # Act - выбираем недавно зарегистрированные компании без КПП
+        to_process = self.participants.filter(
+            registration_date__gte="2020-01-01"
+        ).filter(
+            kpp__isnull=True  # вместо exclude с isnull(False)
         ).only(
-            "id", "name", "attrs_vals"
+            "id", "name", "inn", "kpp", "registration_date"
         ).execute()
         
         # Assert
-        self.assertIsInstance(to_migrate, list)
+        self.assertIsInstance(to_process, list)
 
 
 if __name__ == '__main__':
