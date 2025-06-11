@@ -75,18 +75,23 @@ class DatasetRegistry:
                         )
                         continue
                     
-                    # Создаем DatasetSchema
-                    schema = DatasetSchema(schema_dict)
-                    dataset_code = schema.dataset_code
-                    
-                    # Проверяем на дубликаты
-                    if dataset_code in schemas:
-                        # Нашли дубликат - собираем пути для ошибки
-                        paths = [str(schema_files[dataset_code]), str(schema_file)]
-                        raise SchemaConflictError(dataset_code, paths)
-                    else:
-                        schemas[dataset_code] = schema
-                        schema_files[dataset_code] = schema_file
+                    # Обрабатываем ВСЕ датасеты из файла
+                    for dataset in schema_dict.get("datasets", []):
+                        dataset_code = dataset.get("code")
+                        if not dataset_code:
+                            continue
+                        
+                        # Создаем DatasetSchema для конкретного датасета
+                        schema = DatasetSchema(schema_dict, dataset_code)
+                        
+                        # Проверяем на дубликаты
+                        if dataset_code in schemas:
+                            # Нашли дубликат - собираем пути для ошибки
+                            paths = [str(schema_files[dataset_code]), str(schema_file)]
+                            raise SchemaConflictError(dataset_code, paths)
+                        else:
+                            schemas[dataset_code] = schema
+                            schema_files[dataset_code] = schema_file
                         
                 except json.JSONDecodeError as e:
                     DatasetRegistry._logger.warning(
@@ -132,10 +137,25 @@ class DatasetRegistry:
         
         TODO (2024-02): Добавить поддержку B3_SCHEMA_PATH env variable
         """
-        return [
+        paths = [
             Path.cwd() / "datasets",
             Path.home() / "datasets"
         ]
+        
+        # Добавляем tests/datasets если мы в тестовом окружении
+        # (определяем по наличию tests в текущем пути или по переменной окружения)
+        import os
+        if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ or 'tests' in str(Path.cwd()):
+            test_datasets = Path.cwd() / "tests" / "datasets"
+            if test_datasets.exists():
+                paths.append(test_datasets)
+            # Также проверяем путь относительно корня проекта
+            project_root = Path(__file__).parent.parent.parent
+            test_datasets_root = project_root / "tests" / "datasets"
+            if test_datasets_root.exists() and test_datasets_root not in paths:
+                paths.append(test_datasets_root)
+        
+        return paths
     
     @staticmethod
     def _load_schema_file(path: Path) -> Dict:

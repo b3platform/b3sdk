@@ -21,20 +21,22 @@ from b3sdk.types.exceptions import DatasetFieldValidationError
 class DatasetSchema:
     """Инкапсуляция схемы датасета формата Big3."""
     
-    def __init__(self, schema_dict: Dict[str, Any]):
+    def __init__(self, schema_dict: Dict[str, Any], dataset_code: str):
         """
-        Создает схему из словаря Big3.
+        Создает схему для конкретного датасета.
         
         Args:
             schema_dict: Полный словарь схемы Big3
+            dataset_code: Код конкретного датасета из массива datasets
             
         Архитектурная заметка:
-        - Вместо сложного парсера используем простую инициализацию
-        - При росте форматов схем > 3 выделить в SchemaParser
+        - Работаем с конкретным датасетом, а не ищем "основной"
+        - Поддерживаем множественные датасеты в одном файле
         """
         self._schema = schema_dict
         # Если model не указан, используем docitem по умолчанию (ADR-012)
         self._model_code = schema_dict.get("model", "docitem")
+        self._dataset_code = dataset_code
         self._fields_cache: Optional[List[Field]] = None
         self._dataset_info: Optional[Dict] = None
     
@@ -45,19 +47,18 @@ class DatasetSchema:
     
     @property
     def dataset_code(self) -> str:
-        """Код основного датасета (обычно совпадает с model_code)."""
-        dataset = self._get_main_dataset()
-        return dataset.get("code", self._model_code)
+        """Код датасета."""
+        return self._dataset_code
     
     @property
     def dataset_name(self) -> str:
         """Человекочитаемое название датасета."""
-        dataset = self._get_main_dataset()
-        return dataset.get("name", self._model_code)
+        dataset = self._get_dataset_info()
+        return dataset.get("name", self._dataset_code)
     
     def get_fields(self) -> List[Field]:
         """
-        Возвращает список типизированных полей основного датасета.
+        Возвращает список типизированных полей датасета.
         
         TODO (2024-01): Добавить параметр force_reload для сброса кеша
         """
@@ -100,15 +101,15 @@ class DatasetSchema:
                 # Строгий режим - неизвестные поля вызывают ошибку
                 raise ValueError(f"Unknown field '{field_code}' in dataset '{self.dataset_code}'")
     
-    def _get_main_dataset(self) -> Dict[str, Any]:
+    def _get_dataset_info(self) -> Dict[str, Any]:
         """
-        Находит основной датасет по совпадению model и code.
+        Получает информацию о конкретном датасете по его коду.
         
         Returns:
             Словарь с информацией о датасете
             
         Raises:
-            ValueError: Если основной датасет не найден
+            ValueError: Если датасет не найден
         """
         if self._dataset_info is None:
             datasets = self._schema.get("datasets", [])
@@ -117,25 +118,26 @@ class DatasetSchema:
             if not datasets:
                 raise ValueError(f"No datasets found in schema")
             
+            # Ищем конкретный датасет по коду
             for dataset in datasets:
-                if dataset.get("code") == self._model_code:
+                if dataset.get("code") == self._dataset_code:
                     self._dataset_info = dataset
                     break
             
             if self._dataset_info is None:
-                raise ValueError(f"Main dataset with code '{self._model_code}' not found")
+                raise ValueError(f"Dataset with code '{self._dataset_code}' not found")
         
         return self._dataset_info
     
     def _build_fields(self) -> List[Field]:
         """
-        Строит список Field объектов из attributes основного датасета.
+        Строит список Field объектов из attributes датасета.
         
         Архитектурная заметка:
         - Простой цикл вместо функционального подхода для читаемости
         - При добавлении трансформаций выделить в FieldBuilder
         """
-        dataset = self._get_main_dataset()
+        dataset = self._get_dataset_info()
         attributes = dataset.get("attributes", [])
         fields = []
         

@@ -54,7 +54,7 @@ class TestDatasetSchemaParsing(unittest.TestCase):
     def test_create_schema_with_valid_dict(self):
         """DatasetSchema создается с валидным словарем."""
         # Act
-        schema = DatasetSchema(self.valid_schema)
+        schema = DatasetSchema(self.valid_schema, "territories")
         
         # Assert
         self.assertIsInstance(schema, DatasetSchema)
@@ -74,7 +74,7 @@ class TestDatasetSchemaParsing(unittest.TestCase):
         }
         
         # Act
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "docitem")
         
         # Assert
         self.assertEqual(schema.model_code, "docitem")
@@ -83,7 +83,7 @@ class TestDatasetSchemaParsing(unittest.TestCase):
     def test_schema_properties_return_correct_values(self):
         """Properties схемы возвращают правильные значения."""
         # Arrange
-        schema = DatasetSchema(self.valid_schema)
+        schema = DatasetSchema(self.valid_schema, "territories")
         
         # Act & Assert
         self.assertEqual(schema.model_code, "territories")
@@ -112,7 +112,7 @@ class TestDatasetSchemaParsing(unittest.TestCase):
         }
         
         # Act
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "main_dataset")
         
         # Assert - должен найти второй датасет
         self.assertEqual(schema.dataset_code, "main_dataset")
@@ -129,7 +129,7 @@ class TestDatasetSchemaErrors(unittest.TestCase):
         """Схема без поля datasets вызывает ValueError."""
         # Arrange
         schema_dict = {"model": "test"}
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "test")
         
         # Act & Assert
         with self.assertRaises(ValueError) as ctx:
@@ -148,13 +148,13 @@ class TestDatasetSchemaErrors(unittest.TestCase):
                 "attributes": []
             }]
         }
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "territories")
         
         # Act & Assert
         with self.assertRaises(ValueError) as ctx:
             schema.get_fields()
         
-        self.assertIn("Main dataset with code 'territories' not found", 
+        self.assertIn("Dataset with code 'territories' not found", 
                      str(ctx.exception))
     
     def test_empty_datasets_array_raises_error(self):
@@ -164,7 +164,7 @@ class TestDatasetSchemaErrors(unittest.TestCase):
             "model": "test",
             "datasets": []
         }
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "test")
         
         # Act & Assert
         with self.assertRaises(ValueError) as ctx:
@@ -206,7 +206,7 @@ class TestDatasetSchemaFields(unittest.TestCase):
                 ]
             }]
         }
-        self.schema = DatasetSchema(self.schema_dict)
+        self.schema = DatasetSchema(self.schema_dict, "test_model")
     
     def test_get_fields_returns_field_objects(self):
         """get_fields возвращает список Field объектов."""
@@ -288,7 +288,7 @@ class TestDatasetSchemaTypeMapping(unittest.TestCase):
         }
         
         # Act
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "all_types")
         fields = schema.get_fields()
         
         # Assert - проверяем маппинг каждого типа
@@ -325,7 +325,7 @@ class TestDatasetSchemaTypeMapping(unittest.TestCase):
         }
         
         # Act
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "test")
         fields = schema.get_fields()
         
         # Assert
@@ -350,7 +350,7 @@ class TestDatasetSchemaTypeMapping(unittest.TestCase):
         }
         
         # Act
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "test")
         field = schema.get_fields()[0]
         
         # Assert
@@ -401,7 +401,7 @@ class TestDatasetSchemaValidation(unittest.TestCase):
                 ]
             }]
         }
-        self.schema = DatasetSchema(self.schema_dict)
+        self.schema = DatasetSchema(self.schema_dict, "user")
     
     def test_full_validation_checks_required_fields(self):
         """Полная валидация проверяет обязательные поля."""
@@ -538,7 +538,7 @@ class TestDatasetSchemaEdgeCases(unittest.TestCase):
         }
         
         # Act
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "empty")
         fields = schema.get_fields()
         
         # Assert
@@ -564,7 +564,7 @@ class TestDatasetSchemaEdgeCases(unittest.TestCase):
         }
         
         # Act
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "optional")
         
         # Assert - пустые данные должны пройти full валидацию
         schema.validate_data({}, partial=False)
@@ -582,7 +582,7 @@ class TestDatasetSchemaEdgeCases(unittest.TestCase):
                 ]
             }]
         }
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "test")
         
         # Act - валидация с несуществующим полем
         data = {
@@ -625,7 +625,7 @@ class TestDatasetSchemaEdgeCases(unittest.TestCase):
         }
         
         # Act
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "complex")
         field = schema.get_fields()[0]
         
         # Assert - вся metadata должна сохраниться
@@ -651,7 +651,7 @@ class TestDatasetSchemaEdgeCases(unittest.TestCase):
                 "attributes": []
             }]
         }
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "test")
         
         # Act - несколько обращений к properties
         name1 = schema.dataset_name
@@ -690,7 +690,7 @@ class TestDatasetSchemaEdgeCases(unittest.TestCase):
             }]
         }
         
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "test")
         self.assertEqual(schema.dataset_code, "test")
     
     def test_attribute_without_type_defaults_to_text(self):
@@ -709,7 +709,7 @@ class TestDatasetSchemaEdgeCases(unittest.TestCase):
             }]
         }
         
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "test")
         
         # Act & Assert - должна быть KeyError при попытке создать Field
         with self.assertRaises(KeyError):
@@ -767,7 +767,7 @@ class TestDatasetSchemaValidationScenarios(unittest.TestCase):
                 ]
             }]
         }
-        self.schema = DatasetSchema(self.schema_dict)
+        self.schema = DatasetSchema(self.schema_dict, "order")
     
     def test_create_order_scenario(self):
         """Сценарий создания заказа с полной валидацией."""
@@ -878,7 +878,7 @@ class TestDatasetSchemaDebugFriendly(unittest.TestCase):
                 ]
             }]
         }
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "product")
         
         # Test 1: Missing required field
         with self.assertRaises(DatasetFieldValidationError) as ctx:
@@ -909,7 +909,7 @@ class TestDatasetSchemaDebugFriendly(unittest.TestCase):
                 "attributes": []
             }]
         }
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "lazy")
         
         # Act - обращаемся к properties до get_fields
         model = schema.model_code
@@ -944,7 +944,7 @@ class TestDatasetSchemaDebugFriendly(unittest.TestCase):
                 ]
             }]
         }
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "debug_test")
         
         # Act & Assert - неверное значение enum
         with self.assertRaises(DatasetFieldValidationError) as ctx:
@@ -972,7 +972,7 @@ class TestDatasetSchemaDebugFriendly(unittest.TestCase):
                 ]
             }]
         }
-        schema = DatasetSchema(schema_dict)
+        schema = DatasetSchema(schema_dict, "multi_error")
         
         # Act - все поля невалидные
         data = {

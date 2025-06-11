@@ -639,7 +639,7 @@ class TestDatasetRegistryEdgeCases(unittest.TestCase):
                 self.assertEqual(len(fields), 100)
     
     def test_dataset_with_multiple_datasets_array(self):
-        """Схема с несколькими датасетами должна использовать тот, что совпадает с model."""
+        """Схема с несколькими датасетами регистрирует все датасеты."""
         schema = {
             "model": "main",
             "datasets": [
@@ -670,13 +670,165 @@ class TestDatasetRegistryEdgeCases(unittest.TestCase):
             with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
                 schemas = DatasetRegistry.discover_datasets()
                 
-                self.assertEqual(len(schemas), 1)
+                # Теперь регистрируются ВСЕ датасеты
+                self.assertEqual(len(schemas), 3)
                 self.assertIn("main", schemas)
+                self.assertIn("secondary", schemas)
+                self.assertIn("tertiary", schemas)
                 
+                # Проверяем что у всех правильный model
+                for code in ["main", "secondary", "tertiary"]:
+                    self.assertEqual(schemas[code].model_code, "main")
+                
+                # Проверяем конкретный датасет
                 main_schema = schemas["main"]
                 self.assertEqual(main_schema.dataset_name, "Main Dataset")
                 fields = main_schema.get_fields()
                 self.assertEqual(len(fields), 1)
+    
+    def test_multiple_datasets_all_registered(self):
+        """Все датасеты из файла должны регистрироваться, не только совпадающий с model."""
+        # Тестируем participant_dataset.json сценарий
+        schema = {
+            "model": "participant",
+            "datasets": [
+                {
+                    "code": "participants",  # Не совпадает с model!
+                    "name": "Контрагенты",
+                    "attributes": [
+                        {"code": "id", "name": "ID", "type": "int"},
+                        {"code": "name", "name": "Наименование", "type": "text"}
+                    ]
+                },
+                {
+                    "code": "type_company",
+                    "name": "Типы компаний",
+                    "attributes": [
+                        {"code": "id", "name": "ID", "type": "int"},
+                        {"code": "title", "name": "Название", "type": "text"}
+                    ]
+                },
+                {
+                    "code": "employees",
+                    "name": "Сотрудники",
+                    "attributes": [
+                        {"code": "id", "name": "ID", "type": "int"},
+                        {"code": "fio", "name": "ФИО", "type": "text"}
+                    ]
+                },
+                {
+                    "code": "regions",
+                    "name": "Регионы",
+                    "attributes": [
+                        {"code": "id", "name": "ID", "type": "int"},
+                        {"code": "name", "name": "Название региона", "type": "text"}
+                    ]
+                }
+            ]
+        }
+        
+        with open(self.datasets_dir / "participant_dataset.json", 'w') as f:
+            json.dump(schema, f)
+        
+        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
+            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
+                schemas = DatasetRegistry.discover_datasets()
+                
+                # Должны быть зарегистрированы ВСЕ 4 датасета
+                self.assertEqual(len(schemas), 4)
+                self.assertIn("participants", schemas)
+                self.assertIn("type_company", schemas)
+                self.assertIn("employees", schemas)
+                self.assertIn("regions", schemas)
+                
+                # Проверяем что у всех правильный model
+                for code in ["participants", "type_company", "employees", "regions"]:
+                    self.assertEqual(schemas[code].model_code, "participant")
+                
+                # Проверяем что данные корректны
+                self.assertEqual(schemas["participants"].dataset_name, "Контрагенты")
+                self.assertEqual(schemas["type_company"].dataset_name, "Типы компаний")
+                self.assertEqual(schemas["employees"].dataset_name, "Сотрудники")
+                self.assertEqual(schemas["regions"].dataset_name, "Регионы")
+                
+                # Проверяем поля
+                self.assertEqual(len(schemas["participants"].get_fields()), 2)
+                self.assertEqual(len(schemas["type_company"].get_fields()), 2)
+                self.assertEqual(len(schemas["employees"].get_fields()), 2)
+                self.assertEqual(len(schemas["regions"].get_fields()), 2)
+    
+    def test_no_model_default_docitem_multiple_datasets(self):
+        """Если model не указан, используется docitem и все датасеты регистрируются."""
+        schema = {
+            # model не указан, будет docitem
+            "datasets": [
+                {
+                    "code": "documents",
+                    "name": "Документы",
+                    "attributes": [
+                        {"code": "id", "name": "ID", "type": "int"},
+                        {"code": "title", "name": "Заголовок", "type": "text"}
+                    ]
+                },
+                {
+                    "code": "templates",
+                    "name": "Шаблоны",
+                    "attributes": [
+                        {"code": "id", "name": "ID", "type": "int"},
+                        {"code": "content", "name": "Содержимое", "type": "text"}
+                    ]
+                }
+            ]
+        }
+        
+        with open(self.datasets_dir / "documents_dataset.json", 'w') as f:
+            json.dump(schema, f)
+        
+        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
+            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
+                schemas = DatasetRegistry.discover_datasets()
+                
+                # Оба датасета должны быть зарегистрированы
+                self.assertEqual(len(schemas), 2)
+                self.assertIn("documents", schemas)
+                self.assertIn("templates", schemas)
+                
+                # У обоих model должен быть docitem
+                self.assertEqual(schemas["documents"].model_code, "docitem")
+                self.assertEqual(schemas["templates"].model_code, "docitem")
+    
+    def test_conflicting_codes_across_files(self):
+        """Конфликт кодов датасетов из разных файлов должен вызывать ошибку."""
+        # Первый файл
+        schema1 = {
+            "model": "model1",
+            "datasets": [
+                {"code": "shared_code", "name": "Dataset 1", "attributes": []},
+                {"code": "unique1", "name": "Unique 1", "attributes": []}
+            ]
+        }
+        
+        # Второй файл с конфликтующим кодом
+        schema2 = {
+            "model": "model2",
+            "datasets": [
+                {"code": "shared_code", "name": "Dataset 2", "attributes": []},  # Конфликт!
+                {"code": "unique2", "name": "Unique 2", "attributes": []}
+            ]
+        }
+        
+        with open(self.datasets_dir / "schema1_dataset.json", 'w') as f:
+            json.dump(schema1, f)
+        
+        with open(self.datasets_dir / "schema2_dataset.json", 'w') as f:
+            json.dump(schema2, f)
+        
+        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
+            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
+                with self.assertRaises(SchemaConflictError) as ctx:
+                    DatasetRegistry.discover_datasets()
+                
+                self.assertEqual(ctx.exception.dataset_code, "shared_code")
 
 
 class TestDatasetRegistryValidation(unittest.TestCase):

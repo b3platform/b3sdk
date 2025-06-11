@@ -141,12 +141,12 @@ class TestBackwardCompatibility(unittest.TestCase):
         from b3sdk import B3Client
         
         self.client = B3Client("https://api.test.com", "test_token")
-        self.territories = self.client.dataset("territories")
+        self.participants = self.client.dataset("participants")
     
     def test_filter_with_kwargs(self):
         """Тест filter() с kwargs (старый стиль)."""
         # Act
-        qs = self.territories.filter(type="city", status="active")
+        qs = self.participants.filter(type="city", status="active")
         
         # Assert
         self.assertEqual(len(qs._filters), 2)
@@ -161,7 +161,7 @@ class TestBackwardCompatibility(unittest.TestCase):
         from b3sdk import F
         
         # Act
-        qs = self.territories \
+        qs = self.participants \
             .filter(type="city") \
             .filter(F("population") > 100000)
         
@@ -171,10 +171,10 @@ class TestBackwardCompatibility(unittest.TestCase):
     def test_simple_filter_method_still_exists(self):
         """Тест что simple_filter() все еще существует."""
         # Assert
-        self.assertTrue(hasattr(self.territories, 'simple_filter'))
+        self.assertTrue(hasattr(self.participants, 'simple_filter'))
         
         # Act - старый метод должен работать
-        results = self.territories.simple_filter(type="city")
+        results = self.participants.simple_filter(type="city")
         
         # Assert
         self.assertIsInstance(results, list)
@@ -188,41 +188,41 @@ class TestDatasetAPI(unittest.TestCase):
         from b3sdk import B3Client
         
         self.client = B3Client("https://api.test.com", "test_token")
-        self.territories = self.client.dataset("territories")
+        self.participants = self.client.dataset("participants")
     
     def test_dataset_has_all_crud_methods(self):
         """Тест наличия всех CRUD методов в DatasetRepository."""
         # Assert - проверяем наличие методов
-        self.assertTrue(hasattr(self.territories, 'create'))
-        self.assertTrue(hasattr(self.territories, 'get'))
-        self.assertTrue(hasattr(self.territories, 'update'))
-        self.assertTrue(hasattr(self.territories, 'delete'))
-        self.assertTrue(hasattr(self.territories, 'list'))
+        self.assertTrue(hasattr(self.participants, 'create'))
+        self.assertTrue(hasattr(self.participants, 'get'))
+        self.assertTrue(hasattr(self.participants, 'update'))
+        self.assertTrue(hasattr(self.participants, 'delete'))
+        self.assertTrue(hasattr(self.participants, 'list'))
     
     def test_create_operation(self):
         """Тест операции создания объекта."""
         # Arrange
         test_data = {
-            "name": "Московская область",
-            "type": "region",
-            "attrs_vals": {
-                "code": "MO",
-                "population": 8000000
-            }
+            "name": "ООО Московская компания",
+            "short_name": "Моск компания",
+            "full_name": "Общество с ограниченной ответственностью Московская компания",
+            "inn": "7707123456",
+            "kpp": "770701001",
+            "ownership_mode": "ООО"
         }
         
         # Act
-        created = self.territories.create(test_data)
+        created = self.participants.create(test_data)
         
         # Assert
         self.assertIsInstance(created, dict)
         self.assertIn("id", created)
-        self.assertEqual(created.get("name"), "Московская область")
+        self.assertEqual(created.get("name"), "ООО Московская компания")
     
     def test_get_operation(self):
         """Тест операции получения объекта по ID."""
         # Act
-        result = self.territories.get(1)
+        result = self.participants.get(1)
         
         # Assert
         self.assertIsInstance(result, dict)
@@ -232,19 +232,19 @@ class TestDatasetAPI(unittest.TestCase):
     def test_update_operation(self):
         """Тест операции обновления объекта."""
         # Arrange
-        update_data = {"population": 8500000}
+        update_data = {"inn": "7707123457"}
         
         # Act
-        updated = self.territories.update(1, update_data)
+        updated = self.participants.update(1, update_data)
         
         # Assert
         self.assertIsInstance(updated, dict)
-        self.assertEqual(updated.get("population"), 8500000)
+        self.assertEqual(updated.get("inn"), "7707123457")
     
     def test_delete_operation(self):
         """Тест операции удаления объекта."""
         # Act
-        result = self.territories.delete(1)
+        result = self.participants.delete(1)
         
         # Assert
         self.assertIsInstance(result, dict)
@@ -253,7 +253,7 @@ class TestDatasetAPI(unittest.TestCase):
     def test_list_operation_with_pagination(self):
         """Тест получения списка с пагинацией."""
         # Act
-        results = self.territories.list(limit=10, offset=0)
+        results = self.participants.list(limit=10, offset=0)
         
         # Assert
         self.assertIsInstance(results, dict)
