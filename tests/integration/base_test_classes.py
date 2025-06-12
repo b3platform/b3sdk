@@ -32,43 +32,64 @@ from b3sdk.types.exceptions import (
     PermissionError
 )
 
-from .test_data_factory import (
-    TestDataFactory,
-    TestUser,
-    TestDataset,
-    TestAuthCredentials,
-    AuthType,
-    DatasetType,
-    test_data_factory
-)
+# Абсолютные импорты для правильной работы
 try:
-    from .utils import (
+    from tests.integration.test_data_factory import (
+        TestDataFactory,
+        TestUser,
+        TestDataset,
+        TestAuthCredentials,
+        AuthType,
+        DatasetType,
+        test_data_factory
+    )
+except ImportError:
+    # Fallback для запуска из разных директорий
+    from test_data_factory import (
+        TestDataFactory,
+        TestUser,
+        TestDataset,
+        TestAuthCredentials,
+        AuthType,
+        DatasetType,
+        test_data_factory
+    )
+
+try:
+    from tests.integration.utils import (
         is_network_available,
         validate_test_config,
         setup_test_environment
     )
 except ImportError:
-    # Fallback для backward compatibility
-    def is_network_available(url: str) -> bool:
-        try:
-            import requests
-            response = requests.get(url, timeout=5)
-            return response.status_code < 500
-        except:
-            return False
-    
-    def validate_test_config(config: dict) -> bool:
-        required_keys = ['B3_TEST_URL', 'B3_TEST_USERNAME', 'B3_TEST_PASSWORD']
-        return all(key in config and config[key] for key in required_keys)
-    
-    def setup_test_environment(defaults: dict) -> dict:
-        import os
-        config = defaults.copy()
-        for key in config.keys():
-            env_value = os.environ.get(key)
-            if env_value:
-                config[key] = env_value
-        return config
+    try:
+        from utils import (
+            is_network_available,
+            validate_test_config,
+            setup_test_environment
+        )
+    except ImportError:
+        # Fallback для backward compatibility
+        def is_network_available(url: str) -> bool:
+            try:
+                import requests
+                response = requests.get(url, timeout=5)
+                return response.status_code < 500
+            except:
+                return False
+        
+        def validate_test_config(config: dict) -> bool:
+            required_keys = ['B3_TEST_URL', 'B3_TEST_USERNAME', 'B3_TEST_PASSWORD']
+            return all(key in config and config[key] for key in required_keys)
+        
+        def setup_test_environment(defaults: dict) -> dict:
+            import os
+            config = defaults.copy()
+            for key in config.keys():
+                env_value = os.environ.get(key)
+                if env_value:
+                    config[key] = env_value
+            return config
 
 
 class BaseIntegrationTestCase(unittest.TestCase):

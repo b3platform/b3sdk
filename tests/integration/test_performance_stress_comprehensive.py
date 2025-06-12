@@ -53,25 +53,48 @@ from b3sdk.types.exceptions import (
     AuthenticationError
 )
 
-from .base_test_classes import (
-    BaseIntegrationTestCase,
-    DataTestCase,
-    QueryTestCase,
-    parametrized_test
-)
-from .test_data_factory import (
-    TestDataFactory,
-    DatasetType,
-    AuthType,
-    test_data_factory
-)
-from .test_helpers import (
-    assert_query_performance,
-    benchmark_function,
-    measure_time,
-    wait_for_condition,
-    skip_on_error
-)
+# Абсолютные импорты для правильной работы
+try:
+    from tests.integration.base_test_classes import (
+        BaseIntegrationTestCase,
+        DataTestCase,
+        QueryTestCase,
+        parametrized_test
+    )
+    from tests.integration.test_data_factory import (
+        TestDataFactory,
+        DatasetType,
+        AuthType,
+        test_data_factory
+    )
+    from tests.integration.test_helpers import (
+        assert_query_performance,
+        benchmark_function,
+        measure_time,
+        wait_for_condition,
+        skip_on_error
+    )
+except ImportError:
+    # Fallback для запуска из директории integration
+    from base_test_classes import (
+        BaseIntegrationTestCase,
+        DataTestCase,
+        QueryTestCase,
+        parametrized_test
+    )
+    from test_data_factory import (
+        TestDataFactory,
+        DatasetType,
+        AuthType,
+        test_data_factory
+    )
+    from test_helpers import (
+        assert_query_performance,
+        benchmark_function,
+        measure_time,
+        wait_for_condition,
+        skip_on_error
+    )
 
 
 @dataclass

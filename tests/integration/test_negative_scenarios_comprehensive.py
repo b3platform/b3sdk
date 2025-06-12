@@ -48,29 +48,56 @@ from b3sdk.types.exceptions import (
     PermissionError
 )
 
-from .base_test_classes import (
-    BaseIntegrationTestCase,
-    AuthTestCase,
-    DataTestCase,
-    QueryTestCase,
-    parametrized_test
-)
-from .test_data_factory import (
-    TestDataFactory,
-    DatasetType,
-    AuthType,
-    TestAuthCredentials,
-    test_data_factory
-)
-from .test_helpers import (
-    assert_validation_error,
-    assert_permission_denied,
-    assert_not_found_error,
-    create_mock_response,
-    retry_on_failure,
-    wait_for_condition,
-    skip_on_error
-)
+# Абсолютные импорты для правильной работы
+try:
+    from tests.integration.base_test_classes import (
+        BaseIntegrationTestCase,
+        AuthTestCase,
+        DataTestCase,
+        QueryTestCase,
+        parametrized_test
+    )
+    from tests.integration.test_data_factory import (
+        TestDataFactory,
+        DatasetType,
+        AuthType,
+        TestAuthCredentials,
+        test_data_factory
+    )
+    from tests.integration.test_helpers import (
+        assert_validation_error,
+        assert_permission_denied,
+        assert_not_found_error,
+        create_mock_response,
+        retry_on_failure,
+        wait_for_condition,
+        skip_on_error
+    )
+except ImportError:
+    # Fallback для запуска из директории integration
+    from base_test_classes import (
+        BaseIntegrationTestCase,
+        AuthTestCase,
+        DataTestCase,
+        QueryTestCase,
+        parametrized_test
+    )
+    from test_data_factory import (
+        TestDataFactory,
+        DatasetType,
+        AuthType,
+        TestAuthCredentials,
+        test_data_factory
+    )
+    from test_helpers import (
+        assert_validation_error,
+        assert_permission_denied,
+        assert_not_found_error,
+        create_mock_response,
+        retry_on_failure,
+        wait_for_condition,
+        skip_on_error
+    )
 
 
 @dataclass

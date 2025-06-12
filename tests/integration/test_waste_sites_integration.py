@@ -24,10 +24,10 @@ from b3sdk.types.exceptions import (
     ValidationError
 )
 
-from .base_integration_test import BaseIntegrationTest
+from .base_test_classes import BaseIntegrationTestCase
 
 
-class TestWasteSitesAuthentication(BaseIntegrationTest):
+class TestWasteSitesAuthentication(BaseIntegrationTestCase):
     """Тесты авторизации для работы с waste_sites."""
     
     def setUp(self):
@@ -42,11 +42,11 @@ class TestWasteSitesAuthentication(BaseIntegrationTest):
     def _create_client(self, **kwargs):
         """Фабричный метод для создания клиента."""
         defaults = {
-            'base_url': self.test_url,
-            'username': self.test_username,
-            'password': self.test_password,
+            'base_url': self.test_config['B3_TEST_URL'],
+            'username': self.test_config['B3_TEST_USERNAME'],
+            'password': self.test_config['B3_TEST_PASSWORD'],
             'use_mock': False,
-            'timeout': self.test_timeout
+            'timeout': float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         }
         defaults.update(kwargs)
         return B3Client.from_credentials(**defaults)
@@ -81,17 +81,17 @@ class TestWasteSitesAuthentication(BaseIntegrationTest):
         self.assertIn(response['status_code'], [200, 201])
 
 
-class TestWasteSitesDatasetAccess(BaseIntegrationTest):
+class TestWasteSitesDatasetAccess(BaseIntegrationTestCase):
     """Тесты доступа к dataset waste_sites."""
     
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False,
-            timeout=self.test_timeout
+            timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
     
     def tearDown(self):
@@ -120,17 +120,17 @@ class TestWasteSitesDatasetAccess(BaseIntegrationTest):
         self.assertTrue(hasattr(waste_sites, 'order_by'))
 
 
-class TestWasteSitesBasicQueries(BaseIntegrationTest):
+class TestWasteSitesBasicQueries(BaseIntegrationTestCase):
     """Тесты базовых запросов к waste_sites."""
     
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False,
-            timeout=self.test_timeout
+            timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
         self.waste_sites = self.client.dataset("waste_site", model_name="waste_site")
     
@@ -184,17 +184,17 @@ class TestWasteSitesBasicQueries(BaseIntegrationTest):
             self.skipTest("Dataset waste_sites not found in the system")
 
 
-class TestWasteSitesDataStructure(BaseIntegrationTest):
+class TestWasteSitesDataStructure(BaseIntegrationTestCase):
     """Тесты структуры данных waste_sites."""
     
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False,
-            timeout=self.test_timeout
+            timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
         self.waste_sites = self.client.dataset("waste_site", model_name="waste_site")
     
@@ -248,17 +248,17 @@ class TestWasteSitesDataStructure(BaseIntegrationTest):
             self.skipTest("Dataset waste_sites not found in the system")
 
 
-class TestWasteSitesFiltering(BaseIntegrationTest):
+class TestWasteSitesFiltering(BaseIntegrationTestCase):
     """Тесты фильтрации waste_sites."""
     
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False,
-            timeout=self.test_timeout
+            timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
         self.waste_sites = self.client.dataset("waste_site", model_name="waste_site")
     
@@ -325,17 +325,17 @@ class TestWasteSitesFiltering(BaseIntegrationTest):
             self.skipTest("Complex filters not supported")
 
 
-class TestWasteSitesErrorHandling(BaseIntegrationTest):
+class TestWasteSitesErrorHandling(BaseIntegrationTestCase):
     """Тесты обработки ошибок при работе с waste_sites."""
     
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False,
-            timeout=self.test_timeout
+            timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
     
     def tearDown(self):
@@ -368,9 +368,9 @@ class TestWasteSitesErrorHandling(BaseIntegrationTest):
         """Сетевой таймаут обрабатывается корректно."""
         # Arrange
         client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False,
             timeout=0.001  # Очень маленький таймаут
         )
@@ -381,17 +381,17 @@ class TestWasteSitesErrorHandling(BaseIntegrationTest):
             waste_sites.list()
 
 
-class TestWasteSitesPerformance(BaseIntegrationTest):
+class TestWasteSitesPerformance(BaseIntegrationTestCase):
     """Тесты производительности запросов к waste_sites."""
     
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False,
-            timeout=self.test_timeout
+            timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
         self.waste_sites = self.client.dataset("waste_site", model_name="waste_site")
     

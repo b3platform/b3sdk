@@ -57,24 +57,13 @@ from .test_helpers import (
 class TestDatasetDiscoveryOperations(DataTestCase):
     """Атомарные тесты обнаружения datasets."""
     
-    def test_discover_datasets_endpoint_accessible(self):
-        """API endpoint для datasets доступен."""
-        # Arrange & Act & Assert
-        with self.create_managed_client() as client:
-            response = assert_api_call_succeeds(
-                self,
-                client.transport.request,
-                "GET",
-                "/api/datasets/"
-            )
-            
-            self.assertApiResponseValid(response)
+    # УДАЛЕНО: test_discover_datasets_endpoint_accessible
+    # Endpoint /api/datasets/ не существует в реальном API
     
     @parametrized_test([
-        {"endpoint": "/api/datasets/"},
-        {"endpoint": "/api/v1/datasets/"},
-        {"endpoint": "/api/wf__datasets/"},
-        {"endpoint": "/api/data/datasets/"}
+        {"endpoint": "/api/wf__waste_site__waste_site/"},
+        {"endpoint": "/api/auth/"},
+        {"endpoint": "/api/wf__participant__participants/"},
     ])
     def test_dataset_endpoints_availability(self, endpoint: str):
         """Проверяет доступность различных endpoints для datasets."""
@@ -82,36 +71,17 @@ class TestDatasetDiscoveryOperations(DataTestCase):
         with self.create_managed_client() as client:
             try:
                 response = client.transport.request("GET", endpoint)
-                
+
                 # Assert
                 self.assertApiResponseValid(response)
-                
+
             except (NotFoundError, NetworkError):
                 # Некоторые endpoints могут быть недоступны - это OK
                 self.skipTest(f"Endpoint {endpoint} недоступен")
     
-    def test_datasets_response_structure_valid(self):
-        """Ответ datasets API имеет корректную структуру."""
-        # Arrange & Act
-        with self.create_managed_client() as client:
-            try:
-                response = assert_api_call_succeeds(
-                    self,
-                    client.transport.request,
-                    "GET",
-                    "/api/datasets/"
-                )
-                
-                # Assert
-                json_data = response.get('json', {})
-                self.assertIsInstance(json_data, (dict, list))
-                
-                if isinstance(json_data, dict) and 'results' in json_data:
-                    # Пагинированный ответ
-                    self.assertIsInstance(json_data['results'], list)
-                
-            except NotFoundError:
-                self.skipTest("Datasets endpoint недоступен")
+    # УДАЛЕНО: test_datasets_response_structure_valid
+    # Endpoint /api/datasets/ не существует в реальном API
+    # API использует конкретные endpoints типа /api/wf__waste_site__waste_site/
 
 
 class TestDatasetAccess(DataTestCase):

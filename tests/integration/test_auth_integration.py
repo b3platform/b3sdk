@@ -39,13 +39,10 @@ from b3sdk.types.exceptions import (
 from b3sdk.utils.testing import expected_not_implemented
 
 # Импортируем базовый класс
-try:
-    from .base_integration_test import BaseIntegrationTest
-except ImportError:
-    BaseIntegrationTest = unittest.TestCase
+from .base_test_classes import BaseIntegrationTestCase
 
 
-class TestCredentialsAuthentication(BaseIntegrationTest):
+class TestCredentialsAuthentication(BaseIntegrationTestCase):
     """Тесты авторизации через логин/пароль."""
     
     @classmethod
@@ -65,9 +62,9 @@ class TestCredentialsAuthentication(BaseIntegrationTest):
     def _create_client(self, **kwargs):
         """Фабричный метод для создания клиента с дефолтными параметрами."""
         defaults = {
-            'base_url': self.test_url,
-            'username': self.test_username,
-            'password': self.test_password,
+            'base_url': self.test_config['B3_TEST_URL'],
+            'username': self.test_config['B3_TEST_USERNAME'],
+            'password': self.test_config['B3_TEST_PASSWORD'],
             'use_mock': False
         }
         defaults.update(kwargs)
@@ -173,21 +170,21 @@ class TestCredentialsAuthentication(BaseIntegrationTest):
             client.transport.request("GET", "/api/auth/")
 
 
-class TestJWTAuthentication(BaseIntegrationTest):
+class TestJWTAuthentication(BaseIntegrationTestCase):
     """Тесты JWT авторизации."""
     
     def setUp(self):
         """Подготовка каждого теста."""
         self.client = None
-        if not self.test_jwt_key:
+        if not self.test_config.get('B3_TEST_JWT_PRIVATE_KEY'):
             self.skipTest("JWT private key not provided")
     
     def _create_jwt_client(self, **kwargs):
         """Фабричный метод для создания JWT клиента."""
         defaults = {
-            'base_url': self.test_url,
+            'base_url': self.test_config['B3_TEST_URL'],
             'jwt_payload': self._get_default_jwt_payload(),
-            'private_key': self.test_jwt_key,
+            'private_key': self.test_config.get('B3_TEST_JWT_PRIVATE_KEY'),
             'use_mock': False
         }
         defaults.update(kwargs)
@@ -197,7 +194,7 @@ class TestJWTAuthentication(BaseIntegrationTest):
         """Возвращает дефолтный JWT payload."""
         return {
             "user": {
-                "email": f"{self.test_username}@example.com",
+                "email": f"{self.test_config['B3_TEST_USERNAME']}@example.com",
                 "esiaId": "test-esia-id-123"
             },
             "roles": ["admin", "test_role"],
@@ -236,9 +233,9 @@ class TestJWTAuthentication(BaseIntegrationTest):
         # Act & Assert
         with self.assertRaises(ValueError):
             B3Client.from_jwt(
-                base_url=self.test_url,
+                base_url=self.test_config['B3_TEST_URL'],
                 jwt_payload={},
-                private_key=self.test_jwt_key,
+                private_key=self.test_config.get('B3_TEST_JWT_PRIVATE_KEY'),
                 use_mock=False
             )
     
@@ -247,14 +244,14 @@ class TestJWTAuthentication(BaseIntegrationTest):
         # Act & Assert
         with self.assertRaises((ValueError, AuthenticationError)):
             B3Client.from_jwt(
-                base_url=self.test_url,
+                base_url=self.test_config['B3_TEST_URL'],
                 jwt_payload=self._get_default_jwt_payload(),
                 private_key="invalid_key",
                 use_mock=False
             )
 
 
-class TestTokenManagement(BaseIntegrationTest):
+class TestTokenManagement(BaseIntegrationTestCase):
     """Тесты управления токенами."""
     
     def setUp(self):
@@ -264,9 +261,9 @@ class TestTokenManagement(BaseIntegrationTest):
     def _create_client(self, **kwargs):
         """Фабричный метод для создания клиента."""
         defaults = {
-            'base_url': self.test_url,
-            'username': self.test_username,
-            'password': self.test_password,
+            'base_url': self.test_config['B3_TEST_URL'],
+            'username': self.test_config['B3_TEST_USERNAME'],
+            'password': self.test_config['B3_TEST_PASSWORD'],
             'use_mock': False
         }
         defaults.update(kwargs)
@@ -344,16 +341,16 @@ class TestTokenManagement(BaseIntegrationTest):
         self.assertEqual(len(set(tokens)), 1, "All tokens should be the same")
 
 
-class TestNetworkErrorHandling(BaseIntegrationTest):
+class TestNetworkErrorHandling(BaseIntegrationTestCase):
     """Тесты обработки сетевых ошибок."""
     
     def test_connection_timeout_raises_network_error(self):
         """Таймаут соединения вызывает NetworkError."""
         # Arrange - очень маленький таймаут
         client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             timeout=0.001,  # 1ms - гарантированный таймаут
             use_mock=False
         )
@@ -366,9 +363,9 @@ class TestNetworkErrorHandling(BaseIntegrationTest):
         """Несуществующий endpoint возвращает 404."""
         # Arrange
         client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
         
@@ -379,16 +376,16 @@ class TestNetworkErrorHandling(BaseIntegrationTest):
         self.assertEqual(result.get('status_code'), 404)
 
 
-class TestMockMode(BaseIntegrationTest):
+class TestMockMode(BaseIntegrationTestCase):
     """Тесты mock режима."""
     
     def test_explicit_mock_mode_uses_mock_transport(self):
         """Явный mock режим использует mock transport."""
         # Act
         client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=True  # Явно включаем mock
         )
         
@@ -413,7 +410,7 @@ class TestMockMode(BaseIntegrationTest):
         self.assertEqual(result['status_code'], 200)
 
 
-class TestDeprecationWarnings(BaseIntegrationTest):
+class TestDeprecationWarnings(BaseIntegrationTestCase):
     """Тесты deprecation warnings."""
     
     def test_test_url_without_use_mock_emits_warning(self):
@@ -421,9 +418,9 @@ class TestDeprecationWarnings(BaseIntegrationTest):
         # Act & Assert
         with self.assertWarns(DeprecationWarning) as warning_context:
             client = B3Client.from_credentials(
-                base_url=self.test_url,  # содержит 'test'
-                username=self.test_username,
-                password=self.test_password
+                base_url=self.test_config['B3_TEST_URL'],  # содержит 'test'
+                username=self.test_config['B3_TEST_USERNAME'],
+                password=self.test_config['B3_TEST_PASSWORD']
                 # use_mock не указан
             )
             # Выполняем запрос чтобы сработал warning
@@ -434,16 +431,16 @@ class TestDeprecationWarnings(BaseIntegrationTest):
         self.assertIn("устарело", warning_message.lower())
 
 
-class TestAuthenticationPerformance(BaseIntegrationTest):
+class TestAuthenticationPerformance(BaseIntegrationTestCase):
     """Тесты производительности авторизации."""
     
     def test_cached_token_requests_are_fast(self):
         """Запросы с кэшированным токеном быстрые."""
         # Arrange
         client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
         auth_provider = client._auth_provider

@@ -26,10 +26,10 @@ from b3sdk.types.exceptions import (
     NetworkError
 )
 
-from .base_integration_test import BaseIntegrationTest
+from .base_test_classes import BaseIntegrationTestCase
 
 
-class TestUserAuthentication(BaseIntegrationTest):
+class TestUserAuthentication(BaseIntegrationTestCase):
     """Тесты шага авторизации пользователя."""
     
     def setUp(self):
@@ -45,9 +45,9 @@ class TestUserAuthentication(BaseIntegrationTest):
         """Пользователь может авторизоваться с credentials."""
         # Act
         client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
         
@@ -60,9 +60,9 @@ class TestUserAuthentication(BaseIntegrationTest):
         """Авторизованный пользователь получает валидный токен."""
         # Arrange
         client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
         
@@ -79,8 +79,8 @@ class TestUserAuthentication(BaseIntegrationTest):
         # Act & Assert
         with self.assertRaises(AuthenticationError):
             client = B3Client.from_credentials(
-                base_url=self.test_url,
-                username=self.test_username,
+                base_url=self.test_config['B3_TEST_URL'],
+                username=self.test_config['B3_TEST_USERNAME'],
                 password="wrong_password",
                 use_mock=False
             )
@@ -88,15 +88,15 @@ class TestUserAuthentication(BaseIntegrationTest):
             client.transport.request("GET", "/api/auth/")
 
 
-class TestUserInfoRetrieval(BaseIntegrationTest):
+class TestUserInfoRetrieval(BaseIntegrationTestCase):
     """Тесты получения информации о пользователе."""
     
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
     
@@ -136,15 +136,15 @@ class TestUserInfoRetrieval(BaseIntegrationTest):
             self.assertGreater(len(data), 0, "User info should not be empty")
 
 
-class TestDatasetDiscovery(BaseIntegrationTest):
+class TestDatasetDiscovery(BaseIntegrationTestCase):
     """Тесты обнаружения доступных datasets."""
     
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
     
@@ -187,15 +187,15 @@ class TestDatasetDiscovery(BaseIntegrationTest):
         )
 
 
-class TestDatasetOperations(BaseIntegrationTest):
+class TestDatasetOperations(BaseIntegrationTestCase):
     """Тесты операций с datasets."""
     
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
         # Пытаемся найти доступный dataset для тестов
@@ -259,15 +259,15 @@ class TestDatasetOperations(BaseIntegrationTest):
             self.skipTest("Filter operation not supported")
 
 
-class TestDataItemOperations(BaseIntegrationTest):
+class TestDataItemOperations(BaseIntegrationTestCase):
     """Тесты операций с отдельными элементами данных."""
     
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
         # Находим dataset с данными
@@ -320,16 +320,16 @@ class TestDataItemOperations(BaseIntegrationTest):
         self.assertGreater(len(self.sample_item), 1, "Item should have more than just ID")
 
 
-class TestSessionLifecycle(BaseIntegrationTest):
+class TestSessionLifecycle(BaseIntegrationTestCase):
     """Тесты жизненного цикла сессии."""
     
     def test_client_context_manager_closes_resources(self):
         """Context manager клиента закрывает ресурсы."""
         # Arrange & Act
         with B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         ) as client:
             # Проверяем что клиент работает
@@ -343,16 +343,16 @@ class TestSessionLifecycle(BaseIntegrationTest):
         """Несколько клиентов могут существовать одновременно."""
         # Act
         client1 = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
         
         client2 = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
         
@@ -374,9 +374,9 @@ class TestSessionLifecycle(BaseIntegrationTest):
         # Act
         start_time = mock_time()
         client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
         end_time = mock_time()
@@ -389,16 +389,16 @@ class TestSessionLifecycle(BaseIntegrationTest):
         client.close()
 
 
-class TestErrorScenarios(BaseIntegrationTest):
+class TestErrorScenarios(BaseIntegrationTestCase):
     """Тесты сценариев с ошибками."""
     
     def test_network_error_is_handled_gracefully(self):
         """Сетевая ошибка обрабатывается корректно."""
         # Arrange
         client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False,
             timeout=0.001  # Очень маленький таймаут
         )
@@ -414,9 +414,9 @@ class TestErrorScenarios(BaseIntegrationTest):
         """Невалидное имя dataset вызывает соответствующую ошибку."""
         # Arrange
         client = B3Client.from_credentials(
-            base_url=self.test_url,
-            username=self.test_username,
-            password=self.test_password,
+            base_url=self.test_config['B3_TEST_URL'],
+            username=self.test_config['B3_TEST_USERNAME'],
+            password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
         
@@ -432,7 +432,7 @@ class TestErrorScenarios(BaseIntegrationTest):
         """Неавторизованный запрос отклоняется."""
         # Arrange
         client = B3Client.from_token(
-            base_url=self.test_url,
+            base_url=self.test_config['B3_TEST_URL'],
             token="invalid_token_12345",
             use_mock=False
         )

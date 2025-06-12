@@ -43,27 +43,52 @@ from b3sdk.types.exceptions import (
     PermissionError
 )
 
-from .base_test_classes import (
-    BaseIntegrationTestCase,
-    DataTestCase,
-    QueryTestCase,
-    parametrized_test,
-    dataset_test
-)
-from .test_data_factory import (
-    TestDataFactory,
-    DatasetType,
-    AuthType,
-    test_data_factory
-)
-from .test_helpers import (
-    assert_validation_error,
-    assert_data_structure_valid,
-    assert_coordinates_valid,
-    skip_on_error,
-    measure_time,
-    safe_execute
-)
+# Абсолютные импорты для правильной работы
+try:
+    from tests.integration.base_test_classes import (
+        BaseIntegrationTestCase,
+        DataTestCase,
+        QueryTestCase,
+        parametrized_test,
+        dataset_test
+    )
+    from tests.integration.test_data_factory import (
+        TestDataFactory,
+        DatasetType,
+        AuthType,
+        test_data_factory
+    )
+    from tests.integration.test_helpers import (
+        assert_validation_error,
+        assert_data_structure_valid,
+        assert_coordinates_valid,
+        skip_on_error,
+        measure_time,
+        safe_execute
+    )
+except ImportError:
+    # Fallback для запуска из директории integration
+    from base_test_classes import (
+        BaseIntegrationTestCase,
+        DataTestCase,
+        QueryTestCase,
+        parametrized_test,
+        dataset_test
+    )
+    from test_data_factory import (
+        TestDataFactory,
+        DatasetType,
+        AuthType,
+        test_data_factory
+    )
+    from test_helpers import (
+        assert_validation_error,
+        assert_data_structure_valid,
+        assert_coordinates_valid,
+        skip_on_error,
+        measure_time,
+        safe_execute
+    )
 
 
 @dataclass
