@@ -139,7 +139,8 @@ class DatasetRegistry:
         """
         paths = [
             Path.cwd() / "datasets",
-            Path.home() / "datasets"
+            Path.home() / "datasets",
+            Path.home()/ "tests/datasets",
         ]
         
         # Добавляем tests/datasets если мы в тестовом окружении
