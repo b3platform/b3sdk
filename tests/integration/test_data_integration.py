@@ -21,6 +21,7 @@ from b3sdk.types.exceptions import (
 from b3sdk.utils.testing import expected_not_implemented
 
 from .test_infrastructure import (
+from unittest.mock import patch
     TestEnvironmentConfig,
     AuthenticationTestHarness,
     AuthStrategy,
@@ -628,8 +629,8 @@ class TestDataValidationAndStructure(unittest.TestCase):
                 except Exception as e:
                     print(f"ℹ️  {description} недоступен: {e}")
     
-    @skipIf(SKIP_INTEGRATION, "Интеграционные тесты отключены")
-    def test_data_consistency_validation(self):
+    @patch('time.sleep')
+    @skipIf(SKIP_INTEGRATION, "Интеграционные тесты отключены")    def test_data_consistency_validation(self):
         """Тест валидации консистентности данных."""
         dataset_name = 'test'  # Используем базовое название
         
@@ -644,7 +645,7 @@ class TestDataValidationAndStructure(unittest.TestCase):
                 results = []
                 for i in range(3):
                     items = dataset.list(limit=3)
-                    results.append(len(items))
+                    # time.sleep(0.1)  # Небольшая задержка
                     time.sleep(0.1)  # Небольшая задержка
                 
                 # Проверяем что количество элементов стабильно

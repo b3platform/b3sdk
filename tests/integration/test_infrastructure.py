@@ -227,7 +227,7 @@ class AuthenticationTestHarness:
                 self._logger.warning(f"Authentication attempt {attempt + 1} failed: {e}")
                 
                 if attempt < self._config.retry_attempts - 1:
-                    time.sleep(self._config.retry_delay * (attempt + 1))  # Exponential backoff
+                    # time.sleep(self._config.retry_delay * (attempt + 1))  # Exponential backoff
         
         # Все попытки исчерпаны
         duration = time.time() - start_time

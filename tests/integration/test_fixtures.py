@@ -116,7 +116,7 @@ class IntegrationTestCase(unittest.TestCase):
         """Настройка перед каждым тестом."""
         # Небольшая задержка между тестами
         import time
-        time.sleep(0.1)
+        # time.sleep(0.1)
     
     def get_sample_dataset_name(self):
         """Получить имя доступного dataset для тестирования."""
