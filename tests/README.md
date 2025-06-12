@@ -4,26 +4,62 @@
 
 ```
 tests/
-├── unit/                  # Unit тесты
-│   ├── api/              # Тесты API слоя
+├── unit/                               # Unit тесты
+│   ├── api/                           # Тесты API слоя
 │   │   └── test_api_layer.py
-│   ├── core/             # Тесты Core слоя
-│   │   └── test_core_layer.py
-│   ├── transport/        # Тесты Transport слоя
+│   ├── core/                          # Тесты Core слоя
+│   │   ├── test_core_layer.py
+│   │   ├── test_build_params_refactored.py
+│   │   ├── test_dataset_registry.py
+│   │   ├── test_dataset_schema.py
+│   │   ├── test_dataset_service_schema.py
+│   │   ├── test_exclude_edge_cases.py
+│   │   ├── test_field.py
+│   │   ├── test_field_expression_django.py
+│   │   ├── test_field_filter_consistency.py
+│   │   ├── test_none_in_lists.py
+│   │   ├── test_queryset_kwargs.py
+│   │   ├── test_refactoring_integration.py
+│   │   └── test_validators.py
+│   ├── transport/                     # Тесты Transport слоя
 │   │   ├── test_auth.py
 │   │   └── test_transport.py
-│   ├── test_client.py    # Тесты B3Client
-│   └── test_config.py    # Тесты конфигурации
-├── scenarios/            # Пользовательские сценарии
-│   ├── test_crud.py      # UC001: CRUD операции
-│   ├── test_querying.py  # UC002: Query Builder
-│   ├── test_events.py    # UC003: События
-│   ├── test_bulk_ops.py  # UC004: Массовые операции
-│   └── test_advanced.py  # UC005-007: Расширенные сценарии
-├── integration/          # Интеграционные тесты
-│   └── ...              # (требуют реальный сервер)
-├── fixtures/            # Тестовые данные
-└── utils/               # Вспомогательные утилиты
+│   ├── types/                         # Тесты типов
+│   │   └── test_exceptions_schema.py
+│   ├── test_client.py                 # Тесты B3Client
+│   ├── test_client_schema.py          # Тесты схемы клиента
+│   └── test_config.py                 # Тесты конфигурации
+├── scenarios/                         # Пользовательские сценарии
+│   ├── test_crud.py                   # UC001: CRUD операции
+│   ├── test_querying.py               # UC002: Query Builder
+│   ├── test_events.py                 # UC003: События
+│   ├── test_bulk_ops.py               # UC004: Массовые операции
+│   ├── test_advanced.py               # UC005-007: Расширенные сценарии
+│   └── test_dataset_discovery.py      # Discovery API тесты
+├── integration/                       # Интеграционные тесты
+│   ├── test_auth_comprehensive.py     # Полный набор тестов авторизации
+│   ├── test_auth_integration.py       # Интеграция авторизации
+│   ├── test_data_integration.py       # Интеграция работы с данными
+│   ├── test_dataset_discovery_integration.py
+│   ├── test_e2e_workflows.py          # End-to-end сценарии
+│   ├── test_edge_cases_comprehensive.py
+│   ├── test_negative_scenarios_comprehensive.py
+│   ├── test_performance_stress_comprehensive.py
+│   ├── test_suite_enterprise_metrics.py
+│   ├── test_waste_sites_integration.py
+│   ├── base_test_classes.py          # Базовые классы для тестов
+│   ├── test_data_factory.py          # Фабрика тестовых данных
+│   ├── test_helpers.py               # Вспомогательные функции
+│   ├── test_infrastructure.py        # Инфраструктурные тесты
+│   └── run_enterprise_test_suite.py  # Запуск enterprise тестов
+├── fixtures/                         # Тестовые данные
+│   └── test_data_factories.py
+├── datasets/                         # JSON файлы с тестовыми датасетами
+│   ├── participant_dataset.json
+│   └── waste_sites_dataset.json
+├── run_all_tests.py                  # Запуск всех тестов
+├── run_scenarios.py                  # Запуск сценарных тестов
+└── run_unit_tests_fast.py            # Быстрый запуск unit тестов
 ```
 
 ## 🚀 Запуск тестов
@@ -94,6 +130,18 @@ python -m unittest tests.unit.test_client.TestB3ClientBasic.test_client_import_a
   - DatasetService логика
   - EventBus маршрутизация
   - IntegrationManager
+- **test_build_params_refactored.py** - тесты построения параметров запросов
+- **test_dataset_registry.py** - тесты реестра датасетов
+- **test_dataset_schema.py** - тесты схем датасетов
+- **test_dataset_service_schema.py** - тесты схем сервиса датасетов
+- **test_exclude_edge_cases.py** - тесты граничных случаев exclude()
+- **test_field.py** - тесты F() объектов и полей
+- **test_field_expression_django.py** - тесты Django-совместимых выражений
+- **test_field_filter_consistency.py** - тесты консистентности фильтров
+- **test_none_in_lists.py** - тесты обработки None в списках
+- **test_queryset_kwargs.py** - тесты QuerySet параметров
+- **test_refactoring_integration.py** - интеграционные тесты рефакторинга
+- **test_validators.py** - тесты валидаторов
 
 #### Transport слой (`unit/transport/`)
 - **test_auth.py** - тесты аутентификации
@@ -106,8 +154,12 @@ python -m unittest tests.unit.test_client.TestB3ClientBasic.test_client_import_a
   - Mock/Real режимы
   - Retry логика
 
+#### Types (`unit/types/`)
+- **test_exceptions_schema.py** - тесты исключений и схем типов
+
 #### Основные компоненты
 - **test_client.py** - тесты B3Client фасада
+- **test_client_schema.py** - тесты схем клиента
 - **test_config.py** - тесты конфигурации
 
 ### Scenario тесты
@@ -117,9 +169,32 @@ python -m unittest tests.unit.test_client.TestB3ClientBasic.test_client_import_a
 - **test_events.py** - UC003: событийная модель
 - **test_bulk_ops.py** - UC004: массовые операции
 - **test_advanced.py** - UC005-007: продвинутые сценарии
+- **test_dataset_discovery.py** - тесты обнаружения датасетов
 
 ### Integration тесты
 Находятся в `integration/` и требуют реальный сервер Big3.
+
+#### Основные тесты
+- **test_auth_integration.py** - интеграция аутентификации
+- **test_data_integration.py** - интеграция работы с данными
+- **test_dataset_discovery_integration.py** - интеграция API обнаружения
+- **test_waste_sites_integration.py** - интеграция с датасетом waste_sites
+
+#### Enterprise тесты
+- **test_auth_comprehensive.py** - полный набор тестов авторизации
+- **test_e2e_workflows.py** - сквозные сценарии работы
+- **test_edge_cases_comprehensive.py** - граничные случаи
+- **test_negative_scenarios_comprehensive.py** - негативные сценарии
+- **test_performance_stress_comprehensive.py** - производительность и нагрузка
+- **test_suite_enterprise_metrics.py** - enterprise метрики
+- **run_enterprise_test_suite.py** - запуск всех enterprise тестов
+
+#### Вспомогательные модули
+- **base_test_classes.py** - базовые классы для тестов
+- **test_data_factory.py** - генерация тестовых данных
+- **test_helpers.py** - вспомогательные функции
+- **test_infrastructure.py** - инфраструктурные тесты
+
 См. `integration/README.md` для настройки.
 
 ## 🔧 Управление тестами

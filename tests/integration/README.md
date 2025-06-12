@@ -239,7 +239,7 @@ curl -X POST https://app.test.oc.big3.ru/api/token-auth/ \
 
 ## Дополнительная документация
 
-- [Отчет по рефакторингу](./INTEGRATION_TESTS_REVIEW.md) - детальный анализ состояния тестов
+- [Отчет по рефакторингу](отчёты/INTEGRATION_TESTS_REVIEW.md) - детальный анализ состояния тестов
 - [Архитектура тестов](./base_test_classes.py) - описание базовых классов
 - [API документация](../../docs/api-reference/) - справочник по API
 
