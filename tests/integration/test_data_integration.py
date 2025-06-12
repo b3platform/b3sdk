@@ -250,12 +250,12 @@ class TestDatasetCRUDOperations(unittest.TestCase):
                 # Используем первый доступный dataset
                 return accessible[0]['name']
         
-        # Fallback на стандартные названия
-        return 'test'
+        # Приоритет participants
+        return 'participants'
     
     @skipIf(SKIP_INTEGRATION, "Интеграционные тесты отключены")
     def test_read_dataset_items(self):
-        """Тест чтения элементов dataset."""
+        """Тест чтения элементов dataset с использованием Django Query API."""
         dataset_name = self._get_test_dataset_name()
         if not dataset_name:
             self.skipTest("Не найден тестовый dataset")
@@ -267,8 +267,8 @@ class TestDatasetCRUDOperations(unittest.TestCase):
             try:
                 dataset = client.dataset(dataset_name)
                 
-                # Получаем элементы dataset
-                items = dataset.list(limit=5)  # Ограничиваем количество для быстроты
+                # Используем Django Query API вместо list()
+                items = dataset.all().limit(5).execute()
                 
                 print(f"✓ Получено {len(items)} элементов из dataset '{dataset_name}'")
                 
@@ -283,6 +283,13 @@ class TestDatasetCRUDOperations(unittest.TestCase):
                     # Проверяем что данные имеют ожидаемую структуру
                     sample_item = stats['sample_item']
                     self.assertTrue(self.dataset_validator.validate_dataset_item(sample_item))
+                    
+                    # Тестируем count() и exists()
+                    count = dataset.all().count()
+                    exists = dataset.all().exists()
+                    print(f"✓ Count: {count}, Exists: {exists}")
+                    self.assertGreater(count, 0)
+                    self.assertTrue(exists)
                 else:
                     print(f"ℹ️  Dataset '{dataset_name}' пуст")
                 
@@ -382,11 +389,12 @@ class TestQueryOperations(unittest.TestCase):
                 if ds.get('has_data', False):
                     return ds['name']
         
-        return 'test'
+        # Приоритет participants
+        return 'participants'
     
     @skipIf(SKIP_INTEGRATION, "Интеграционные тесты отключены")
     def test_basic_filtering(self):
-        """Тест базовой фильтрации данных."""
+        """Тест базовой фильтрации данных с Django Query API."""
         dataset_name = self._get_test_dataset_name()
         if not dataset_name:
             self.skipTest("Не найден dataset с данными")
@@ -398,8 +406,8 @@ class TestQueryOperations(unittest.TestCase):
             try:
                 dataset = client.dataset(dataset_name)
                 
-                # Получаем данные для анализа доступных полей
-                sample_items = dataset.list(limit=5)
+                # Получаем данные для анализа доступных полей через QuerySet API
+                sample_items = dataset.all().limit(5).execute()
                 
                 if not sample_items:
                     self.skipTest(f"Dataset '{dataset_name}' пуст")
@@ -415,6 +423,7 @@ class TestQueryOperations(unittest.TestCase):
                     test_id = sample_items[0]['id']
                     
                     try:
+                        # Тестируем F выражения
                         filtered_items = dataset.filter(F('id') == test_id).execute()
                         print(f"✓ Фильтрация по ID {test_id}: найдено {len(filtered_items)} элементов")
                         
@@ -422,6 +431,14 @@ class TestQueryOperations(unittest.TestCase):
                             # Проверяем что фильтрация работает корректно
                             for item in filtered_items:
                                 self.assertEqual(item['id'], test_id)
+                        
+                        # Тестируем exists() с фильтром
+                        exists = dataset.filter(F('id') == test_id).exists()
+                        self.assertTrue(exists, "Запись должна существовать")
+                        
+                        # Тестируем count() с фильтром
+                        count = dataset.filter(F('id') == test_id).count()
+                        self.assertEqual(count, len(filtered_items))
                         
                     except Exception as e:
                         print(f"ℹ️  Фильтрация по ID не поддерживается: {e}")
@@ -433,7 +450,7 @@ class TestQueryOperations(unittest.TestCase):
                 self.skipTest(f"Dataset '{dataset_name}' не найден")
     
     def _test_advanced_filtering(self, dataset, common_fields: List[str], sample_items: List[Dict[str, Any]]):
-        """Тестирует продвинутые операции фильтрации."""
+        """Тестирует продвинутые операции фильтрации с Django Query API."""
         # Тест фильтрации по диапазону (если есть числовые поля)
         numeric_fields = []
         for field in common_fields:
@@ -448,21 +465,60 @@ class TestQueryOperations(unittest.TestCase):
                 # Фильтрация больше нуля
                 filtered = dataset.filter(F(field) > 0).limit(3).execute()
                 print(f"✓ Фильтрация {field} > 0: найдено {len(filtered)} элементов")
+                
+                # Тест других операторов сравнения
+                max_value = max(item.get(field, 0) for item in sample_items if isinstance(item.get(field), (int, float)))
+                mid_value = max_value / 2
+                
+                # Больше или равно
+                gte_results = dataset.filter(F(field) >= mid_value).limit(5).execute()
+                print(f"✓ Фильтрация {field} >= {mid_value}: найдено {len(gte_results)} элементов")
+                
+                # Меньше
+                lt_results = dataset.filter(F(field) < mid_value).limit(5).execute()
+                print(f"✓ Фильтрация {field} < {mid_value}: найдено {len(lt_results)} элементов")
+                
             except Exception as e:
                 print(f"ℹ️  Числовая фильтрация не поддерживается: {e}")
         
-        # Тест лимитирования результатов
+        # Тест текстовой фильтрации
+        text_fields = []
+        for field in common_fields:
+            if field != 'id' and sample_items:
+                sample_value = sample_items[0].get(field)
+                if isinstance(sample_value, str):
+                    text_fields.append(field)
+        
+        if text_fields:
+            field = text_fields[0]
+            try:
+                # icontains lookup
+                if sample_items and field in sample_items[0]:
+                    text_value = str(sample_items[0][field])
+                    if len(text_value) > 3:
+                        search_text = text_value[:3].lower()
+                        results = dataset.filter(**{f"{field}__icontains": search_text}).limit(5).execute()
+                        print(f"✓ Фильтрация {field}__icontains='{search_text}': найдено {len(results)} элементов")
+            except Exception as e:
+                print(f"ℹ️  Текстовая фильтрация не поддерживается: {e}")
+        
+        # Тест комбинированных фильтров
         try:
-            limited_items = dataset.limit(2).execute()
-            print(f"✓ Лимитирование до 2 элементов: получено {len(limited_items)}")
-            self.assertLessEqual(len(limited_items), 2)
+            # Цепочка методов
+            chained = dataset.filter(F('id') > 0).limit(2).execute()
+            print(f"✓ Цепочка filter().limit(): получено {len(chained)} элементов")
+            self.assertLessEqual(len(chained), 2)
+            
+            # Тест search() если поддерживается
+            search_results = dataset.search("test").limit(5).execute()
+            print(f"✓ search('test').limit(5): найдено {len(search_results)} элементов")
         except Exception as e:
-            print(f"ℹ️  Лимитирование не поддерживается: {e}")
+            print(f"ℹ️  Комбинированные фильтры или поиск не поддерживаются: {e}")
     
     @skipIf(SKIP_INTEGRATION, "Интеграционные тесты отключены")
     @expected_not_implemented("/api/search", "/api/query", "/api/filter")
     def test_complex_query_operations(self):
-        """Тест сложных query операций."""
+        """Тест сложных query операций с Django Query API."""
         dataset_name = self._get_test_dataset_name()
         if not dataset_name:
             self.skipTest("Не найден dataset с данными")
@@ -474,10 +530,15 @@ class TestQueryOperations(unittest.TestCase):
             try:
                 dataset = client.dataset(dataset_name)
                 
-                # Комбинированная фильтрация
+                # Получаем sample для анализа полей
+                sample = dataset.limit(10).execute()
+                if not sample:
+                    self.skipTest("Dataset пуст")
+                
+                # Комбинированная фильтрация с сортировкой
                 complex_query = dataset.filter(
                     F('id') > 0
-                ).limit(5).execute()
+                ).order_by("-id").limit(5).execute()
                 
                 print(f"✓ Сложная query операция: найдено {len(complex_query)} элементов")
                 
@@ -487,6 +548,37 @@ class TestQueryOperations(unittest.TestCase):
                 # Все элементы должны соответствовать фильтру
                 for item in complex_query:
                     self.assertGreater(item.get('id', 0), 0)
+                
+                # Проверяем сортировку
+                if len(complex_query) >= 2:
+                    ids = [item['id'] for item in complex_query]
+                    self.assertEqual(ids, sorted(ids, reverse=True), "Результаты должны быть отсортированы по убыванию ID")
+                
+                # Тест сложных логических условий (если поддерживается)
+                try:
+                    # Находим числовое поле для теста
+                    numeric_field = None
+                    for field, value in sample[0].items():
+                        if field != 'id' and isinstance(value, (int, float)):
+                            numeric_field = field
+                            break
+                    
+                    if numeric_field:
+                        # Тест AND условий через цепочку filter
+                        and_results = dataset.filter(
+                            F('id') > 0
+                        ).filter(
+                            F(numeric_field) > 0
+                        ).limit(3).execute()
+                        print(f"✓ AND условия через цепочку filter: найдено {len(and_results)} элементов")
+                        
+                        # Тест логических операторов в одном filter
+                        logical_results = dataset.filter(
+                            (F('id') > 0) & (F(numeric_field) > 0)
+                        ).limit(3).execute()
+                        print(f"✓ Логический оператор &: найдено {len(logical_results)} элементов")
+                except Exception as e:
+                    print(f"ℹ️  Сложные логические условия не поддерживаются: {e}")
                 
             except NotFoundError:
                 self.skipTest(f"Dataset '{dataset_name}' не найден")
@@ -602,6 +694,234 @@ class TestDataValidationAndStructure(unittest.TestCase):
                 
                 except Exception as e:
                     print(f"✓ {description}: исключение корректно обработано - {type(e).__name__}")
+
+
+class TestDjangoQueryAPI(unittest.TestCase):
+    """Тесты Django Query API функциональности."""
+    
+    def setUp(self):
+        self.harness = AuthenticationTestHarness(TEST_CONFIG)
+        self.dataset_validator = DatasetOperationsValidator()
+    
+    def _get_test_dataset_name(self) -> Optional[str]:
+        """Получает название dataset с данными для тестирования."""
+        if hasattr(TestDatasetDiscoveryAndAccess, '_accessible_datasets'):
+            accessible = TestDatasetDiscoveryAndAccess._accessible_datasets
+            # Ищем dataset с данными
+            for ds in accessible:
+                if ds.get('has_data', False):
+                    return ds['name']
+        # Приоритет participants
+        return 'participants'
+    
+    @skipIf(SKIP_INTEGRATION, "Интеграционные тесты отключены")
+    def test_django_style_filtering(self):
+        """Тест Django-style фильтрации с lookups."""
+        dataset_name = self._get_test_dataset_name()
+        if not dataset_name:
+            self.skipTest("Не найден dataset с данными")
+        
+        with self.harness.create_authenticated_client(
+            strategy=AuthStrategy.CREDENTIALS,
+            use_mock=False
+        ) as client:
+            try:
+                dataset = client.dataset(dataset_name)
+                
+                # Получаем sample данные через QuerySet API
+                sample = dataset.all().limit(10).execute()
+                if not sample:
+                    self.skipTest("Dataset пуст")
+                
+                # Тестируем различные lookups
+                # 1. exact (по умолчанию) через kwargs
+                first_id = sample[0]['id']
+                results = dataset.filter(id=first_id).execute()
+                print(f"✓ filter(id={first_id}): найдено {len(results)} записей")
+                self.assertGreaterEqual(len(results), 1)
+                
+                # 2. icontains для текстовых полей
+                if 'name' in sample[0]:
+                    try:
+                        results = dataset.filter(name__icontains="test").execute()
+                        print(f"✓ filter(name__icontains='test'): найдено {len(results)} записей")
+                    except Exception as e:
+                        print(f"ℹ️ icontains не поддерживается: {e}")
+                
+                # 3. in lookup для множественной фильтрации
+                if len(sample) >= 3:
+                    ids = [item['id'] for item in sample[:3]]
+                    results = dataset.filter(id__in=ids).execute()
+                    print(f"✓ filter(id__in={ids}): найдено {len(results)} записей")
+                    self.assertLessEqual(len(results), 3)
+                
+                # 4. Комбинирование F выражений с lookups
+                results = dataset.filter(
+                    F("id__in") == ids
+                ).execute()
+                print(f"✓ F('id__in') == {ids}: найдено {len(results)} записей")
+                
+            except NotFoundError:
+                self.skipTest(f"Dataset '{dataset_name}' не найден")
+    
+    @skipIf(SKIP_INTEGRATION, "Интеграционные тесты отключены")
+    def test_ordering_and_pagination(self):
+        """Тест сортировки и пагинации."""
+        dataset_name = self._get_test_dataset_name()
+        if not dataset_name:
+            self.skipTest("Не найден dataset с данными")
+        
+        with self.harness.create_authenticated_client(
+            strategy=AuthStrategy.CREDENTIALS,
+            use_mock=False
+        ) as client:
+            try:
+                dataset = client.dataset(dataset_name)
+                
+                # Тест сортировки по ID (убывание)
+                results = dataset.all().order_by("-id").limit(5).execute()
+                print(f"✓ order_by('-id').limit(5): получено {len(results)} записей")
+                
+                if len(results) >= 2:
+                    # Проверяем что сортировка работает
+                    ids = [r['id'] for r in results]
+                    sorted_ids = sorted(ids, reverse=True)
+                    self.assertEqual(ids, sorted_ids, "Сортировка по убыванию должна работать")
+                
+                # Тест пагинации
+                page1 = dataset.all().limit(5).offset(0).execute()
+                page2 = dataset.all().limit(5).offset(5).execute()
+                print(f"✓ Пагинация: страница 1: {len(page1)}, страница 2: {len(page2)}")
+                
+                # Проверяем что страницы не пересекаются
+                if page1 and page2:
+                    page1_ids = {item['id'] for item in page1}
+                    page2_ids = {item['id'] for item in page2}
+                    self.assertEqual(len(page1_ids & page2_ids), 0, "Страницы не должны пересекаться")
+                
+            except NotFoundError:
+                self.skipTest(f"Dataset '{dataset_name}' не найден")
+    
+    @skipIf(SKIP_INTEGRATION, "Интеграционные тесты отключены")
+    def test_exclude_functionality(self):
+        """Тест функциональности exclude()."""
+        dataset_name = self._get_test_dataset_name()
+        if not dataset_name:
+            self.skipTest("Не найден dataset с данными")
+        
+        with self.harness.create_authenticated_client(
+            strategy=AuthStrategy.CREDENTIALS,
+            use_mock=False
+        ) as client:
+            try:
+                dataset = client.dataset(dataset_name)
+                
+                # Получаем все записи для сравнения
+                all_items = dataset.all().limit(20).execute()
+                if len(all_items) < 2:
+                    self.skipTest("Недостаточно данных для тестирования exclude")
+                
+                # Исключаем первый элемент по ID
+                first_id = all_items[0]['id']
+                excluded_items = dataset.exclude(id=first_id).limit(20).execute()
+                print(f"✓ exclude(id={first_id}): исключена 1 запись из {len(all_items)}")
+                
+                # Проверяем что элемент действительно исключен
+                excluded_ids = [item['id'] for item in excluded_items]
+                self.assertNotIn(first_id, excluded_ids)
+                
+                # Тест exclude с __in
+                if len(all_items) >= 3:
+                    exclude_ids = [item['id'] for item in all_items[:3]]
+                    excluded_items = dataset.exclude(id__in=exclude_ids).limit(20).execute()
+                    print(f"✓ exclude(id__in={exclude_ids}): исключено {len(exclude_ids)} записей")
+                    
+                    # Проверяем что все ID исключены
+                    result_ids = [item['id'] for item in excluded_items]
+                    for exclude_id in exclude_ids:
+                        self.assertNotIn(exclude_id, result_ids)
+                
+            except NotFoundError:
+                self.skipTest(f"Dataset '{dataset_name}' не найден")
+    
+    @skipIf(SKIP_INTEGRATION, "Интеграционные тесты отключены")
+    def test_only_field_selection(self):
+        """Тест выборки конкретных полей с only()."""
+        dataset_name = self._get_test_dataset_name()
+        if not dataset_name:
+            self.skipTest("Не найден dataset с данными")
+        
+        with self.harness.create_authenticated_client(
+            strategy=AuthStrategy.CREDENTIALS,
+            use_mock=False
+        ) as client:
+            try:
+                dataset = client.dataset(dataset_name)
+                
+                # Получаем полные данные для сравнения
+                full_items = dataset.all().limit(2).execute()
+                if not full_items:
+                    self.skipTest("Dataset пуст")
+                
+                # Определяем какие поля запросить
+                all_fields = list(full_items[0].keys())
+                if len(all_fields) < 3:
+                    self.skipTest("Недостаточно полей для тестирования only()")
+                
+                # Выбираем только ID и еще одно поле
+                selected_fields = ["id", all_fields[1]]
+                partial_items = dataset.only(*selected_fields).limit(2).execute()
+                print(f"✓ only({selected_fields}): получены частичные данные")
+                
+                # Проверяем что возвращены только запрошенные поля
+                if partial_items:
+                    returned_fields = set(partial_items[0].keys())
+                    # API может возвращать дополнительные системные поля
+                    for field in selected_fields:
+                        self.assertIn(field, returned_fields, f"Поле {field} должно быть в результате")
+                    print(f"  Возвращенные поля: {list(returned_fields)}")
+                
+            except NotFoundError:
+                self.skipTest(f"Dataset '{dataset_name}' не найден")
+    
+    @skipIf(SKIP_INTEGRATION, "Интеграционные тесты отключены")
+    def test_error_handling(self):
+        """Тест обработки ошибок Query API."""
+        from b3sdk.api.query import FieldError, QueryError
+        
+        dataset_name = self._get_test_dataset_name()
+        if not dataset_name:
+            self.skipTest("Не найден dataset с данными")
+        
+        with self.harness.create_authenticated_client(
+            strategy=AuthStrategy.CREDENTIALS,
+            use_mock=False
+        ) as client:
+            try:
+                dataset = client.dataset(dataset_name)
+                
+                # Тест несуществующего поля
+                try:
+                    dataset.filter(F("non_existent_field_12345") == "value").execute()
+                    # Если не выбросило исключение, значит API не валидирует поля
+                    print("ℹ️ API не валидирует несуществующие поля")
+                except FieldError as e:
+                    print(f"✓ FieldError корректно обработана: {e}")
+                    self.assertIn("non_existent_field_12345", str(e))
+                except Exception as e:
+                    print(f"ℹ️ Другая ошибка при фильтрации по несуществующему полю: {type(e).__name__}")
+                
+                # Тест неправильного lookup
+                try:
+                    dataset.filter(id__invalid_lookup="value").execute()
+                    print("ℹ️ API не валидирует неправильные lookups")
+                except (QueryError, ValidationError) as e:
+                    print(f"✓ Ошибка lookup корректно обработана: {e}")
+                except Exception as e:
+                    print(f"ℹ️ Другая ошибка при неправильном lookup: {type(e).__name__}")
+                
+            except NotFoundError:
+                self.skipTest(f"Dataset '{dataset_name}' не найден")
 
 
 class TestDataIntegrationPerformance(unittest.TestCase):
