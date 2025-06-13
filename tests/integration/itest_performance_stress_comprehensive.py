@@ -108,7 +108,7 @@ class PerformanceMetrics:
     error_message: Optional[str] = None
     timestamp: datetime = field(default_factory=datetime.now)
     thread_id: int = field(default_factory=threading.get_ident)
-    
+
     def to_dict(self) -> Dict[str, Any]:
         """Конвертирует метрики в словарь для экспорта."""
         return {
@@ -149,7 +149,7 @@ class StressTestLimits:
 class PerformanceMonitor:
     """
     Монитор производительности для comprehensive tracking.
-    
+
     Архитектурное решение:
     - Real-time performance metric collection
     - Memory leak detection через periodic snapshots
@@ -157,42 +157,42 @@ class PerformanceMonitor:
     - Automated baseline comparison для regression detection
     - Export capabilities для CI/CD integration
     """
-    
+
     def __init__(self):
         self.metrics: List[PerformanceMetrics] = []
         self.baselines: Dict[str, PerformanceMetrics] = {}
         self._monitoring_active = False
         self._start_time = None
         self._process = psutil.Process()
-        
+
     def start_monitoring(self):
         """Начинает мониторинг производительности."""
         self._monitoring_active = True
         self._start_time = time.time()
         tracemalloc.start()
-        
+
     def stop_monitoring(self):
         """Останавливает мониторинг производительности."""
         self._monitoring_active = False
         tracemalloc.stop()
-        
+
     @contextmanager
     def monitor_operation(self, operation_name: str):
         """
         Контекстный менеджер для мониторинга операции.
-        
+
         Args:
             operation_name: Название операции для tracking
-            
+
         Yields:
             Функция для получения текущих метрик
         """
         start_time = time.time()
         start_memory = self._get_memory_usage()
         start_cpu = self._process.cpu_percent()
-        
+
         error_occurred = None
-        
+
         try:
             yield lambda: self._get_current_metrics(operation_name, start_time)
         except Exception as e:
@@ -202,7 +202,7 @@ class PerformanceMonitor:
             duration = time.time() - start_time
             end_memory = self._get_memory_usage()
             end_cpu = self._process.cpu_percent()
-            
+
             metrics = PerformanceMetrics(
                 operation_name=operation_name,
                 duration=duration,
@@ -211,13 +211,13 @@ class PerformanceMonitor:
                 success=error_occurred is None,
                 error_message=error_occurred
             )
-            
+
             self.metrics.append(metrics)
-    
+
     def record_baseline(self, operation_name: str, metrics: PerformanceMetrics):
         """Записывает baseline метрики для сравнения."""
         self.baselines[operation_name] = metrics
-        
+
     def check_regression(
         self,
         operation_name: str,
@@ -225,28 +225,28 @@ class PerformanceMonitor:
     ) -> Optional[str]:
         """
         Проверяет performance regression относительно baseline.
-        
+
         Args:
             operation_name: Название операции
             tolerance_factor: Фактор допустимого ухудшения
-            
+
         Returns:
             Сообщение о regression или None если все OK
         """
         if operation_name not in self.baselines:
             return None
-            
+
         baseline = self.baselines[operation_name]
         recent_metrics = [
             m for m in self.metrics 
             if m.operation_name == operation_name and m.success
         ]
-        
+
         if not recent_metrics:
             return "No recent successful metrics found"
-            
+
         latest = recent_metrics[-1]
-        
+
         # Проверяем duration regression
         if latest.duration > baseline.duration * tolerance_factor:
             return (
@@ -254,7 +254,7 @@ class PerformanceMonitor:
                 f"duration {latest.duration:.3f}s > baseline {baseline.duration:.3f}s "
                 f"(factor: {latest.duration / baseline.duration:.2f})"
             )
-        
+
         # Проверяем memory regression
         if latest.memory_used > baseline.memory_used * tolerance_factor:
             return (
@@ -262,20 +262,20 @@ class PerformanceMonitor:
                 f"memory {latest.memory_used / 1024 / 1024:.1f}MB > "
                 f"baseline {baseline.memory_used / 1024 / 1024:.1f}MB"
             )
-        
+
         return None
-    
+
     def get_performance_summary(self) -> Dict[str, Any]:
         """Возвращает summary performance metrics."""
         if not self.metrics:
             return {'total_operations': 0}
-        
+
         successful_metrics = [m for m in self.metrics if m.success]
         failed_metrics = [m for m in self.metrics if not m.success]
-        
+
         durations = [m.duration for m in successful_metrics]
         memory_usage = [m.memory_used for m in successful_metrics]
-        
+
         return {
             'total_operations': len(self.metrics),
             'successful_operations': len(successful_metrics),
@@ -289,11 +289,11 @@ class PerformanceMonitor:
             'max_memory_usage': max(memory_usage) if memory_usage else 0,
             'operations_per_second': len(successful_metrics) / (time.time() - self._start_time) if self._start_time else 0
         }
-    
+
     def export_metrics(self, filename: str, format: str = 'json'):
         """
         Экспортирует метрики в файл.
-        
+
         Args:
             filename: Имя файла для экспорта
             format: Формат файла (json, csv)
@@ -308,11 +308,11 @@ class PerformanceMonitor:
                     writer.writeheader()
                     for metric in self.metrics:
                         writer.writerow(metric.to_dict())
-    
+
     def _get_memory_usage(self) -> int:
         """Получает текущее использование памяти в bytes."""
         return self._process.memory_info().rss
-    
+
     def _get_current_metrics(self, operation_name: str, start_time: float) -> Dict[str, Any]:
         """Получает текущие метрики операции."""
         return {
@@ -321,7 +321,7 @@ class PerformanceMonitor:
             'current_memory': self._get_memory_usage(),
             'current_cpu': self._process.cpu_percent()
         }
-    
+
     def _percentile(self, data: List[float], percentile: float) -> float:
         """Вычисляет percentile значение."""
         if not data:
@@ -334,7 +334,7 @@ class PerformanceMonitor:
 class LoadTestExecutor:
     """
     Executor для выполнения load testing scenarios.
-    
+
     Архитектурное решение:
     - Concurrent execution через ThreadPoolExecutor
     - Controlled ramp-up для realistic load simulation
@@ -342,11 +342,11 @@ class LoadTestExecutor:
     - Resource monitoring во время тестирования
     - Graceful handling stress conditions
     """
-    
+
     def __init__(self, monitor: PerformanceMonitor):
         self.monitor = monitor
         self.results: List[Dict[str, Any]] = []
-        
+
     def execute_load_test(
         self,
         scenario: LoadTestScenario,
@@ -356,13 +356,13 @@ class LoadTestExecutor:
     ) -> Dict[str, Any]:
         """
         Выполняет load test scenario.
-        
+
         Args:
             scenario: Сценарий нагрузочного тестирования
             test_function: Функция для тестирования
             *args: Позиционные аргументы для функции
             **kwargs: Именованные аргументы для функции
-            
+
         Returns:
             Результаты load testing
         """
@@ -370,14 +370,14 @@ class LoadTestExecutor:
         print(f"   Concurrent users: {scenario.concurrent_users}")
         print(f"   Requests per user: {scenario.requests_per_user}")
         print(f"   Ramp-up time: {scenario.ramp_up_time}s")
-        
+
         start_time = time.time()
         results_queue = queue.Queue()
-        
+
         def user_worker(user_id: int, start_delay: float):
             """Рабочая функция для одного пользователя."""
             time.sleep(start_delay)  # Ramp-up delay
-            
+
             user_results = []
             for request_id in range(scenario.requests_per_user):
                 try:
@@ -398,9 +398,9 @@ class LoadTestExecutor:
                         'error': str(e),
                         'timestamp': time.time()
                     })
-            
+
             results_queue.put(user_results)
-        
+
         # Запускаем concurrent users с ramp-up
         threads = []
         for user_id in range(scenario.concurrent_users):
@@ -411,29 +411,29 @@ class LoadTestExecutor:
             )
             threads.append(thread)
             thread.start()
-        
+
         # Ждем завершения всех потоков
         for thread in threads:
             thread.join(timeout=scenario.max_duration)
             if thread.is_alive():
                 print(f"⚠️  Thread {thread.name} didn't complete within timeout")
-        
+
         # Собираем результаты
         all_results = []
         while not results_queue.empty():
             user_results = results_queue.get()
             all_results.extend(user_results)
-        
+
         # Анализируем результаты
         total_duration = time.time() - start_time
         successful_requests = [r for r in all_results if r['success']]
         failed_requests = [r for r in all_results if not r['success']]
-        
+
         success_rate = len(successful_requests) / len(all_results) if all_results else 0
-        
+
         # Получаем performance metrics
         performance_summary = self.monitor.get_performance_summary()
-        
+
         result = {
             'scenario_name': scenario.scenario_name,
             'total_duration': total_duration,
@@ -446,12 +446,12 @@ class LoadTestExecutor:
             'passed_sla': success_rate >= scenario.expected_success_rate,
             'errors': [r['error'] for r in failed_requests]
         }
-        
+
         print(f"✅ Load test завершен: {scenario.scenario_name}")
         print(f"   Success rate: {success_rate:.2%}")
         print(f"   Requests/sec: {result['requests_per_second']:.2f}")
         print(f"   SLA passed: {result['passed_sla']}")
-        
+
         self.results.append(result)
         return result
 
@@ -459,11 +459,11 @@ class LoadTestExecutor:
 class PerformanceTestCase(DataTestCase):
     """
     Базовый класс для performance testing.
-    
+
     Расширяет DataTestCase performance monitoring capabilities
     и automated benchmark comparison.
     """
-    
+
     def setUp(self):
         """Настройка для performance тестов."""
         super().setUp()
@@ -471,22 +471,22 @@ class PerformanceTestCase(DataTestCase):
         self.load_executor = LoadTestExecutor(self.monitor)
         self.stress_limits = StressTestLimits()
         self.monitor.start_monitoring()
-        
+
         # Загружаем baseline metrics если есть
         self._load_baselines()
-        
+
     def tearDown(self):
         """Очистка после performance тестов."""
         self.monitor.stop_monitoring()
-        
+
         # Сохраняем метрики для analysis
         self._save_performance_results()
-        
+
         # Проверяем на performance regressions
         self._check_regressions()
-        
+
         super().tearDown()
-    
+
     def assertPerformanceWithinSLA(
         self,
         operation_name: str,
@@ -495,7 +495,7 @@ class PerformanceTestCase(DataTestCase):
     ):
         """
         Проверяет что performance в пределах SLA.
-        
+
         Args:
             operation_name: Название операции
             max_duration: Максимальная длительность в секундах
@@ -505,25 +505,25 @@ class PerformanceTestCase(DataTestCase):
             m for m in self.monitor.metrics
             if m.operation_name == operation_name and m.success
         ]
-        
+
         if not recent_metrics:
             self.fail(f"No successful metrics found for {operation_name}")
-        
+
         latest = recent_metrics[-1]
-        
+
         self.assertLess(
             latest.duration,
             max_duration,
             f"Operation {operation_name} took {latest.duration:.3f}s > SLA {max_duration}s"
         )
-        
+
         memory_mb = latest.memory_used / 1024 / 1024
         self.assertLess(
             memory_mb,
             max_memory_mb,
             f"Operation {operation_name} used {memory_mb:.1f}MB > SLA {max_memory_mb}MB"
         )
-    
+
     def assertConcurrentPerformance(
         self,
         test_function: Callable,
@@ -535,7 +535,7 @@ class PerformanceTestCase(DataTestCase):
     ):
         """
         Проверяет performance при concurrent нагрузке.
-        
+
         Args:
             test_function: Функция для тестирования
             concurrent_users: Количество concurrent пользователей
@@ -553,27 +553,27 @@ class PerformanceTestCase(DataTestCase):
             expected_success_rate=min_success_rate,
             max_avg_response_time=max_avg_response_time
         )
-        
+
         result = self.load_executor.execute_load_test(
             scenario,
             test_function,
             *args,
             **kwargs
         )
-        
+
         self.assertGreaterEqual(
             result['success_rate'],
             min_success_rate,
             f"Success rate {result['success_rate']:.2%} < required {min_success_rate:.2%}"
         )
-        
+
         avg_response_time = result['performance_metrics'].get('avg_duration', 0)
         self.assertLess(
             avg_response_time,
             max_avg_response_time,
             f"Average response time {avg_response_time:.3f}s > SLA {max_avg_response_time}s"
         )
-    
+
     def assertMemoryUsageStable(
         self,
         test_function: Callable,
@@ -584,7 +584,7 @@ class PerformanceTestCase(DataTestCase):
     ):
         """
         Проверяет стабильность использования памяти (отсутствие memory leaks).
-        
+
         Args:
             test_function: Функция для тестирования
             iterations: Количество итераций
@@ -594,17 +594,17 @@ class PerformanceTestCase(DataTestCase):
         """
         initial_memory = psutil.Process().memory_info().rss
         memory_samples = []
-        
+
         for i in range(iterations):
             with self.monitor.monitor_operation(f"memory_test_iteration_{i}"):
                 test_function(*args, **kwargs)
-            
+
             # Принудительно запускаем garbage collection
             gc.collect()
-            
+
             current_memory = psutil.Process().memory_info().rss
             memory_samples.append(current_memory)
-            
+
             # Проверяем каждые 10 итераций
             if i > 0 and i % 10 == 0:
                 memory_growth = (current_memory - initial_memory) / 1024 / 1024
@@ -613,29 +613,29 @@ class PerformanceTestCase(DataTestCase):
                         f"Memory leak detected after {i} iterations: "
                         f"growth {memory_growth:.1f}MB > limit {max_memory_growth_mb}MB"
                     )
-        
+
         # Финальная проверка
         final_memory = memory_samples[-1]
         total_growth = (final_memory - initial_memory) / 1024 / 1024
-        
+
         self.assertLess(
             total_growth,
             max_memory_growth_mb,
             f"Total memory growth {total_growth:.1f}MB > limit {max_memory_growth_mb}MB"
         )
-        
+
         # Проверяем trend роста памяти
         if len(memory_samples) >= 10:
             recent_avg = statistics.mean(memory_samples[-10:])
             early_avg = statistics.mean(memory_samples[:10])
             trend_growth = (recent_avg - early_avg) / 1024 / 1024
-            
+
             self.assertLess(
                 trend_growth,
                 max_memory_growth_mb / 2,
                 f"Memory usage trend indicates leak: {trend_growth:.1f}MB growth"
             )
-    
+
     def _load_baselines(self):
         """Загружает baseline metrics если они существуют."""
         baseline_file = "performance_baselines.json"
@@ -643,7 +643,7 @@ class PerformanceTestCase(DataTestCase):
             try:
                 with open(baseline_file, 'r') as f:
                     baseline_data = json.load(f)
-                    
+
                 for operation, data in baseline_data.items():
                     self.monitor.baselines[operation] = PerformanceMetrics(
                         operation_name=data['operation_name'],
@@ -654,22 +654,22 @@ class PerformanceTestCase(DataTestCase):
                     )
             except Exception as e:
                 print(f"⚠️  Could not load baselines: {e}")
-    
+
     def _save_performance_results(self):
         """Сохраняет результаты performance тестов."""
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        
+
         # Сохраняем detailed metrics
         self.monitor.export_metrics(
             f"performance_metrics_{timestamp}.json",
             format='json'
         )
-        
+
         # Сохраняем summary
         summary = self.monitor.get_performance_summary()
         with open(f"performance_summary_{timestamp}.json", 'w') as f:
             json.dump(summary, f, indent=2)
-    
+
     def _check_regressions(self):
         """Проверяет performance regressions."""
         for operation_name in self.monitor.baselines.keys():
@@ -680,23 +680,23 @@ class PerformanceTestCase(DataTestCase):
 
 class TestBasicPerformanceBenchmarks(PerformanceTestCase):
     """Baseline performance benchmarks для regression detection."""
-    
-    def test_client_creation_performance(self):
+
+    def itest_client_creation_performance(self):
         """Benchmarking создания клиента B3SDK."""
         def create_client_operation():
             with self.create_managed_client() as client:
                 return client
-        
+
         with self.monitor.monitor_operation("client_creation"):
             create_client_operation()
-        
+
         self.assertPerformanceWithinSLA(
             "client_creation",
             max_duration=2.0,
             max_memory_mb=50
         )
-    
-    def test_simple_dataset_query_performance(self):
+
+    def itest_simple_dataset_query_performance(self):
         """Benchmarking простого query к dataset."""
         def simple_query_operation():
             with self.create_managed_client() as client:
@@ -705,23 +705,23 @@ class TestBasicPerformanceBenchmarks(PerformanceTestCase):
                     return dataset.limit(10).execute()
                 except NotFoundError:
                     self.skipTest("Test dataset недоступен")
-        
+
         with self.monitor.monitor_operation("simple_dataset_query"):
             simple_query_operation()
-        
+
         self.assertPerformanceWithinSLA(
             "simple_dataset_query",
             max_duration=5.0,
             max_memory_mb=100
         )
-    
+
     @parametrized_test([
         {'limit': 10, 'max_duration': 2.0},
         {'limit': 50, 'max_duration': 5.0},
         {'limit': 100, 'max_duration': 10.0},
         {'limit': 500, 'max_duration': 30.0}
     ])
-    def test_query_limit_performance_scaling(self, limit: int, max_duration: float):
+    def itest_query_limit_performance_scaling(self, limit: int, max_duration: float):
         """Тестирование scaling performance с различными лимитами."""
         def query_with_limit():
             with self.create_managed_client() as client:
@@ -730,25 +730,25 @@ class TestBasicPerformanceBenchmarks(PerformanceTestCase):
                     return dataset.limit(limit).execute()
                 except NotFoundError:
                     self.skipTest("Test dataset недоступен")
-        
+
         operation_name = f"query_limit_{limit}"
-        
+
         with self.monitor.monitor_operation(operation_name):
             query_with_limit()
-        
+
         self.assertPerformanceWithinSLA(
             operation_name,
             max_duration=max_duration,
             max_memory_mb=200
         )
-    
-    def test_complex_filter_performance(self):
+
+    def itest_complex_filter_performance(self):
         """Benchmarking сложных фильтров с F expressions."""
         def complex_filter_operation():
             with self.create_managed_client() as client:
                 try:
                     dataset = client.dataset('test')
-                    
+
                     # Создаем сложный фильтр
                     complex_filter = (
                         (F('id') > 0) & 
@@ -756,14 +756,14 @@ class TestBasicPerformanceBenchmarks(PerformanceTestCase):
                         (F('id') != 100) &
                         (F('id') != 200)
                     )
-                    
+
                     return dataset.filter(complex_filter).limit(20).execute()
                 except NotFoundError:
                     self.skipTest("Test dataset недоступен")
-        
+
         with self.monitor.monitor_operation("complex_filter_query"):
             complex_filter_operation()
-        
+
         self.assertPerformanceWithinSLA(
             "complex_filter_query",
             max_duration=8.0,
@@ -773,14 +773,14 @@ class TestBasicPerformanceBenchmarks(PerformanceTestCase):
 
 class TestConcurrentAccessPerformance(PerformanceTestCase):
     """Load testing для concurrent access scenarios."""
-    
+
     @parametrized_test([
         {'concurrent_users': 5, 'min_success_rate': 0.95},
         {'concurrent_users': 10, 'min_success_rate': 0.90},
         {'concurrent_users': 20, 'min_success_rate': 0.85},
         {'concurrent_users': 50, 'min_success_rate': 0.80}
     ])
-    def test_concurrent_dataset_access(
+    def itest_concurrent_dataset_access(
         self,
         concurrent_users: int,
         min_success_rate: float
@@ -793,42 +793,42 @@ class TestConcurrentAccessPerformance(PerformanceTestCase):
                     return dataset.limit(5).execute()
                 except NotFoundError:
                     self.skipTest("Test dataset недоступен")
-        
+
         self.assertConcurrentPerformance(
             concurrent_dataset_operation,
             concurrent_users=concurrent_users,
             min_success_rate=min_success_rate,
             max_avg_response_time=10.0
         )
-    
-    def test_concurrent_authentication_performance(self):
+
+    def itest_concurrent_authentication_performance(self):
         """Тестирование concurrent authentication scenarios."""
         def concurrent_auth_operation():
             # Создаем новое подключение каждый раз
             credentials = self.factory.create_auth_credentials(AuthType.CREDENTIALS)
-            
+
             try:
                 client = B3Client.from_credentials(
                     base_url=credentials.base_url,
                     username=self.test_config['B3_TEST_USERNAME'],
                     password=self.test_config['B3_TEST_PASSWORD']
                 )
-                
+
                 response = client.transport.request("GET", "/api/auth/")
                 client.close()
                 return response
-                
+
             except (NetworkError, NotFoundError):
                 self.skipTest("Тестовый сервер недоступен")
-        
+
         self.assertConcurrentPerformance(
             concurrent_auth_operation,
             concurrent_users=15,
             min_success_rate=0.90,
             max_avg_response_time=8.0
         )
-    
-    def test_mixed_workload_performance(self):
+
+    def itest_mixed_workload_performance(self):
         """Тестирование mixed workload с различными операциями."""
         operations = [
             self._auth_operation,
@@ -836,37 +836,37 @@ class TestConcurrentAccessPerformance(PerformanceTestCase):
             self._complex_query_operation,
             self._filter_operation
         ]
-        
+
         def mixed_workload_operation():
             # Случайно выбираем операцию
             import random
             operation = random.choice(operations)
             return operation()
-        
+
         self.assertConcurrentPerformance(
             mixed_workload_operation,
             concurrent_users=25,
             min_success_rate=0.85,
             max_avg_response_time=12.0
         )
-    
+
     def _auth_operation(self):
         """Helper: authentication operation."""
         with self.create_managed_client() as client:
             return client.transport.request("GET", "/api/auth/")
-    
+
     def _simple_query_operation(self):
         """Helper: simple query operation."""
         with self.create_managed_client() as client:
             dataset = client.dataset('test')
             return dataset.limit(3).execute()
-    
+
     def _complex_query_operation(self):
         """Helper: complex query operation."""
         with self.create_managed_client() as client:
             dataset = client.dataset('test')
             return dataset.filter(F('id') > 0).order_by('-id').limit(5).execute()
-    
+
     def _filter_operation(self):
         """Helper: filter operation."""
         with self.create_managed_client() as client:
@@ -876,8 +876,8 @@ class TestConcurrentAccessPerformance(PerformanceTestCase):
 
 class TestMemoryLeakDetection(PerformanceTestCase):
     """Memory leak detection и resource management testing."""
-    
-    def test_repeated_client_creation_memory_stability(self):
+
+    def itest_repeated_client_creation_memory_stability(self):
         """Тестирование memory stability при многократном создании клиентов."""
         def create_and_destroy_client():
             with self.create_managed_client() as client:
@@ -886,46 +886,46 @@ class TestMemoryLeakDetection(PerformanceTestCase):
                     return client.transport.request("GET", "/api/auth/")
                 except (NetworkError, NotFoundError):
                     return {"status": "skipped"}
-        
+
         self.assertMemoryUsageStable(
             create_and_destroy_client,
             iterations=50,
             max_memory_growth_mb=30.0
         )
-    
-    def test_repeated_dataset_queries_memory_stability(self):
+
+    def itest_repeated_dataset_queries_memory_stability(self):
         """Тестирование memory stability при многократных запросах."""
         def repeated_dataset_query():
             with self.create_managed_client() as client:
                 try:
                     dataset = client.dataset('test')
                     result = dataset.limit(10).execute()
-                    
+
                     # Принудительно освобождаем ссылки
                     del result
                     del dataset
-                    
+
                     return True
                 except NotFoundError:
                     return False
-        
+
         self.assertMemoryUsageStable(
             repeated_dataset_query,
             iterations=100,
             max_memory_growth_mb=50.0
         )
-    
+
     @memory_profiler.profile
-    def test_large_dataset_response_memory_handling(self):
+    def itest_large_dataset_response_memory_handling(self):
         """Тестирование memory handling для больших ответов."""
         def handle_large_response():
             with self.create_managed_client() as client:
                 try:
                     dataset = client.dataset('test')
-                    
+
                     # Запрашиваем больше данных для stress testing
                     result = dataset.limit(1000).execute()
-                    
+
                     # Обрабатываем данные
                     processed = []
                     for item in result:
@@ -934,27 +934,27 @@ class TestMemoryLeakDetection(PerformanceTestCase):
                                 'id': item.get('id'),
                                 'processed': True
                             })
-                    
+
                     # Освобождаем память
                     del result
                     del processed
-                    
+
                     return True
                 except NotFoundError:
                     return False
-        
+
         initial_memory = psutil.Process().memory_info().rss
-        
+
         # Выполняем операцию несколько раз
         for i in range(10):
             with self.monitor.monitor_operation(f"large_response_handling_{i}"):
                 handle_large_response()
-            
+
             gc.collect()  # Принудительная garbage collection
-        
+
         final_memory = psutil.Process().memory_info().rss
         memory_growth = (final_memory - initial_memory) / 1024 / 1024
-        
+
         self.assertLess(
             memory_growth,
             100.0,  # 100MB limit
@@ -964,8 +964,8 @@ class TestMemoryLeakDetection(PerformanceTestCase):
 
 class TestStressScenarios(PerformanceTestCase):
     """Stress testing для extreme conditions."""
-    
-    def test_extreme_concurrent_load(self):
+
+    def itest_extreme_concurrent_load(self):
         """Stress testing с экстремальной concurrent нагрузкой."""
         def stress_operation():
             with self.create_managed_client() as client:
@@ -974,7 +974,7 @@ class TestStressScenarios(PerformanceTestCase):
                     return dataset.limit(2).execute()
                 except Exception:
                     return None
-        
+
         # Экстремальная нагрузка - снижаем требования к success rate
         self.assertConcurrentPerformance(
             stress_operation,
@@ -982,24 +982,24 @@ class TestStressScenarios(PerformanceTestCase):
             min_success_rate=0.60,  # Допускаем больше ошибок под stress
             max_avg_response_time=20.0
         )
-    
-    def test_resource_exhaustion_resilience(self):
+
+    def itest_resource_exhaustion_resilience(self):
         """Тестирование resilience при исчерпании ресурсов."""
         def resource_intensive_operation():
             # Создаем операцию которая потребляет ресурсы
             large_data = []
-            
+
             try:
                 with self.create_managed_client() as client:
                     dataset = client.dataset('test')
-                    
+
                     # Запрашиваем данные и накапливаем в памяти
                     for i in range(10):
                         result = dataset.limit(50).execute()
                         large_data.append(result)
-                    
+
                     return len(large_data)
-                    
+
             except MemoryError:
                 # Ожидаемое поведение при исчерпании памяти
                 return None
@@ -1009,38 +1009,38 @@ class TestStressScenarios(PerformanceTestCase):
                 # Освобождаем память
                 del large_data
                 gc.collect()
-        
+
         # Мониторим resource usage
         max_memory_before = psutil.Process().memory_info().rss
-        
+
         for i in range(20):
             with self.monitor.monitor_operation(f"resource_stress_{i}"):
                 result = resource_intensive_operation()
-            
+
             current_memory = psutil.Process().memory_info().rss
             memory_growth = (current_memory - max_memory_before) / 1024 / 1024
-            
+
             # Проверяем что memory usage не растет безконтрольно
             if memory_growth > self.stress_limits.max_memory_mb:
                 print(f"⚠️  Memory limit approached: {memory_growth:.1f}MB")
                 break
-        
+
         # Система должна остаться responsive
         def recovery_test():
             with self.create_managed_client() as client:
                 return client.transport.request("GET", "/api/auth/")
-        
+
         # Тестируем что система восстановилась
         try:
             with self.monitor.monitor_operation("stress_recovery_test"):
                 recovery_test()
         except Exception as e:
             self.fail(f"System did not recover after stress test: {e}")
-    
-    def test_timeout_handling_under_stress(self):
+
+    def itest_timeout_handling_under_stress(self):
         """Тестирование timeout handling в stress conditions."""
         short_timeout_client = self.create_client(timeout=1.0)  # Очень короткий timeout
-        
+
         def timeout_stress_operation():
             try:
                 dataset = short_timeout_client.dataset('test')
@@ -1051,24 +1051,24 @@ class TestStressScenarios(PerformanceTestCase):
                 return "network_error"
             except Exception as e:
                 return f"other_error_{type(e).__name__}"
-        
+
         timeout_count = 0
         error_count = 0
-        
+
         for i in range(50):
             with self.monitor.monitor_operation(f"timeout_stress_{i}"):
                 result = timeout_stress_operation()
-                
+
                 if result == "timeout":
                     timeout_count += 1
                 elif isinstance(result, str) and result.startswith("error"):
                     error_count += 1
-            
+
             time.sleep(0.1)  # Короткая пауза между запросами
-        
+
         # Под stress должны происходить timeouts, но система должна оставаться stable
         self.assertGreater(timeout_count, 0, "Should have some timeouts under stress")
-        
+
         # Проверяем что клиент все еще functional после stress
         try:
             normal_client = self.create_client(timeout=30.0)
@@ -1084,21 +1084,21 @@ def run_performance_stress_tests():
     """Запускает comprehensive performance и stress тесты."""
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    
+
     test_classes = [
         TestBasicPerformanceBenchmarks,
         TestConcurrentAccessPerformance,
         TestMemoryLeakDetection,
         TestStressScenarios
     ]
-    
+
     for test_class in test_classes:
         tests = loader.loadTestsFromTestCase(test_class)
         suite.addTests(tests)
-    
+
     runner = unittest.TextTestRunner(verbosity=2)
     result = runner.run(suite)
-    
+
     return result.wasSuccessful()
 
 

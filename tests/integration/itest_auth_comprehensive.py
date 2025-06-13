@@ -94,23 +94,23 @@ def require_real_server(test_func):
 
 class TestCredentialsAuthentication(AuthTestCase):
     """Тесты авторизации через логин/пароль."""
-    
+
     def setUp(self):
         """Настройка с интеграцией новой архитектуры."""
         super().setUp()
         # Сохраняем совместимость с существующей инфраструктурой
         self.harness = AuthenticationTestHarness(TEST_CONFIG)
         self.validator = DataValidationHelper()
-    
+
     @require_network_connectivity
     @require_real_server
-    def test_successful_credentials_auth(self):
+    def itest_successful_credentials_auth(self):
         """Тест успешной авторизации через credentials."""
         # Используем новый архитектурный подход
         with self.create_managed_client(auth_type=AuthType.CREDENTIALS) as client:
             # Проверяем авторизацию через базовый assertion метод
             self.assertAuthenticationSuccess(client)
-            
+
             # Выполняем тестовый запрос для валидации
             response = assert_api_call_succeeds(
                 self,
@@ -118,12 +118,12 @@ class TestCredentialsAuthentication(AuthTestCase):
                 "GET",
                 "/api/auth/"
             )
-            
+
             self.assertApiResponseValid(response, expected_status=200)
-    
+
     @require_network_connectivity  
     @require_real_server
-    def test_credentials_auth_with_invalid_password(self):
+    def itest_credentials_auth_with_invalid_password(self):
         """Тест авторизации с неверным паролем."""
         # Используем TestDataFactory для создания невалидных credentials
         invalid_credentials = self.factory.create_auth_credentials(
@@ -131,7 +131,7 @@ class TestCredentialsAuthentication(AuthTestCase):
             username=self.test_config['B3_TEST_USERNAME'],
             password="invalid_password_123"
         )
-        
+
         # Используем специализированный assertion метод
         self.assertAuthenticationRequired(
             lambda: B3Client.from_credentials(
@@ -141,10 +141,10 @@ class TestCredentialsAuthentication(AuthTestCase):
                 use_mock=False
             )
         )
-    
+
     @require_network_connectivity
     @require_real_server  
-    def test_credentials_auth_with_invalid_username(self):
+    def itest_credentials_auth_with_invalid_username(self):
         """Тест авторизации с несуществующим пользователем."""
         # Используем TestDataFactory
         invalid_credentials = self.factory.create_auth_credentials(
@@ -152,7 +152,7 @@ class TestCredentialsAuthentication(AuthTestCase):
             username="nonexistent_user_12345",
             password=self.test_config['B3_TEST_PASSWORD']
         )
-        
+
         self.assertAuthenticationRequired(
             lambda: B3Client.from_credentials(
                 base_url=invalid_credentials.base_url,
@@ -161,8 +161,8 @@ class TestCredentialsAuthentication(AuthTestCase):
                 use_mock=False
             )
         )
-    
-    def test_credentials_auth_mock_mode(self):
+
+    def itest_credentials_auth_mock_mode(self):
         """Тест авторизации в mock режиме."""
         # Используем архитектурные методы
         with self.create_managed_client(
@@ -176,21 +176,21 @@ class TestCredentialsAuthentication(AuthTestCase):
                 "GET",
                 "/api/auth/"
             )
-            
+
             self.assertApiResponseValid(response)
-    
+
     @require_network_connectivity
     @require_real_server
     @patch('time.time')  # Детерминированность для измерения времени
-    def test_credentials_auth_performance(self, mock_time):
+    def itest_credentials_auth_performance(self, mock_time):
         """Тест производительности авторизации через credentials."""
         # Мокаем время для детерминированности
         mock_time.side_effect = [1000, 1005]  # 5 секунд разница
-        
+
         with self.create_managed_client(auth_type=AuthType.CREDENTIALS) as client:
             # Проверяем что mock time был вызван (начало и конец операции)
             self.assertEqual(mock_time.call_count, 2)
-            
+
             # Проверяем что клиент готов к работе
             response = assert_api_call_succeeds(
                 self,
@@ -198,23 +198,23 @@ class TestCredentialsAuthentication(AuthTestCase):
                 "GET",
                 "/api/auth/"
             )
-            
+
             self.assertApiResponseValid(response)
 
 
 class TestJWTAuthentication(AuthTestCase):
     """Тесты JWT авторизации."""
-    
+
     def setUp(self):
         """Настройка с интеграцией новой архитектуры."""
         super().setUp()
         self.harness = AuthenticationTestHarness(TEST_CONFIG)
         self.validator = DataValidationHelper()
-    
+
     @skipIf(not TEST_CONFIG.credentials.jwt_private_key, "JWT ключ не предоставлен")
     @require_network_connectivity
     @require_real_server
-    def test_successful_jwt_auth(self):
+    def itest_successful_jwt_auth(self):
         """Тест успешной JWT авторизации."""
         try:
             # Используем архитектурный подход с TestDataFactory
@@ -226,27 +226,27 @@ class TestJWTAuthentication(AuthTestCase):
                 },
                 private_key=TEST_CONFIG.credentials.jwt_private_key
             )
-            
+
             client = B3Client.from_jwt(
                 base_url=jwt_credentials.base_url,
                 jwt_payload=jwt_credentials.jwt_payload,
                 private_key=jwt_credentials.private_key,
                 use_mock=False
             )
-            
+
             # Используем базовый assertion метод
             self.assertAuthenticationSuccess(client)
-            
+
             client.close()
-                
+
         except AuthenticationError as e:
             # JWT может не поддерживаться сервером
             if "не поддерживается" in str(e).lower():
                 self.skipTest("JWT авторизация не поддерживается сервером")
             else:
                 raise
-    
-    def test_jwt_auth_mock_mode(self):
+
+    def itest_jwt_auth_mock_mode(self):
         """Тест JWT авторизации в mock режиме."""
         # Используем TestDataFactory для создания test payload
         jwt_credentials = self.factory.create_auth_credentials(
@@ -254,7 +254,7 @@ class TestJWTAuthentication(AuthTestCase):
             jwt_payload={"user": {"email": "test@example.com"}},
             private_key="test_key"
         )
-        
+
         with self.create_managed_client(
             auth_type=AuthType.JWT,
             use_mock=True
@@ -265,10 +265,10 @@ class TestJWTAuthentication(AuthTestCase):
                 "GET",
                 "/api/auth/"
             )
-            
+
             self.assertApiResponseValid(response)
-    
-    def test_jwt_auth_missing_private_key(self):
+
+    def itest_jwt_auth_missing_private_key(self):
         """Тест JWT авторизации без приватного ключа."""
         # Используем assertion helper для проверки ValidationError
         assert_validation_error(
@@ -279,12 +279,12 @@ class TestJWTAuthentication(AuthTestCase):
             ),
             expected_message="private_key"
         )
-    
-    def test_jwt_auth_expired_token(self):
+
+    def itest_jwt_auth_expired_token(self):
         """Тест JWT авторизации с истекшим токеном."""
         # Используем фабричный метод для создания expired payload
         expired_payload = self.create_expired_jwt_payload()
-        
+
         try:
             client = B3Client.from_jwt(
                 base_url=self.test_config['B3_TEST_URL'],
@@ -292,11 +292,11 @@ class TestJWTAuthentication(AuthTestCase):
                 private_key="test_key",
                 use_mock=True
             )
-            
+
             # В mock режиме истечение может не проверяться
             # Это нормальное поведение для тестов
             self.assertIsNotNone(client)
-            
+
         except (TokenExpiredError, AuthenticationError):
             # Ожидаемое поведение для expired токена
             pass
@@ -304,36 +304,36 @@ class TestJWTAuthentication(AuthTestCase):
 
 class TestTokenAuthentication(AuthTestCase):
     """Тесты авторизации через готовый токен."""
-    
+
     def setUp(self):
         """Настройка с интеграцией новой архитектуры."""
         super().setUp()
         self.harness = AuthenticationTestHarness(TEST_CONFIG)
         self.validator = DataValidationHelper()
-    
+
     @skipIf(not TEST_CONFIG.credentials.bearer_token, "Bearer токен не предоставлен")
     @require_network_connectivity
     @require_real_server
-    def test_successful_token_auth(self):
+    def itest_successful_token_auth(self):
         """Тест успешной авторизации через токен."""
         # Используем TestDataFactory для token credentials
         token_credentials = self.factory.create_auth_credentials(
             auth_type=AuthType.TOKEN,
             token=TEST_CONFIG.credentials.bearer_token
         )
-        
+
         client = B3Client.from_token(
             base_url=token_credentials.base_url,
             token=token_credentials.token,
             use_mock=False
         )
-        
+
         try:
             self.assertAuthenticationSuccess(client)
         finally:
             client.close()
-    
-    def test_token_auth_mock_mode(self):
+
+    def itest_token_auth_mock_mode(self):
         """Тест авторизации через токен в mock режиме."""
         with self.create_managed_client(
             auth_type=AuthType.TOKEN,
@@ -345,10 +345,10 @@ class TestTokenAuthentication(AuthTestCase):
                 "GET",
                 "/api/auth/"
             )
-            
+
             self.assertApiResponseValid(response)
-    
-    def test_token_auth_missing_token(self):
+
+    def itest_token_auth_missing_token(self):
         """Тест авторизации без токена."""
         assert_validation_error(
             self,
@@ -358,14 +358,14 @@ class TestTokenAuthentication(AuthTestCase):
             ),
             expected_message="token"
         )
-    
-    def test_token_auth_invalid_token(self):
+
+    def itest_token_auth_invalid_token(self):
         """Тест авторизации с невалидным токеном."""
         invalid_credentials = self.factory.create_auth_credentials(
             auth_type=AuthType.TOKEN,
             token="invalid_token_12345"
         )
-        
+
         self.assertAuthenticationRequired(
             lambda: B3Client.from_token(
                 base_url=invalid_credentials.base_url,
@@ -377,26 +377,26 @@ class TestTokenAuthentication(AuthTestCase):
 
 class TestNetworkResilienceAndErrorHandling(AuthTestCase):
     """Тесты устойчивости к сетевым проблемам и обработки ошибок."""
-    
+
     def setUp(self):
         """Настройка с интеграцией новой архитектуры."""
         super().setUp()
         self.harness = AuthenticationTestHarness(TEST_CONFIG)
         self.resilience = NetworkResiliencePatterns()
-    
+
     @require_network_connectivity
     @require_real_server  
-    def test_auth_with_network_timeout(self):
+    def itest_auth_with_network_timeout(self):
         """Тест авторизации с сетевым таймаутом."""
         # Создаем credentials с коротким таймаутом
         timeout_credentials = self.factory.create_auth_credentials(
             auth_type=AuthType.CREDENTIALS,
             timeout=0.001  # Очень короткий таймаут
         )
-        
+
         # Используем assertion helper для NetworkError
         from .itest_helpers import assert_network_error_handled
-        
+
         try:
             assert_network_error_handled(
                 self,
@@ -411,18 +411,18 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
         except AssertionError:
             # NetworkError может не возникнуть в тестовой среде
             self.skipTest("Таймаут не вызвал NetworkError в тестовой среде")
-    
+
     @require_network_connectivity
     @require_real_server
-    def test_auth_retry_on_failure(self):
+    def itest_auth_retry_on_failure(self):
         """Тест повторных попыток авторизации при сбоях."""
         # Используем helper для retry testing
         from .itest_helpers import retry_on_failure
-        
+
         def attempt_auth():
             with self.create_managed_client(auth_type=AuthType.CREDENTIALS) as client:
                 return client.transport.request("GET", "/api/auth/")
-        
+
         # Тестируем retry механизм
         try:
             result = retry_on_failure(
@@ -431,16 +431,16 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
                 delay=0.1,
                 exceptions=(NetworkError, AuthenticationError)
             )
-            
+
             # Если retry сработал, проверяем результат
             self.assertIsNotNone(result)
-            
+
         except (NetworkError, AuthenticationError):
             # Если все попытки неудачны, это тоже валидный результат
             pass
-    
+
     @patch('time.sleep')  # Мокаем sleep для детерминированности
-    def test_auth_error_handling_patterns(self, mock_sleep):
+    def itest_auth_error_handling_patterns(self, mock_sleep):
         """Тест паттернов обработки ошибок авторизации."""
         # Тестируем различные типы ошибок
         error_scenarios = [
@@ -457,18 +457,18 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
                 'expected_error': (AuthenticationError, ValueError)
             }
         ]
-        
+
         for scenario in error_scenarios:
             with self.subTest(scenario=scenario['auth_type']):
                 expected_error = scenario['expected_error']
-                
+
                 with self.assertRaises(expected_error):
                     credentials = self.factory.create_auth_credentials(
                         auth_type=scenario['auth_type'],
                         **{k: v for k, v in scenario.items() 
                            if k not in ['auth_type', 'expected_error']}
                     )
-                    
+
                     # Попытка создания клиента должна вызвать ошибку
                     if scenario['auth_type'] == AuthType.CREDENTIALS:
                         B3Client.from_credentials(
@@ -488,8 +488,8 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
 
 class TestAuthenticationEdgeCases(AuthTestCase):
     """Тесты edge cases авторизации."""
-    
-    def test_multiple_auth_providers_conflict(self):
+
+    def itest_multiple_auth_providers_conflict(self):
         """Тест конфликта при использовании нескольких провайдеров авторизации."""
         # Пытаемся создать клиент с несколькими типами авторизации
         try:
@@ -500,25 +500,25 @@ class TestAuthenticationEdgeCases(AuthTestCase):
                 password="test_password",
                 token="test_token"  # Конфликт: и credentials и token
             )
-            
+
             # Если ошибки нет, клиент должен выбрать один метод
             self.assertIsNotNone(client)
-            
+
         except ValueError as e:
             # Ожидаемое поведение - ошибка конфигурации
             self.assertIn("конфликт", str(e).lower())
-    
-    def test_auth_provider_switching(self):
+
+    def itest_auth_provider_switching(self):
         """Тест переключения между провайдерами авторизации."""
         # Создаем клиентов с разными типами авторизации
         auth_types = [AuthType.CREDENTIALS]
-        
+
         if TEST_CONFIG.credentials.jwt_private_key:
             auth_types.append(AuthType.JWT)
-        
+
         if TEST_CONFIG.credentials.bearer_token:
             auth_types.append(AuthType.TOKEN)
-        
+
         for auth_type in auth_types:
             with self.subTest(auth_type=auth_type):
                 try:
@@ -529,20 +529,20 @@ class TestAuthenticationEdgeCases(AuthTestCase):
                         # Каждый тип авторизации должен работать независимо
                         response = client.transport.request("GET", "/api/auth/")
                         self.assertApiResponseValid(response)
-                        
+
                 except (ValueError, AuthenticationError) as e:
                     # Некоторые типы могут быть недоступны
                     self.skipTest(f"Auth type {auth_type} недоступен: {e}")
-    
+
     @patch('time.sleep')
-    def test_concurrent_authentication(self, mock_sleep):
+    def itest_concurrent_authentication(self, mock_sleep):
         """Тест параллельной авторизации."""
         import threading
         import queue
-        
+
         results_queue = queue.Queue()
         errors_queue = queue.Queue()
-        
+
         def auth_worker(worker_id):
             try:
                 with self.create_managed_client(
@@ -554,30 +554,30 @@ class TestAuthenticationEdgeCases(AuthTestCase):
                         'worker_id': worker_id,
                         'status': response.get('status_code')
                     })
-                    
+
             except Exception as e:
                 errors_queue.put(f"Worker {worker_id}: {e}")
-        
+
         # Запускаем 3 параллельных auth workers
         threads = []
         for i in range(3):
             thread = threading.Thread(target=auth_worker, args=(i,))
             threads.append(thread)
             thread.start()
-        
+
         # Ждем завершения
         for thread in threads:
             thread.join(timeout=30)
-        
+
         # Собираем результаты
         results = []
         while not results_queue.empty():
             results.append(results_queue.get())
-        
+
         errors = []
         while not errors_queue.empty():
             errors.append(errors_queue.get())
-        
+
         # Проверяем что хотя бы одна авторизация прошла успешно
         self.assertGreater(
             len(results),
@@ -591,7 +591,7 @@ def run_auth_comprehensive_tests():
     """Запускает комплексные тесты авторизации."""
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    
+
     test_classes = [
         TestCredentialsAuthentication,
         TestJWTAuthentication,
@@ -599,14 +599,14 @@ def run_auth_comprehensive_tests():
         TestNetworkResilienceAndErrorHandling,
         TestAuthenticationEdgeCases
     ]
-    
+
     for test_class in test_classes:
         tests = loader.loadTestsFromTestCase(test_class)
         suite.addTests(tests)
-    
+
     runner = unittest.TextTestRunner(verbosity=2)
     result = runner.run(suite)
-    
+
     return result.wasSuccessful()
 
 

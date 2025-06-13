@@ -103,30 +103,30 @@ class BoundaryValue:
 class EdgeCaseDataFactory(TestDataFactory):
     """
     Расширенная фабрика для создания edge case тестовых данных.
-    
+
     Архитектурное решение:
     - Наследует от существующей TestDataFactory для consistency
     - Добавляет systematic boundary value generation
     - Поддерживает malformed data creation для negative testing
     - Интегрируется с parametrized testing infrastructure
     """
-    
+
     def __init__(self):
         super().__init__()
         self._boundary_cache = {}
-    
+
     # === Boundary Value Generators ===
-    
+
     def create_numeric_boundaries(
         self,
         data_type: str = "integer"
     ) -> List[BoundaryValue]:
         """
         Создает граничные значения для числовых типов.
-        
+
         Args:
             data_type: Тип данных (integer, float, decimal)
-            
+
         Returns:
             Список граничных значений для тестирования
         """
@@ -146,7 +146,7 @@ class EdgeCaseDataFactory(TestDataFactory):
                 BoundaryValue(None, "null value", False, TypeError),
                 BoundaryValue([1, 2, 3], "list instead of number", False, TypeError)
             ]
-        
+
         elif data_type == "float":
             return [
                 BoundaryValue(0.0, "zero float", True),
@@ -162,7 +162,7 @@ class EdgeCaseDataFactory(TestDataFactory):
                 BoundaryValue("123.45", "string float", False, TypeError),
                 BoundaryValue(None, "null value", False, TypeError)
             ]
-        
+
         elif data_type == "decimal":
             return [
                 BoundaryValue(Decimal('0'), "zero decimal", True),
@@ -175,19 +175,19 @@ class EdgeCaseDataFactory(TestDataFactory):
                 BoundaryValue(None, "null value", False, TypeError),
                 BoundaryValue(float('inf'), "infinity", False, OverflowError)
             ]
-        
+
         return []
-    
+
     def create_string_boundaries(
         self,
         field_type: str = "general"
     ) -> List[BoundaryValue]:
         """
         Создает граничные значения для строковых типов.
-        
+
         Args:
             field_type: Тип поля (email, username, description)
-            
+
         Returns:
             Список граничных строковых значений
         """
@@ -204,7 +204,7 @@ class EdgeCaseDataFactory(TestDataFactory):
             BoundaryValue([], "list value", False, TypeError),
             BoundaryValue({}, "dict value", False, TypeError)
         ]
-        
+
         # Unicode и special characters
         unicode_boundaries = [
             BoundaryValue("🚀🌟💫", "emoji characters", True),
@@ -218,7 +218,7 @@ class EdgeCaseDataFactory(TestDataFactory):
             BoundaryValue("'; DROP TABLE users; --", "SQL injection", False, ValidationError),
             BoundaryValue("../../../etc/passwd", "path traversal", False, ValidationError)
         ]
-        
+
         if field_type == "email":
             email_boundaries = [
                 BoundaryValue("test@example.com", "valid email", True),
@@ -232,7 +232,7 @@ class EdgeCaseDataFactory(TestDataFactory):
                 BoundaryValue("x" * 250 + "@domain.com", "very long email", False, ValidationError)
             ]
             return base_boundaries + unicode_boundaries + email_boundaries
-        
+
         elif field_type == "username":
             username_boundaries = [
                 BoundaryValue("user123", "valid username", True),
@@ -246,13 +246,13 @@ class EdgeCaseDataFactory(TestDataFactory):
                 BoundaryValue("x" * 100, "too long username", False, ValidationError)
             ]
             return base_boundaries + unicode_boundaries + username_boundaries
-        
+
         return base_boundaries + unicode_boundaries
-    
+
     def create_coordinate_boundaries(self) -> List[BoundaryValue]:
         """
         Создает граничные значения для координат.
-        
+
         Returns:
             Список граничных координатных значений
         """
@@ -262,7 +262,7 @@ class EdgeCaseDataFactory(TestDataFactory):
             BoundaryValue({'lat': 90, 'lon': 180}, "north pole, east edge", True),
             BoundaryValue({'lat': -90, 'lon': -180}, "south pole, west edge", True),
             BoundaryValue({'lat': 55.7558, 'lon': 37.6176}, "Moscow coordinates", True),
-            
+
             # Невалидные граничные значения
             BoundaryValue({'lat': 91, 'lon': 0}, "latitude too high", False, ValidationError),
             BoundaryValue({'lat': -91, 'lon': 0}, "latitude too low", False, ValidationError),
@@ -278,16 +278,16 @@ class EdgeCaseDataFactory(TestDataFactory):
             BoundaryValue(None, "null coordinates", False, TypeError),
             BoundaryValue([55.7558, 37.6176], "array coordinates", False, TypeError)
         ]
-    
+
     def create_datetime_boundaries(self) -> List[BoundaryValue]:
         """
         Создает граничные значения для дат и времени.
-        
+
         Returns:
             Список граничных datetime значений
         """
         now = datetime.now()
-        
+
         return [
             # Валидные граничные значения
             BoundaryValue(now, "current datetime", True),
@@ -296,7 +296,7 @@ class EdgeCaseDataFactory(TestDataFactory):
             BoundaryValue(datetime(2038, 1, 19), "32-bit timestamp limit", True),
             BoundaryValue(now + timedelta(days=365), "one year future", True),
             BoundaryValue(now - timedelta(days=365), "one year past", True),
-            
+
             # Невалидные граничные значения
             BoundaryValue(datetime(1969, 12, 31), "before epoch", False, ValidationError),
             BoundaryValue(datetime(2039, 1, 20), "after 32-bit limit", False, ValidationError),
@@ -306,11 +306,11 @@ class EdgeCaseDataFactory(TestDataFactory):
             BoundaryValue(None, "null datetime", False, TypeError),
             BoundaryValue({}, "dict datetime", False, TypeError)
         ]
-    
+
     def create_malformed_json_samples(self) -> List[BoundaryValue]:
         """
         Создает образцы некорректного JSON для тестирования.
-        
+
         Returns:
             Список некорректных JSON структур
         """
@@ -327,11 +327,11 @@ class EdgeCaseDataFactory(TestDataFactory):
             BoundaryValue('{}', "empty object JSON", True),
             BoundaryValue('"' + 'x' * 1000000 + '"', "very large string", False, MemoryError)
         ]
-    
+
     def create_resource_exhaustion_scenarios(self) -> List[Dict[str, Any]]:
         """
         Создает сценарии для тестирования исчерпания ресурсов.
-        
+
         Returns:
             Список сценариев resource exhaustion
         """
@@ -362,17 +362,17 @@ class EdgeCaseDataFactory(TestDataFactory):
 class EdgeCasesTestCase(DataTestCase):
     """
     Базовый класс для edge cases тестирования.
-    
+
     Расширяет DataTestCase дополнительными assertion методами
     и utilities для boundary value testing.
     """
-    
+
     def setUp(self):
         """Настройка для edge cases тестов."""
         super().setUp()
         self.edge_factory = EdgeCaseDataFactory()
         self._boundary_test_results = []
-    
+
     def assertBoundaryValueHandled(
         self,
         func: callable,
@@ -382,7 +382,7 @@ class EdgeCasesTestCase(DataTestCase):
     ):
         """
         Проверяет что граничное значение обрабатывается корректно.
-        
+
         Args:
             func: Функция для тестирования
             boundary_value: Граничное значение
@@ -391,13 +391,13 @@ class EdgeCasesTestCase(DataTestCase):
         """
         try:
             result = func(boundary_value.value, *args, **kwargs)
-            
+
             if not boundary_value.should_be_valid:
                 self.fail(
                     f"Ожидалась ошибка для {boundary_value.description}, "
                     f"но получен результат: {result}"
                 )
-            
+
             # Сохраняем успешный результат
             self._boundary_test_results.append({
                 'value': boundary_value.value,
@@ -405,14 +405,14 @@ class EdgeCasesTestCase(DataTestCase):
                 'result': 'success',
                 'output': result
             })
-            
+
         except Exception as e:
             if boundary_value.should_be_valid:
                 self.fail(
                     f"Неожиданная ошибка для валидного значения {boundary_value.description}: "
                     f"{type(e).__name__}: {e}"
                 )
-            
+
             if (boundary_value.expected_error and 
                 not isinstance(e, boundary_value.expected_error)):
                 self.fail(
@@ -420,7 +420,7 @@ class EdgeCasesTestCase(DataTestCase):
                     f"ожидался {boundary_value.expected_error.__name__}, "
                     f"получен {type(e).__name__}: {e}"
                 )
-            
+
             # Сохраняем ожидаемую ошибку
             self._boundary_test_results.append({
                 'value': boundary_value.value,
@@ -429,7 +429,7 @@ class EdgeCasesTestCase(DataTestCase):
                 'error_type': type(e).__name__,
                 'error_message': str(e)
             })
-    
+
     def assertResourceLimitRespected(
         self,
         func: callable,
@@ -440,7 +440,7 @@ class EdgeCasesTestCase(DataTestCase):
     ):
         """
         Проверяет что функция соблюдает лимиты ресурсов.
-        
+
         Args:
             func: Функция для тестирования
             resource_type: Тип ресурса (memory, time, connections)
@@ -450,45 +450,45 @@ class EdgeCasesTestCase(DataTestCase):
         """
         import psutil
         import threading
-        
+
         if resource_type == "memory":
             process = psutil.Process()
             initial_memory = process.memory_info().rss
-            
+
             try:
                 result = func(*args, **kwargs)
-                
+
                 current_memory = process.memory_info().rss
                 memory_increase = current_memory - initial_memory
-                
+
                 self.assertLess(
                     memory_increase,
                     max_usage,
                     f"Функция использовала слишком много памяти: "
                     f"{memory_increase} bytes > {max_usage} bytes"
                 )
-                
+
             except MemoryError:
                 # Ожидаемое поведение при превышении лимитов
                 pass
-        
+
         elif resource_type == "time":
             with measure_time() as get_elapsed:
                 try:
                     result = func(*args, **kwargs)
                     elapsed = get_elapsed()
-                    
+
                     self.assertLess(
                         elapsed,
                         max_usage,
                         f"Функция выполнялась слишком долго: "
                         f"{elapsed:.2f}s > {max_usage}s"
                     )
-                    
+
                 except TimeoutError:
                     # Ожидаемое поведение при превышении времени
                     pass
-        
+
         elif resource_type == "connections":
             # Для тестирования лимита подключений
             connections = []
@@ -496,9 +496,9 @@ class EdgeCasesTestCase(DataTestCase):
                 for i in range(int(max_usage) + 1):
                     conn = func(*args, **kwargs)
                     connections.append(conn)
-                    
+
                 self.fail("Должен был сработать лимит подключений")
-                
+
             except (ConnectionError, PermissionError):
                 # Ожидаемое поведение при превышении лимита
                 pass
@@ -510,17 +510,17 @@ class EdgeCasesTestCase(DataTestCase):
 
 class TestNumericBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование числовых граничных значений."""
-    
+
     @parametrized_test([
         {'data_type': 'integer', 'context': 'dataset ID'},
         {'data_type': 'float', 'context': 'coordinate value'},
         {'data_type': 'decimal', 'context': 'price amount'}
     ])
-    def test_numeric_boundary_values_comprehensive(self, data_type: str, context: str):
+    def itest_numeric_boundary_values_comprehensive(self, data_type: str, context: str):
         """Systematic тестирование всех числовых граничных значений."""
         boundaries = self.edge_factory.create_numeric_boundaries(data_type)
-        
-        def test_numeric_validation(value):
+
+        def itest_numeric_validation(value):
             """Тестовая функция для валидации числовых значений."""
             if data_type == 'integer':
                 if not isinstance(value, int):
@@ -542,9 +542,9 @@ class TestNumericBoundaries(EdgeCasesTestCase):
                         raise InvalidOperation("Invalid decimal")
                 elif not isinstance(value, (int, float, Decimal)):
                     raise TypeError("Expected decimal-compatible type")
-            
+
             return value
-        
+
         for boundary in boundaries:
             with self.subTest(
                 value=boundary.value,
@@ -552,11 +552,11 @@ class TestNumericBoundaries(EdgeCasesTestCase):
                 context=context
             ):
                 self.assertBoundaryValueHandled(
-                    test_numeric_validation,
+                    itest_numeric_validation,
                     boundary
                 )
-    
-    def test_coordinate_numeric_precision_boundaries(self):
+
+    def itest_coordinate_numeric_precision_boundaries(self):
         """Тестирование точности координат на границах."""
         precision_boundaries = [
             BoundaryValue(55.7558123456789, "high precision lat", True),
@@ -565,11 +565,11 @@ class TestNumericBoundaries(EdgeCasesTestCase):
             BoundaryValue(1e-15, "minimal precision", True),
             BoundaryValue(1e-16, "below precision limit", False, ValidationError)
         ]
-        
+
         for boundary in precision_boundaries:
             with self.subTest(description=boundary.description):
                 coords = {'lat': boundary.value, 'lon': 37.6176}
-                
+
                 if boundary.should_be_valid:
                     # Должно принимать высокую точность
                     assert_coordinates_valid(self, coords, check_bounds=True)
@@ -583,44 +583,44 @@ class TestNumericBoundaries(EdgeCasesTestCase):
 
 class TestStringBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование строковых граничных значений."""
-    
+
     @parametrized_test([
         {'field_type': 'general', 'max_length': 255},
         {'field_type': 'email', 'max_length': 254},
         {'field_type': 'username', 'max_length': 100}
     ])
-    def test_string_length_boundaries(self, field_type: str, max_length: int):
+    def itest_string_length_boundaries(self, field_type: str, max_length: int):
         """Systematic тестирование границ длины строк."""
         boundaries = self.edge_factory.create_string_boundaries(field_type)
-        
+
         def validate_string_field(value):
             """Валидация строкового поля."""
             if not isinstance(value, str):
                 raise TypeError("Expected string")
-            
+
             if len(value) == 0:
                 raise ValidationError("Empty string not allowed")
-            
+
             if len(value) > max_length:
                 raise ValidationError(f"String too long: {len(value)} > {max_length}")
-            
+
             # Специфичная валидация по типу
             if field_type == 'email':
                 if '@' not in value or '.' not in value.split('@')[-1]:
                     raise ValidationError("Invalid email format")
-            
+
             # Проверка на вредоносный контент
             dangerous_patterns = [
                 'SELECT', 'DROP', 'INSERT', 'UPDATE', 'DELETE',
                 '<script>', 'javascript:', 'onload=', 'onerror='
             ]
-            
+
             for pattern in dangerous_patterns:
                 if pattern.lower() in value.lower():
                     raise ValidationError(f"Potentially dangerous content: {pattern}")
-            
+
             return value
-        
+
         for boundary in boundaries:
             with self.subTest(
                 description=boundary.description,
@@ -631,8 +631,8 @@ class TestStringBoundaries(EdgeCasesTestCase):
                     validate_string_field,
                     boundary
                 )
-    
-    def test_unicode_encoding_boundaries(self):
+
+    def itest_unicode_encoding_boundaries(self):
         """Тестирование граничных случаев Unicode encoding."""
         unicode_boundaries = [
             BoundaryValue("🚀", "single emoji", True),
@@ -646,25 +646,25 @@ class TestStringBoundaries(EdgeCasesTestCase):
             BoundaryValue("\uFEFF", "BOM character", False, ValidationError),
             BoundaryValue("\uFFFF", "non-character", False, ValidationError)
         ]
-        
+
         def validate_unicode_string(value):
             """Валидация Unicode строки."""
             if not isinstance(value, str):
                 raise TypeError("Expected string")
-            
+
             # Проверка на контрольные символы
             for char in value:
                 if ord(char) < 32 and char not in '\t\n\r':
                     raise ValidationError(f"Control character not allowed: {ord(char)}")
-            
+
             # Проверка на non-characters
             for char in value:
                 code = ord(char)
                 if code >= 0xFFFE:
                     raise ValidationError(f"Non-character not allowed: {hex(code)}")
-            
+
             return value
-        
+
         for boundary in unicode_boundaries:
             with self.subTest(description=boundary.description):
                 self.assertBoundaryValueHandled(
@@ -675,11 +675,11 @@ class TestStringBoundaries(EdgeCasesTestCase):
 
 class TestCoordinateBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование координатных граничных значений."""
-    
-    def test_geographic_coordinate_boundaries(self):
+
+    def itest_geographic_coordinate_boundaries(self):
         """Systematic тестирование всех географических границ."""
         boundaries = self.edge_factory.create_coordinate_boundaries()
-        
+
         for boundary in boundaries:
             with self.subTest(description=boundary.description):
                 if boundary.should_be_valid:
@@ -690,7 +690,7 @@ class TestCoordinateBoundaries(EdgeCasesTestCase):
                         msg=f"Ожидалась ошибка для {boundary.description}"
                     ):
                         assert_coordinates_valid(self, boundary.value, check_bounds=True)
-    
+
     @parametrized_test([
         {'lat': 90.0, 'lon': 0.0, 'location': 'North Pole'},
         {'lat': -90.0, 'lon': 0.0, 'location': 'South Pole'},
@@ -700,26 +700,26 @@ class TestCoordinateBoundaries(EdgeCasesTestCase):
         {'lat': 85.0511, 'lon': 0.0, 'location': 'Web Mercator Limit'},
         {'lat': -85.0511, 'lon': 0.0, 'location': 'Web Mercator Limit South'}
     ])
-    def test_special_geographic_locations(self, lat: float, lon: float, location: str):
+    def itest_special_geographic_locations(self, lat: float, lon: float, location: str):
         """Тестирование специальных географических точек."""
         coordinates = {'lat': lat, 'lon': lon}
-        
+
         # Эти координаты должны быть валидными
         assert_coordinates_valid(self, coordinates, check_bounds=True)
-        
+
         # Проверяем что они корректно обрабатываются в запросах
         with self.create_managed_client() as client:
             try:
                 # Пробуем создать geometry с этими координатами
                 geometry = self.factory.create_geometry("Point", [lon, lat])
-                
+
                 self.assertEqual(geometry['type'], 'Point')
                 self.assertEqual(geometry['coordinates'], [lon, lat])
-                
+
             except Exception as e:
                 self.fail(f"Ошибка обработки {location}: {e}")
-    
-    def test_coordinate_precision_edge_cases(self):
+
+    def itest_coordinate_precision_edge_cases(self):
         """Тестирование граничных случаев точности координат."""
         precision_cases = [
             # Различные уровни точности
@@ -732,18 +732,18 @@ class TestCoordinateBoundaries(EdgeCasesTestCase):
             (55.7558123456, 37.6176000000, "survey grade precision"),
             (55.75581234567, 37.61760000000, "extreme precision"),
         ]
-        
+
         for lat, lon, description in precision_cases:
             with self.subTest(description=description):
                 coordinates = {'lat': lat, 'lon': lon}
-                
+
                 # Все уровни точности должны быть валидными
                 assert_coordinates_valid(self, coordinates, check_bounds=True)
-                
+
                 # Проверяем сохранение точности
                 geometry = self.factory.create_geometry("Point", [lon, lat])
                 returned_lon, returned_lat = geometry['coordinates']
-                
+
                 # Точность должна сохраняться (с учетом float precision)
                 self.assertAlmostEqual(returned_lat, lat, places=10)
                 self.assertAlmostEqual(returned_lon, lon, places=10)
@@ -751,53 +751,53 @@ class TestCoordinateBoundaries(EdgeCasesTestCase):
 
 class TestDateTimeBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование граничных значений дат и времени."""
-    
-    def test_datetime_boundary_values(self):
+
+    def itest_datetime_boundary_values(self):
         """Systematic тестирование всех datetime границ."""
         boundaries = self.edge_factory.create_datetime_boundaries()
-        
+
         def validate_datetime(value):
             """Валидация datetime значения."""
             if not isinstance(value, datetime):
                 raise TypeError("Expected datetime object")
-            
+
             # Проверка разумных границ для business logic
             if value.year < 1970:
                 raise ValidationError("Date too old")
-            
+
             if value.year > 2038:
                 raise ValidationError("Date too far in future")
-            
+
             return value
-        
+
         for boundary in boundaries:
             with self.subTest(description=boundary.description):
                 self.assertBoundaryValueHandled(
                     validate_datetime,
                     boundary
                 )
-    
+
     @parametrized_test([
         {'year': 1970, 'description': 'Unix epoch start'},
         {'year': 2000, 'description': 'Y2K milestone'},
         {'year': 2038, 'description': '32-bit timestamp limit'},
         {'year': 2106, 'description': 'unsigned 32-bit limit'}
     ])
-    def test_significant_datetime_milestones(self, year: int, description: str):
+    def itest_significant_datetime_milestones(self, year: int, description: str):
         """Тестирование значимых временных вех."""
         milestone_date = datetime(year, 1, 1)
-        
+
         with self.subTest(milestone=description):
             # Создаем timestamp
             timestamp = int(milestone_date.timestamp())
-            
+
             # Проверяем что timestamp валиден
             self.assertIsInstance(timestamp, int)
             self.assertGreater(timestamp, 0)
-            
+
             # Проверяем обратное преобразование
             restored_date = datetime.fromtimestamp(timestamp)
-            
+
             # Даты должны совпадать (с точностью до секунд)
             self.assertEqual(
                 restored_date.year,
@@ -807,11 +807,11 @@ class TestDateTimeBoundaries(EdgeCasesTestCase):
 
 class TestMalformedDataHandling(EdgeCasesTestCase):
     """Comprehensive тестирование обработки некорректных данных."""
-    
-    def test_malformed_json_boundaries(self):
+
+    def itest_malformed_json_boundaries(self):
         """Systematic тестирование некорректного JSON."""
         boundaries = self.edge_factory.create_malformed_json_samples()
-        
+
         for boundary in boundaries:
             with self.subTest(description=boundary.description):
                 if boundary.should_be_valid:
@@ -829,12 +829,12 @@ class TestMalformedDataHandling(EdgeCasesTestCase):
                         msg=f"Некорректный JSON должен вызывать ошибку: {boundary.description}"
                     ):
                         json.loads(boundary.value)
-    
+
     @patch('time.sleep')  # Детерминированность для performance тестов
-    def test_resource_exhaustion_scenarios(self, mock_sleep):
+    def itest_resource_exhaustion_scenarios(self, mock_sleep):
         """Тестирование сценариев исчерпания ресурсов."""
         scenarios = self.edge_factory.create_resource_exhaustion_scenarios()
-        
+
         for scenario in scenarios:
             with self.subTest(scenario=scenario['scenario']):
                 if scenario['scenario'] == 'large_query_limit':
@@ -842,43 +842,43 @@ class TestMalformedDataHandling(EdgeCasesTestCase):
                     with self.create_managed_client() as client:
                         try:
                             dataset = client.dataset('test')
-                            
+
                             # Устанавливаем resource limit для memory
                             self.assertResourceLimitRespected(
                                 lambda: dataset.limit(scenario['params']['limit']).execute(),
                                 'memory',
                                 100 * 1024 * 1024  # 100MB limit
                             )
-                            
+
                         except (NotFoundError, NetworkError):
                             self.skipTest("Test dataset недоступен")
-                
+
                 elif scenario['scenario'] == 'complex_nested_filter':
                     # Тестируем сложные вложенные фильтры
                     with self.create_managed_client() as client:
                         try:
                             dataset = client.dataset('test')
-                            
+
                             # Создаем очень сложный фильтр
                             complex_filter = F('id') > 0
                             for i in range(scenario['params']['nesting_depth']):
                                 complex_filter = complex_filter & (F('id') != i)
-                            
+
                             # Устанавливаем time limit
                             self.assertResourceLimitRespected(
                                 lambda: dataset.filter(complex_filter).limit(10).execute(),
                                 'time',
                                 10.0  # 10 second limit
                             )
-                            
+
                         except (NotFoundError, NetworkError):
                             self.skipTest("Test dataset недоступен")
 
 
 class TestDataIntegrityBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование границ целостности данных."""
-    
-    def test_data_consistency_under_edge_conditions(self):
+
+    def itest_data_consistency_under_edge_conditions(self):
         """Тестирование консистентности данных в граничных условиях."""
         # Создаем edge case данные
         edge_data_samples = [
@@ -901,50 +901,50 @@ class TestDataIntegrityBoundaries(EdgeCasesTestCase):
                 'coordinates': {'lat': -90, 'lon': -180}  # Opposite boundary
             }
         ]
-        
+
         for i, sample_data in enumerate(edge_data_samples):
             with self.subTest(sample=f"edge_case_{i}"):
                 # Проверяем что данные корректно валидируются
                 try:
                     # Симулируем валидацию как в реальном API
                     self._validate_sample_data(sample_data)
-                    
+
                 except (ValidationError, TypeError, ValueError) as e:
                     # Ошибки валидации ожидаемы для edge cases
                     self.assertIsInstance(e, (ValidationError, TypeError, ValueError))
                 except Exception as e:
                     self.fail(f"Неожиданная ошибка для edge case {i}: {e}")
-    
+
     def _validate_sample_data(self, data: Dict[str, Any]):
         """Внутренняя валидация sample данных."""
         # ID validation
         if not isinstance(data.get('id'), int):
             raise TypeError("ID must be integer")
-        
+
         if data['id'] <= 0:
             raise ValidationError("ID must be positive")
-        
+
         # Name validation
         name = data.get('name')
         if name is not None:
             if not isinstance(name, str):
                 raise TypeError("Name must be string")
-            
+
             if len(name) == 0:
                 raise ValidationError("Name cannot be empty")
-        
+
         # Value validation
         value = data.get('value')
         if value is not None:
             if isinstance(value, float):
                 if math.isinf(value) or math.isnan(value):
                     raise ValidationError("Value cannot be infinite or NaN")
-        
+
         # Coordinates validation
         coords = data.get('coordinates')
         if coords is not None:
             assert_coordinates_valid(self, coords, check_bounds=True)
-        
+
         return data
 
 
@@ -953,7 +953,7 @@ def run_edge_cases_tests():
     """Запускает comprehensive edge cases тесты."""
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    
+
     test_classes = [
         TestNumericBoundaries,
         TestStringBoundaries,
@@ -962,14 +962,14 @@ def run_edge_cases_tests():
         TestMalformedDataHandling,
         TestDataIntegrityBoundaries
     ]
-    
+
     for test_class in test_classes:
         tests = loader.loadTestsFromTestCase(test_class)
         suite.addTests(tests)
-    
+
     runner = unittest.TextTestRunner(verbosity=2)
     result = runner.run(suite)
-    
+
     return result.wasSuccessful()
 
 

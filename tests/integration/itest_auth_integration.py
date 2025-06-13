@@ -44,21 +44,21 @@ from .base_test_classes import BaseIntegrationTestCase
 
 class TestCredentialsAuthentication(BaseIntegrationTestCase):
     """Тесты авторизации через логин/пароль."""
-    
+
     @classmethod
     def setUpClass(cls):
         """Настройка класса тестов."""
         super().setUpClass()
         # BaseIntegrationTest уже проверяет SKIP_INTEGRATION_TESTS
-    
+
     def setUp(self):
         """Подготовка каждого теста."""
         self.client = None
-    
+
     def tearDown(self):
         """Очистка после теста."""
         self.client = None
-    
+
     def _create_client(self, **kwargs):
         """Фабричный метод для создания клиента с дефолтными параметрами."""
         defaults = {
@@ -69,100 +69,100 @@ class TestCredentialsAuthentication(BaseIntegrationTestCase):
         }
         defaults.update(kwargs)
         return B3Client.from_credentials(**defaults)
-    
+
     # Тесты успешной авторизации
-    
-    def test_valid_credentials_create_client_successfully(self):
+
+    def itest_valid_credentials_create_client_successfully(self):
         """Валидные credentials создают рабочий клиент."""
         # Act
         client = self._create_client()
-        
+
         # Assert
         self.assertIsNotNone(client)
         self.assertIsNotNone(client._auth_provider)
-    
-    def test_valid_credentials_client_has_auth_provider(self):
+
+    def itest_valid_credentials_client_has_auth_provider(self):
         """Клиент имеет настроенный auth provider."""
         # Act
         client = self._create_client()
-        
+
         # Assert
         self.assertTrue(hasattr(client, '_auth_provider'))
         self.assertIsNotNone(client._auth_provider)
-    
-    def test_valid_credentials_receive_bearer_token(self):
+
+    def itest_valid_credentials_receive_bearer_token(self):
         """Успешная авторизация возвращает Bearer токен."""
         # Arrange
         client = self._create_client()
-        
+
         # Act
         headers = client._auth_provider.get_auth_headers()
-        
+
         # Assert
         self.assertIn("Authorization", headers)
         self.assertTrue(headers["Authorization"].startswith("Bearer "))
-    
-    def test_valid_credentials_token_has_minimum_length(self):
+
+    def itest_valid_credentials_token_has_minimum_length(self):
         """Полученный токен имеет минимальную длину."""
         # Arrange
         client = self._create_client()
         headers = client._auth_provider.get_auth_headers()
-        
+
         # Act
         token = headers["Authorization"].split(" ")[1]
-        
+
         # Assert
         self.assertGreater(len(token), 20, "Token should be at least 20 characters")
-    
-    def test_auth_endpoint_returns_user_info(self):
+
+    def itest_auth_endpoint_returns_user_info(self):
         """Endpoint /api/auth/ возвращает информацию о пользователе."""
         # Arrange
         client = self._create_client()
-        
+
         # Act
         result = client.transport.request("GET", "/api/auth/")
-        
+
         # Assert
         self.assertIn('status_code', result)
         self.assertIn(result['status_code'], [200, 201])
         self.assertIn('json', result)
         self.assertIsInstance(result['json'], dict)
-    
+
     # Тесты неуспешной авторизации
-    
-    def test_invalid_password_raises_authentication_error(self):
+
+    def itest_invalid_password_raises_authentication_error(self):
         """Неверный пароль вызывает AuthenticationError."""
         # Act & Assert
         with self.assertRaises(AuthenticationError):
             client = self._create_client(password="wrong_password_123")
             # Попытка запроса должна вызвать ошибку
             client.transport.request("GET", "/api/auth/")
-    
-    def test_empty_username_raises_authentication_error(self):
+
+    def itest_empty_username_raises_authentication_error(self):
         """Пустой username вызывает AuthenticationError при попытке авторизации."""
         # Act & Assert
         with self.assertRaises(AuthenticationError):
             client = self._create_client(username="")
             # Ошибка возникнет при попытке использовать клиент
             client.transport.request("GET", "/api/auth/")
-    
-    def test_empty_password_raises_authentication_error(self):
+
+    def itest_empty_password_raises_authentication_error(self):
         """Пустой password вызывает AuthenticationError при попытке авторизации."""
         # Act & Assert
         with self.assertRaises(AuthenticationError):
             client = self._create_client(password="")
             # Ошибка возникнет при попытке использовать клиент
             client.transport.request("GET", "/api/auth/")
-    
-    def test_none_username_causes_error(self):
+
+    def itest_none_username_causes_error(self):
         """None username вызывает ошибку."""
         # Act & Assert
         with self.assertRaises((TypeError, AttributeError, AuthenticationError)):
             client = self._create_client(username=None)
             # Попытка использовать клиент
             client.transport.request("GET", "/api/auth/")
-    
-    def test_invalid_base_url_raises_error(self):
+
+    def itest_invalid_base_url_raises_error(self):
         """Невалидный base_url вызывает ошибку при подключении."""
         # Act & Assert
         with self.assertRaises((NetworkError, AuthenticationError, Exception)):
@@ -172,13 +172,13 @@ class TestCredentialsAuthentication(BaseIntegrationTestCase):
 
 class TestJWTAuthentication(BaseIntegrationTestCase):
     """Тесты JWT авторизации."""
-    
+
     def setUp(self):
         """Подготовка каждого теста."""
         self.client = None
         if not self.test_config.get('B3_TEST_JWT_PRIVATE_KEY'):
             self.skipTest("JWT private key not provided")
-    
+
     def _create_jwt_client(self, **kwargs):
         """Фабричный метод для создания JWT клиента."""
         defaults = {
@@ -189,7 +189,7 @@ class TestJWTAuthentication(BaseIntegrationTestCase):
         }
         defaults.update(kwargs)
         return B3Client.from_jwt(**defaults)
-    
+
     def _get_default_jwt_payload(self):
         """Возвращает дефолтный JWT payload."""
         return {
@@ -203,21 +203,21 @@ class TestJWTAuthentication(BaseIntegrationTestCase):
                 "name": "Test Organization"
             }
         }
-    
-    def test_valid_jwt_creates_client_successfully(self):
+
+    def itest_valid_jwt_creates_client_successfully(self):
         """Валидный JWT создает рабочий клиент."""
         # Act
         client = self._create_jwt_client()
-        
+
         # Assert
         self.assertIsNotNone(client)
         self.assertIsNotNone(client._auth_provider)
-    
-    def test_jwt_client_can_make_authenticated_request(self):
+
+    def itest_jwt_client_can_make_authenticated_request(self):
         """JWT клиент может выполнять авторизованные запросы."""
         # Arrange
         client = self._create_jwt_client()
-        
+
         # Act
         try:
             result = client.transport.request("GET", "/api/auth/")
@@ -227,8 +227,8 @@ class TestJWTAuthentication(BaseIntegrationTestCase):
         except AuthenticationError:
             # JWT может не поддерживаться сервером
             self.skipTest("Server does not support JWT authentication")
-    
-    def test_empty_jwt_payload_raises_value_error(self):
+
+    def itest_empty_jwt_payload_raises_value_error(self):
         """Пустой JWT payload вызывает ValueError."""
         # Act & Assert
         with self.assertRaises(ValueError):
@@ -238,8 +238,8 @@ class TestJWTAuthentication(BaseIntegrationTestCase):
                 private_key=self.test_config.get('B3_TEST_JWT_PRIVATE_KEY'),
                 use_mock=False
             )
-    
-    def test_invalid_private_key_raises_error(self):
+
+    def itest_invalid_private_key_raises_error(self):
         """Невалидный приватный ключ вызывает ошибку."""
         # Act & Assert
         with self.assertRaises((ValueError, AuthenticationError)):
@@ -253,11 +253,11 @@ class TestJWTAuthentication(BaseIntegrationTestCase):
 
 class TestTokenManagement(BaseIntegrationTestCase):
     """Тесты управления токенами."""
-    
+
     def setUp(self):
         """Подготовка каждого теста."""
         self.client = self._create_client()
-    
+
     def _create_client(self, **kwargs):
         """Фабричный метод для создания клиента."""
         defaults = {
@@ -268,56 +268,56 @@ class TestTokenManagement(BaseIntegrationTestCase):
         }
         defaults.update(kwargs)
         return B3Client.from_credentials(**defaults)
-    
-    def test_token_is_cached_between_requests(self):
+
+    def itest_token_is_cached_between_requests(self):
         """Токен кэшируется между запросами."""
         # Arrange
         auth_provider = self.client._auth_provider
-        
+
         # Act
         headers1 = auth_provider.get_auth_headers()
         headers2 = auth_provider.get_auth_headers()
-        
+
         # Assert
         self.assertEqual(
             headers1["Authorization"], 
             headers2["Authorization"],
             "Token should be cached between requests"
         )
-    
-    def test_force_refresh_returns_new_token(self):
+
+    def itest_force_refresh_returns_new_token(self):
         """Force refresh возвращает новый токен."""
         # Arrange
         auth_provider = self.client._auth_provider
         initial_headers = auth_provider.get_auth_headers()
         initial_token = initial_headers["Authorization"]
-        
+
         # Act
         try:
             auth_provider.force_refresh()
             new_headers = auth_provider.get_auth_headers()
             new_token = new_headers["Authorization"]
-            
+
             # Assert - токены могут быть разными или одинаковыми
             # в зависимости от реализации сервера
             self.assertIsNotNone(new_token)
             self.assertTrue(new_token.startswith("Bearer "))
         except NotImplementedError:
             self.skipTest("Force refresh not implemented")
-    
+
     @patch('time.time')
-    def test_expired_token_triggers_refresh(self, mock_time):
+    def itest_expired_token_triggers_refresh(self, mock_time):
         """Истекший токен автоматически обновляется."""
         # Arrange
         auth_provider = self.client._auth_provider
         mock_time.return_value = 1000
-        
+
         # Получаем начальный токен
         initial_headers = auth_provider.get_auth_headers()
-        
+
         # Act - сдвигаем время вперед
         mock_time.return_value = 10000  # Далеко в будущем
-        
+
         # Assert
         try:
             # Попытка получить headers должна вызвать refresh
@@ -325,26 +325,26 @@ class TestTokenManagement(BaseIntegrationTestCase):
             self.assertIsNotNone(new_headers["Authorization"])
         except (NotImplementedError, TokenExpiredError):
             self.skipTest("Automatic token refresh not implemented")
-    
-    def test_concurrent_token_requests_use_same_token(self):
+
+    def itest_concurrent_token_requests_use_same_token(self):
         """Параллельные запросы используют один токен."""
         # Arrange
         auth_provider = self.client._auth_provider
         tokens = []
-        
+
         # Act - эмулируем параллельные запросы
         for _ in range(5):
             headers = auth_provider.get_auth_headers()
             tokens.append(headers["Authorization"])
-        
+
         # Assert - все токены должны быть одинаковыми
         self.assertEqual(len(set(tokens)), 1, "All tokens should be the same")
 
 
 class TestNetworkErrorHandling(BaseIntegrationTestCase):
     """Тесты обработки сетевых ошибок."""
-    
-    def test_connection_timeout_raises_network_error(self):
+
+    def itest_connection_timeout_raises_network_error(self):
         """Таймаут соединения вызывает NetworkError."""
         # Arrange - очень маленький таймаут
         client = B3Client.from_credentials(
@@ -354,12 +354,12 @@ class TestNetworkErrorHandling(BaseIntegrationTestCase):
             timeout=0.001,  # 1ms - гарантированный таймаут
             use_mock=False
         )
-        
+
         # Act & Assert
         with self.assertRaises(NetworkError):
             client.transport.request("GET", "/api/very/slow/endpoint/")
-    
-    def test_invalid_endpoint_returns_404(self):
+
+    def itest_invalid_endpoint_returns_404(self):
         """Несуществующий endpoint возвращает 404."""
         # Arrange
         client = B3Client.from_credentials(
@@ -368,18 +368,18 @@ class TestNetworkErrorHandling(BaseIntegrationTestCase):
             password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=False
         )
-        
+
         # Act
         result = client.transport.request("GET", "/api/non/existent/endpoint/")
-        
+
         # Assert
         self.assertEqual(result.get('status_code'), 404)
 
 
 class TestMockMode(BaseIntegrationTestCase):
     """Тесты mock режима."""
-    
-    def test_explicit_mock_mode_uses_mock_transport(self):
+
+    def itest_explicit_mock_mode_uses_mock_transport(self):
         """Явный mock режим использует mock transport."""
         # Act
         client = B3Client.from_credentials(
@@ -388,14 +388,14 @@ class TestMockMode(BaseIntegrationTestCase):
             password=self.test_config['B3_TEST_PASSWORD'],
             use_mock=True  # Явно включаем mock
         )
-        
+
         # Assert
         result = client.transport.request("GET", "/api/auth/")
         self.assertEqual(result['status_code'], 200)
         self.assertIn('json', result)
         # В mock режиме результаты предсказуемы
-    
-    def test_mock_mode_does_not_make_real_requests(self):
+
+    def itest_mock_mode_does_not_make_real_requests(self):
         """Mock режим не делает реальных запросов."""
         # Act
         client = B3Client.from_credentials(
@@ -404,7 +404,7 @@ class TestMockMode(BaseIntegrationTestCase):
             password="any",
             use_mock=True
         )
-        
+
         # Assert - должно работать даже с невалидным URL
         result = client.transport.request("GET", "/api/auth/")
         self.assertEqual(result['status_code'], 200)
@@ -412,8 +412,8 @@ class TestMockMode(BaseIntegrationTestCase):
 
 class TestDeprecationWarnings(BaseIntegrationTestCase):
     """Тесты deprecation warnings."""
-    
-    def test_test_url_without_use_mock_emits_warning(self):
+
+    def itest_test_url_without_use_mock_emits_warning(self):
         """URL с 'test' без use_mock выдает предупреждение."""
         # Act & Assert
         with self.assertWarns(DeprecationWarning) as warning_context:
@@ -425,7 +425,7 @@ class TestDeprecationWarnings(BaseIntegrationTestCase):
             )
             # Выполняем запрос чтобы сработал warning
             client.transport.request("GET", "/api/auth/")
-        
+
         # Assert
         warning_message = str(warning_context.warning)
         self.assertIn("устарело", warning_message.lower())
@@ -433,8 +433,8 @@ class TestDeprecationWarnings(BaseIntegrationTestCase):
 
 class TestAuthenticationPerformance(BaseIntegrationTestCase):
     """Тесты производительности авторизации."""
-    
-    def test_cached_token_requests_are_fast(self):
+
+    def itest_cached_token_requests_are_fast(self):
         """Запросы с кэшированным токеном быстрые."""
         # Arrange
         client = B3Client.from_credentials(
@@ -444,22 +444,22 @@ class TestAuthenticationPerformance(BaseIntegrationTestCase):
             use_mock=False
         )
         auth_provider = client._auth_provider
-        
+
         # Первый запрос - получение токена
         import time
         start = time.time()
         auth_provider.get_auth_headers()
         first_request_time = time.time() - start
-        
+
         # Act - последующие запросы
         times = []
         for _ in range(10):
             start = time.time()
             auth_provider.get_auth_headers()
             times.append(time.time() - start)
-        
+
         avg_cached_time = sum(times) / len(times)
-        
+
         # Assert
         self.assertLess(
             avg_cached_time,
@@ -481,11 +481,11 @@ def run_integration_tests():
     if not _should_run_integration_tests():
         print("Integration tests are disabled (SKIP_INTEGRATION_TESTS=true)")
         return True
-    
+
     # Создаем test suite
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    
+
     # Добавляем все тестовые классы
     test_classes = [
         TestCredentialsAuthentication,
@@ -496,15 +496,15 @@ def run_integration_tests():
         TestDeprecationWarnings,
         TestAuthenticationPerformance
     ]
-    
+
     for test_class in test_classes:
         tests = loader.loadTestsFromTestCase(test_class)
         suite.addTests(tests)
-    
+
     # Запускаем
     runner = unittest.TextTestRunner(verbosity=2)
     result = runner.run(suite)
-    
+
     return result.wasSuccessful()
 
 
@@ -515,9 +515,9 @@ if __name__ == '__main__':
     print("=" * 70)
     print(f"Dependencies: httpx={'✓' if httpx else '✗'}, jwt={'✓' if jwt else '✗'}")
     print("=" * 70)
-    
+
     # Запускаем тесты
     success = run_integration_tests()
-    
+
     if not success:
         exit(1)

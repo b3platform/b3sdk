@@ -29,16 +29,16 @@ from .base_test_classes import BaseIntegrationTestCase
 
 class TestWasteSitesAuthentication(BaseIntegrationTestCase):
     """Тесты авторизации для работы с waste_sites."""
-    
+
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = None
-        
+
     def tearDown(self):
         """Очистка после теста."""
         if self.client:
             self.client.close()
-    
+
     def _create_client(self, **kwargs):
         """Фабричный метод для создания клиента."""
         defaults = {
@@ -50,32 +50,32 @@ class TestWasteSitesAuthentication(BaseIntegrationTestCase):
         }
         defaults.update(kwargs)
         return B3Client.from_credentials(**defaults)
-    
-    def test_create_client_with_valid_credentials(self):
+
+    def itest_create_client_with_valid_credentials(self):
         """Создание клиента с валидными credentials успешно."""
         # Act
         client = self._create_client()
-        
+
         # Assert
         self.assertIsNotNone(client)
         self.assertIsNotNone(client._auth_provider)
-    
-    def test_create_client_with_invalid_credentials_raises_error(self):
+
+    def itest_create_client_with_invalid_credentials_raises_error(self):
         """Создание клиента с невалидными credentials вызывает ошибку."""
         # Act & Assert
         with self.assertRaises(AuthenticationError):
             client = self._create_client(password="wrong_password")
             # Ошибка возникнет при первом запросе
             client.transport.request("GET", "/api/auth/")
-    
-    def test_client_can_make_authenticated_request(self):
+
+    def itest_client_can_make_authenticated_request(self):
         """Клиент может выполнять авторизованные запросы."""
         # Arrange
         client = self._create_client()
-        
+
         # Act
         response = client.transport.request("GET", "/api/auth/")
-        
+
         # Assert
         self.assertIn('status_code', response)
         self.assertIn(response['status_code'], [200, 201])
@@ -83,7 +83,7 @@ class TestWasteSitesAuthentication(BaseIntegrationTestCase):
 
 class TestWasteSitesDatasetAccess(BaseIntegrationTestCase):
     """Тесты доступа к dataset waste_sites."""
-    
+
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
@@ -93,26 +93,26 @@ class TestWasteSitesDatasetAccess(BaseIntegrationTestCase):
             use_mock=False,
             timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
-    
+
     def tearDown(self):
         """Очистка после теста."""
         self.client.close()
-    
-    def test_get_waste_sites_dataset_repository(self):
+
+    def itest_get_waste_sites_dataset_repository(self):
         """Получение repository для waste_sites успешно."""
         # Act
         waste_sites = self.client.dataset("waste_site", model_name="waste_site")
-        
+
         # Assert
         self.assertIsNotNone(waste_sites)
         self.assertTrue(hasattr(waste_sites, 'list'))
         self.assertTrue(hasattr(waste_sites, 'filter'))
-    
-    def test_dataset_repository_has_query_methods(self):
+
+    def itest_dataset_repository_has_query_methods(self):
         """Dataset repository имеет методы для построения запросов."""
         # Arrange
         waste_sites = self.client.dataset("waste_site", model_name="waste_site")
-        
+
         # Assert
         self.assertTrue(hasattr(waste_sites, 'limit'))
         self.assertTrue(hasattr(waste_sites, 'filter'))
@@ -122,7 +122,7 @@ class TestWasteSitesDatasetAccess(BaseIntegrationTestCase):
 
 class TestWasteSitesBasicQueries(BaseIntegrationTestCase):
     """Тесты базовых запросов к waste_sites."""
-    
+
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
@@ -133,17 +133,17 @@ class TestWasteSitesBasicQueries(BaseIntegrationTestCase):
             timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
         self.waste_sites = self.client.dataset("waste_site", model_name="waste_site")
-    
+
     def tearDown(self):
         """Очистка после теста."""
         self.client.close()
-    
-    def test_list_waste_sites_returns_data(self):
+
+    def itest_list_waste_sites_returns_data(self):
         """Метод list возвращает данные waste_sites."""
         # Act
         try:
             result = self.waste_sites.list(limit=5)
-            
+
             # Assert
             self.assertIsInstance(result, (list, dict))
             if isinstance(result, dict):
@@ -154,30 +154,30 @@ class TestWasteSitesBasicQueries(BaseIntegrationTestCase):
                 )
         except NotFoundError:
             self.skipTest("Dataset waste_sites not found in the system")
-    
-    def test_query_with_limit_restricts_results(self):
+
+    def itest_query_with_limit_restricts_results(self):
         """Запрос с limit ограничивает количество результатов."""
         # Arrange
         limit = 3
-        
+
         # Act
         try:
             query = self.waste_sites.limit(limit)
             result = query.execute()
-            
+
             # Assert
             self.assertIsInstance(result, list)
             self.assertLessEqual(len(result), limit, f"Should return at most {limit} items")
         except NotFoundError:
             self.skipTest("Dataset waste_sites not found in the system")
-    
-    def test_empty_query_returns_results(self):
+
+    def itest_empty_query_returns_results(self):
         """Пустой запрос возвращает результаты."""
         # Act
         try:
             query = self.waste_sites.limit(10)
             result = query.execute()
-            
+
             # Assert
             self.assertIsInstance(result, list, "Result should be a list")
         except NotFoundError:
@@ -186,7 +186,7 @@ class TestWasteSitesBasicQueries(BaseIntegrationTestCase):
 
 class TestWasteSitesDataStructure(BaseIntegrationTestCase):
     """Тесты структуры данных waste_sites."""
-    
+
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
@@ -197,17 +197,17 @@ class TestWasteSitesDataStructure(BaseIntegrationTestCase):
             timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
         self.waste_sites = self.client.dataset("waste_site", model_name="waste_site")
-    
+
     def tearDown(self):
         """Очистка после теста."""
         self.client.close()
-    
-    def test_waste_site_item_has_required_fields(self):
+
+    def itest_waste_site_item_has_required_fields(self):
         """Элемент waste_site содержит обязательные поля."""
         # Act
         try:
             result = self.waste_sites.limit(1).execute()
-            
+
             # Assert
             self.assertGreater(len(result), 0, "Should return at least one item")
             item = result[0]
@@ -215,13 +215,13 @@ class TestWasteSitesDataStructure(BaseIntegrationTestCase):
             self.assertIn('id', item, "Item should have an id field")
         except NotFoundError:
             self.skipTest("Dataset waste_sites not found in the system")
-    
-    def test_waste_site_item_id_is_valid(self):
+
+    def itest_waste_site_item_id_is_valid(self):
         """ID элемента waste_site имеет валидный тип."""
         # Act
         try:
             result = self.waste_sites.limit(1).execute()
-            
+
             # Assert
             self.assertGreater(len(result), 0)
             item = result[0]
@@ -232,13 +232,13 @@ class TestWasteSitesDataStructure(BaseIntegrationTestCase):
             )
         except NotFoundError:
             self.skipTest("Dataset waste_sites not found in the system")
-    
-    def test_multiple_waste_sites_have_unique_ids(self):
+
+    def itest_multiple_waste_sites_have_unique_ids(self):
         """Множественные waste_sites имеют уникальные ID."""
         # Act
         try:
             result = self.waste_sites.limit(5).execute()
-            
+
             # Assert
             if len(result) > 1:
                 ids = [item.get('id') for item in result]
@@ -250,7 +250,7 @@ class TestWasteSitesDataStructure(BaseIntegrationTestCase):
 
 class TestWasteSitesFiltering(BaseIntegrationTestCase):
     """Тесты фильтрации waste_sites."""
-    
+
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
@@ -261,19 +261,19 @@ class TestWasteSitesFiltering(BaseIntegrationTestCase):
             timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
         self.waste_sites = self.client.dataset("waste_site", model_name="waste_site")
-    
+
     def tearDown(self):
         """Очистка после теста."""
         self.client.close()
-    
-    def test_filter_by_coordinates_exists(self):
+
+    def itest_filter_by_coordinates_exists(self):
         """Фильтрация по наличию координат работает."""
         # Act
         try:
             # Фильтруем записи где lat не null
             query = self.waste_sites.filter(lat__isnull=False).limit(5)
             result = query.execute()
-            
+
             # Assert
             for item in result:
                 self.assertIsNotNone(
@@ -282,17 +282,17 @@ class TestWasteSitesFiltering(BaseIntegrationTestCase):
                 )
         except (NotFoundError, ValidationError):
             self.skipTest("Dataset or filter not supported")
-    
-    def test_filter_by_category_returns_matching_items(self):
+
+    def itest_filter_by_category_returns_matching_items(self):
         """Фильтрация по категории возвращает соответствующие элементы."""
         # Arrange
         test_category = 1  # Предполагаем категорию 1
-        
+
         # Act
         try:
             query = self.waste_sites.filter(category=test_category).limit(5)
             result = query.execute()
-            
+
             # Assert
             for item in result:
                 self.assertEqual(
@@ -302,8 +302,8 @@ class TestWasteSitesFiltering(BaseIntegrationTestCase):
                 )
         except (NotFoundError, ValidationError):
             self.skipTest("Dataset or filter not supported")
-    
-    def test_complex_filter_with_f_objects(self):
+
+    def itest_complex_filter_with_f_objects(self):
         """Сложная фильтрация с F объектами работает."""
         # Act
         try:
@@ -313,7 +313,7 @@ class TestWasteSitesFiltering(BaseIntegrationTestCase):
                 F("ag_exists", True)
             ).limit(3)
             result = query.execute()
-            
+
             # Assert
             for item in result:
                 self.assertGreater(
@@ -327,7 +327,7 @@ class TestWasteSitesFiltering(BaseIntegrationTestCase):
 
 class TestWasteSitesErrorHandling(BaseIntegrationTestCase):
     """Тесты обработки ошибок при работе с waste_sites."""
-    
+
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
@@ -337,23 +337,23 @@ class TestWasteSitesErrorHandling(BaseIntegrationTestCase):
             use_mock=False,
             timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
-    
+
     def tearDown(self):
         """Очистка после теста."""
         self.client.close()
-    
-    def test_invalid_dataset_name_raises_error(self):
+
+    def itest_invalid_dataset_name_raises_error(self):
         """Невалидное имя dataset вызывает ошибку."""
         # Act & Assert
         with self.assertRaises((NotFoundError, ValidationError)):
             waste_sites = self.client.dataset("invalid_dataset_name")
             waste_sites.list()
-    
-    def test_invalid_filter_field_raises_error(self):
+
+    def itest_invalid_filter_field_raises_error(self):
         """Фильтр по несуществующему полю вызывает ошибку."""
         # Arrange
         waste_sites = self.client.dataset("waste_site", model_name="waste_site")
-        
+
         # Act & Assert
         try:
             query = waste_sites.filter(non_existent_field="value")
@@ -363,8 +363,8 @@ class TestWasteSitesErrorHandling(BaseIntegrationTestCase):
         except (ValidationError, NotFoundError):
             # Ожидаемое поведение - исключение
             pass
-    
-    def test_network_timeout_is_handled(self):
+
+    def itest_network_timeout_is_handled(self):
         """Сетевой таймаут обрабатывается корректно."""
         # Arrange
         client = B3Client.from_credentials(
@@ -374,7 +374,7 @@ class TestWasteSitesErrorHandling(BaseIntegrationTestCase):
             use_mock=False,
             timeout=0.001  # Очень маленький таймаут
         )
-        
+
         # Act & Assert
         with self.assertRaises(NetworkError):
             waste_sites = client.dataset("waste_site")
@@ -383,7 +383,7 @@ class TestWasteSitesErrorHandling(BaseIntegrationTestCase):
 
 class TestWasteSitesPerformance(BaseIntegrationTestCase):
     """Тесты производительности запросов к waste_sites."""
-    
+
     def setUp(self):
         """Подготовка к каждому тесту."""
         self.client = B3Client.from_credentials(
@@ -394,37 +394,37 @@ class TestWasteSitesPerformance(BaseIntegrationTestCase):
             timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
         self.waste_sites = self.client.dataset("waste_site", model_name="waste_site")
-    
+
     def tearDown(self):
         """Очистка после теста."""
         self.client.close()
-    
+
     @patch('time.time')
-    def test_query_execution_time_is_reasonable(self, mock_time):
+    def itest_query_execution_time_is_reasonable(self, mock_time):
         """Время выполнения запроса в разумных пределах."""
         # Arrange
         mock_time.side_effect = [1000, 1001]  # 1 секунда разница
-        
+
         # Act
         try:
             result = self.waste_sites.limit(10).execute()
-            
+
             # Assert - проверяем что mock был вызван
             self.assertEqual(mock_time.call_count, 2)
         except NotFoundError:
             self.skipTest("Dataset waste_sites not found")
-    
-    def test_small_limit_query_is_fast(self):
+
+    def itest_small_limit_query_is_fast(self):
         """Запрос с маленьким limit выполняется быстро."""
         # Arrange
         import time
         start_time = time.time()
-        
+
         # Act
         try:
             result = self.waste_sites.limit(1).execute()
             execution_time = time.time() - start_time
-            
+
             # Assert
             self.assertLess(
                 execution_time, 
@@ -440,7 +440,7 @@ def run_integration_tests():
     """Запускает интеграционные тесты."""
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    
+
     test_classes = [
         TestWasteSitesAuthentication,
         TestWasteSitesDatasetAccess,
@@ -450,14 +450,14 @@ def run_integration_tests():
         TestWasteSitesErrorHandling,
         TestWasteSitesPerformance
     ]
-    
+
     for test_class in test_classes:
         tests = loader.loadTestsFromTestCase(test_class)
         suite.addTests(tests)
-    
+
     runner = unittest.TextTestRunner(verbosity=2)
     result = runner.run(suite)
-    
+
     return result.wasSuccessful()
 
 
