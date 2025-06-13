@@ -68,31 +68,6 @@ cp tests/integration/.env.example tests/integration/.env
 
 ### Быстрый старт
 
-```bash
-# Запуск всех интеграционных тестов
-/big3envs/b3sdk_env/bin/python -m unittest discover tests/integration -v
-
-# Запуск конкретного модуля
-/big3envs/b3sdk_env/bin/python -m unittest tests.integration.test_auth_integration -v
-
-# Запуск конкретного теста
-/big3envs/b3sdk_env/bin/python -m unittest tests.integration.test_auth_integration.TestCredentialsAuthentication.test_valid_credentials_create_client_successfully -v
-```
-
-### Рекомендуемый подход (по модулям)
-
-Из-за большого количества тестов (~154) рекомендуется запускать их по модулям:
-
-```bash
-# 1. Тесты авторизации (быстрые, стабильные)
-/big3envs/b3sdk_env/bin/python -m unittest tests.integration.test_auth_integration -v
-
-# 2. Тесты waste sites (требуют схемы)
-/big3envs/b3sdk_env/bin/python -m unittest tests.integration.test_waste_sites_integration -v
-
-# 3. E2E тесты (комплексные сценарии)
-/big3envs/b3sdk_env/bin/python -m unittest tests.integration.test_e2e_workflows -v
-```
 
 ## Статус тестов
 
@@ -194,11 +169,6 @@ from tests.integration.test_helpers import (
 - Другие системы непрерывной интеграции
 
 ### Пример cron задачи
-
-```bash
-# Ежедневный запуск в 2:00
-0 2 * * * cd /path/to/b3sdk && /big3envs/b3sdk_env/bin/python -m unittest discover tests/integration -v >> /var/log/b3sdk-tests.log 2>&1
-```
 
 ## Отладка
 
