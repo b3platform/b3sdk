@@ -39,7 +39,7 @@ from integration.utils.base_test_classes import (
 from .itest_data_factory import (
     DatasetType
 )
-from integration.utils.itest_helpers import (
+from integration.utils.helpers import (
     assert_api_call_succeeds,
     assert_not_found_error,
     assert_pagination_works,
@@ -695,7 +695,7 @@ class TestPerformanceOperations(DataTestCase):
                 dataset = client.dataset("test")
 
                 # Act & Assert - используем helper для проверки производительности
-                from integration.utils.itest_helpers import assert_query_performance
+                from integration.utils.helpers import assert_query_performance
 
                 result, elapsed = assert_query_performance(
                     self,

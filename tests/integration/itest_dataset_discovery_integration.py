@@ -36,7 +36,7 @@ from integration.utils.base_test_classes import (
     DataTestCase,
     parametrized_test
 )
-from integration.utils.itest_helpers import (
+from integration.utils.helpers import (
     assert_not_found_error
 )
 

@@ -55,7 +55,7 @@ try:
         AuthType,
         test_data_factory
     )
-    from integration.utils.itest_helpers import (
+    from integration.utils.helpers import (
         assert_validation_error,
         assert_data_structure_valid,
         assert_coordinates_valid,
@@ -78,7 +78,7 @@ except ImportError:
         AuthType,
         test_data_factory
     )
-    from integration.utils.itest_helpers import (
+    from integration.utils.helpers import (
         assert_validation_error,
         assert_data_structure_valid,
         assert_coordinates_valid,

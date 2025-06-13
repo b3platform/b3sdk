@@ -58,7 +58,7 @@ try:
         TestAuthCredentials,
         test_data_factory
     )
-    from integration.utils.itest_helpers import (
+    from integration.utils.helpers import (
         assert_validation_error,
         assert_permission_denied,
         assert_not_found_error,
@@ -83,7 +83,7 @@ except ImportError:
         TestAuthCredentials,
         test_data_factory
     )
-    from integration.utils.itest_helpers import (
+    from integration.utils.helpers import (
         assert_validation_error,
         assert_permission_denied,
         assert_not_found_error,
