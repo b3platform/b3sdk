@@ -335,6 +335,91 @@ SDK ищет схемы в следующих директориях:
 - Заканчиваться на `_dataset.json`
 - Содержать валидный JSON
 
+## Настройка путей поиска схем
+
+С версии 1.1.0 SDK поддерживает гибкую настройку путей поиска схем через переменную окружения `B3SDK_DATASET_PATHS`.
+
+### Конфигурация через .env
+
+```bash
+# Указание нескольких путей (Unix/Linux/Mac)
+B3SDK_DATASET_PATHS=./datasets:./src/datasets:~/shared-schemas
+
+# Указание нескольких путей (Windows)
+B3SDK_DATASET_PATHS=.\datasets;C:\schemas;D:\project\datasets
+
+# Один путь
+B3SDK_DATASET_PATHS=./all-my-datasets
+```
+
+### Примеры использования
+
+#### Монорепозиторий
+```bash
+# Схемы разбросаны по разным модулям
+B3SDK_DATASET_PATHS=./shared/datasets:./services/api/datasets:./services/worker/datasets
+```
+
+#### Разные окружения
+```bash
+# .env.development
+B3SDK_DATASET_PATHS=./datasets:./test-datasets
+
+# .env.production
+B3SDK_DATASET_PATHS=/app/datasets:/shared/company-schemas
+```
+
+#### Docker
+```bash
+# Пути внутри контейнера
+B3SDK_DATASET_PATHS=/app/datasets:/schemas
+```
+
+### Приоритет путей
+
+При конфликте схем с одинаковым `dataset_code` используется схема из первого пути в списке:
+
+```bash
+B3SDK_DATASET_PATHS=./priority-high:./priority-low
+
+# Если users_dataset.json есть в обоих путях,
+# будет использована схема из ./priority-high
+```
+
+### Отладка конфигурации
+
+SDK предоставляет диагностический API для проверки конфигурации:
+
+```python
+from b3sdk.core.dataset_registry import DatasetRegistry
+
+# Получить информацию о конфигурации
+diagnostics = DatasetRegistry.get_diagnostics()
+
+print("Настроенные пути:", diagnostics['configured_paths'])
+print("Валидные пути:", diagnostics['valid_paths'])
+print("Время загрузки:", f"{diagnostics['load_time_ms']:.2f}ms")
+
+# Проверить найденные схемы
+print("\nНайденные схемы:")
+for code, path in diagnostics['discovered_schemas'].items():
+    print(f"  {code}: {path}")
+
+# Проверить конфликты
+if diagnostics['conflicts']:
+    print("\nОбнаружены конфликты:")
+    for code, paths in diagnostics['conflicts'].items():
+        print(f"  {code}: {', '.join(paths)}")
+```
+
+### Особенности
+
+1. **Автоматическое определение разделителя**: SDK использует `:` на Unix/Linux/Mac и `;` на Windows
+2. **Валидация путей**: все пути проверяются на существование и доступ на чтение
+3. **Защита от ошибок**: если все пути невалидны, используется `./datasets` по умолчанию
+4. **Ограничения безопасности**: максимум 20 путей, защита от directory traversal
+5. **Обратная совместимость**: если переменная не задана, используется стандартное поведение
+
 ## Обработка ошибок
 
 ### SchemaNotFoundError

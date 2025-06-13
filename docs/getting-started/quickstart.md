@@ -55,6 +55,32 @@ client = B3Client.from_jwt(
 )
 ```
 
+## Настройка схем датасетов
+
+Перед работой с данными убедитесь, что SDK может найти схемы датасетов. По умолчанию схемы ищутся в директориях `./datasets/` и `~/datasets/`. 
+
+### Настройка путей поиска схем
+
+Если ваши схемы находятся в других местах, укажите пути через переменную окружения:
+
+```bash
+# .env файл
+B3SDK_DATASET_PATHS=./datasets:./schemas:./tests/fixtures/datasets
+
+# Для Windows используйте ; вместо :
+B3SDK_DATASET_PATHS=.\datasets;C:\project\schemas
+```
+
+### Проверка конфигурации
+
+```python
+from b3sdk.core.dataset_registry import DatasetRegistry
+
+# Проверить, какие схемы найдены
+diagnostics = DatasetRegistry.get_diagnostics()
+print("Найденные схемы:", list(diagnostics['discovered_schemas'].keys()))
+```
+
 ## Базовые операции CRUD
 
 После инициализации клиента Вы можете выполнять операции с данными. Рассмотрим на примере работы с территориями.
