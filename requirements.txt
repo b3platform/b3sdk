@@ -4,14 +4,3 @@ httpx>=0.23.0
 PyJWT>=2.6.0
 python-dotenv>=1.0.0
 
-# Enterprise test suite dependencies
-psutil>=5.9.0
-matplotlib>=3.5.0
-seaborn>=0.12.0
-pandas>=1.5.0
-jinja2>=3.1.0
-memory-profiler>=0.60.0
-
-# Additional test utilities
-coverage>=6.0
-pytest-cov>=3.0.0
