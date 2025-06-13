@@ -50,7 +50,7 @@ class TestWasteSitesAuthentication(BaseIntegrationTestCase):
         defaults.update(kwargs)
         return B3Client.from_credentials(**defaults)
 
-    def itest_create_client_with_valid_credentials(self):
+    def test_create_client_with_valid_credentials(self):
         """Создание клиента с валидными credentials успешно."""
         # Act
         client = self._create_client()
@@ -59,7 +59,7 @@ class TestWasteSitesAuthentication(BaseIntegrationTestCase):
         self.assertIsNotNone(client)
         self.assertIsNotNone(client._auth_provider)
 
-    def itest_create_client_with_invalid_credentials_raises_error(self):
+    def test_create_client_with_invalid_credentials_raises_error(self):
         """Создание клиента с невалидными credentials вызывает ошибку."""
         # Act & Assert
         with self.assertRaises(AuthenticationError):
@@ -67,7 +67,7 @@ class TestWasteSitesAuthentication(BaseIntegrationTestCase):
             # Ошибка возникнет при первом запросе
             client.transport.request("GET", "/api/auth/")
 
-    def itest_client_can_make_authenticated_request(self):
+    def test_client_can_make_authenticated_request(self):
         """Клиент может выполнять авторизованные запросы."""
         # Arrange
         client = self._create_client()
@@ -97,7 +97,7 @@ class TestWasteSitesDatasetAccess(BaseIntegrationTestCase):
         """Очистка после теста."""
         self.client.close()
 
-    def itest_get_waste_sites_dataset_repository(self):
+    def test_get_waste_sites_dataset_repository(self):
         """Получение repository для waste_sites успешно."""
         # Act
         waste_sites = self.client.dataset("waste_site", model_name="waste_site")
@@ -107,7 +107,7 @@ class TestWasteSitesDatasetAccess(BaseIntegrationTestCase):
         self.assertTrue(hasattr(waste_sites, 'list'))
         self.assertTrue(hasattr(waste_sites, 'filter'))
 
-    def itest_dataset_repository_has_query_methods(self):
+    def test_dataset_repository_has_query_methods(self):
         """Dataset repository имеет методы для построения запросов."""
         # Arrange
         waste_sites = self.client.dataset("waste_site", model_name="waste_site")
@@ -137,7 +137,7 @@ class TestWasteSitesBasicQueries(BaseIntegrationTestCase):
         """Очистка после теста."""
         self.client.close()
 
-    def itest_list_waste_sites_returns_data(self):
+    def test_list_waste_sites_returns_data(self):
         """Метод list возвращает данные waste_sites."""
         # Act
         try:
@@ -154,7 +154,7 @@ class TestWasteSitesBasicQueries(BaseIntegrationTestCase):
         except NotFoundError:
             self.skipTest("Dataset waste_sites not found in the system")
 
-    def itest_query_with_limit_restricts_results(self):
+    def test_query_with_limit_restricts_results(self):
         """Запрос с limit ограничивает количество результатов."""
         # Arrange
         limit = 3
@@ -170,7 +170,7 @@ class TestWasteSitesBasicQueries(BaseIntegrationTestCase):
         except NotFoundError:
             self.skipTest("Dataset waste_sites not found in the system")
 
-    def itest_empty_query_returns_results(self):
+    def test_empty_query_returns_results(self):
         """Пустой запрос возвращает результаты."""
         # Act
         try:
@@ -201,7 +201,7 @@ class TestWasteSitesDataStructure(BaseIntegrationTestCase):
         """Очистка после теста."""
         self.client.close()
 
-    def itest_waste_site_item_has_required_fields(self):
+    def test_waste_site_item_has_required_fields(self):
         """Элемент waste_site содержит обязательные поля."""
         # Act
         try:
@@ -215,7 +215,7 @@ class TestWasteSitesDataStructure(BaseIntegrationTestCase):
         except NotFoundError:
             self.skipTest("Dataset waste_sites not found in the system")
 
-    def itest_waste_site_item_id_is_valid(self):
+    def test_waste_site_item_id_is_valid(self):
         """ID элемента waste_site имеет валидный тип."""
         # Act
         try:
@@ -232,7 +232,7 @@ class TestWasteSitesDataStructure(BaseIntegrationTestCase):
         except NotFoundError:
             self.skipTest("Dataset waste_sites not found in the system")
 
-    def itest_multiple_waste_sites_have_unique_ids(self):
+    def test_multiple_waste_sites_have_unique_ids(self):
         """Множественные waste_sites имеют уникальные ID."""
         # Act
         try:
@@ -265,7 +265,7 @@ class TestWasteSitesFiltering(BaseIntegrationTestCase):
         """Очистка после теста."""
         self.client.close()
 
-    def itest_filter_by_coordinates_exists(self):
+    def test_filter_by_coordinates_exists(self):
         """Фильтрация по наличию координат работает."""
         # Act
         try:
@@ -282,7 +282,7 @@ class TestWasteSitesFiltering(BaseIntegrationTestCase):
         except (NotFoundError, ValidationError):
             self.skipTest("Dataset or filter not supported")
 
-    def itest_filter_by_category_returns_matching_items(self):
+    def test_filter_by_category_returns_matching_items(self):
         """Фильтрация по категории возвращает соответствующие элементы."""
         # Arrange
         test_category = 1  # Предполагаем категорию 1
@@ -302,7 +302,7 @@ class TestWasteSitesFiltering(BaseIntegrationTestCase):
         except (NotFoundError, ValidationError):
             self.skipTest("Dataset or filter not supported")
 
-    def itest_complex_filter_with_f_objects(self):
+    def test_complex_filter_with_f_objects(self):
         """Сложная фильтрация с F объектами работает."""
         # Act
         try:
@@ -341,14 +341,14 @@ class TestWasteSitesErrorHandling(BaseIntegrationTestCase):
         """Очистка после теста."""
         self.client.close()
 
-    def itest_invalid_dataset_name_raises_error(self):
+    def test_invalid_dataset_name_raises_error(self):
         """Невалидное имя dataset вызывает ошибку."""
         # Act & Assert
         with self.assertRaises((NotFoundError, ValidationError)):
             waste_sites = self.client.dataset("invalid_dataset_name")
             waste_sites.list()
 
-    def itest_invalid_filter_field_raises_error(self):
+    def test_invalid_filter_field_raises_error(self):
         """Фильтр по несуществующему полю вызывает ошибку."""
         # Arrange
         waste_sites = self.client.dataset("waste_site", model_name="waste_site")
@@ -363,7 +363,7 @@ class TestWasteSitesErrorHandling(BaseIntegrationTestCase):
             # Ожидаемое поведение - исключение
             pass
 
-    def itest_network_timeout_is_handled(self):
+    def test_network_timeout_is_handled(self):
         """Сетевой таймаут обрабатывается корректно."""
         # Arrange
         client = B3Client.from_credentials(
@@ -399,7 +399,7 @@ class TestWasteSitesPerformance(BaseIntegrationTestCase):
         self.client.close()
 
     @patch('time.time')
-    def itest_query_execution_time_is_reasonable(self, mock_time):
+    def test_query_execution_time_is_reasonable(self, mock_time):
         """Время выполнения запроса в разумных пределах."""
         # Arrange
         mock_time.side_effect = [1000, 1001]  # 1 секунда разница
@@ -413,7 +413,7 @@ class TestWasteSitesPerformance(BaseIntegrationTestCase):
         except NotFoundError:
             self.skipTest("Dataset waste_sites not found")
 
-    def itest_small_limit_query_is_fast(self):
+    def test_small_limit_query_is_fast(self):
         """Запрос с маленьким limit выполняется быстро."""
         # Arrange
         import time

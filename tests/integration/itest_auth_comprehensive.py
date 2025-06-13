@@ -94,7 +94,7 @@ class TestCredentialsAuthentication(AuthTestCase):
 
     @require_network_connectivity
     @require_real_server
-    def itest_successful_credentials_auth(self):
+    def test_successful_credentials_auth(self):
         """Тест успешной авторизации через credentials."""
         # Используем новый архитектурный подход
         with self.create_managed_client(auth_type=AuthType.CREDENTIALS) as client:
@@ -113,7 +113,7 @@ class TestCredentialsAuthentication(AuthTestCase):
 
     @require_network_connectivity  
     @require_real_server
-    def itest_credentials_auth_with_invalid_password(self):
+    def test_credentials_auth_with_invalid_password(self):
         """Тест авторизации с неверным паролем."""
         # Используем TestDataFactory для создания невалидных credentials
         invalid_credentials = self.factory.create_auth_credentials(
@@ -134,7 +134,7 @@ class TestCredentialsAuthentication(AuthTestCase):
 
     @require_network_connectivity
     @require_real_server  
-    def itest_credentials_auth_with_invalid_username(self):
+    def test_credentials_auth_with_invalid_username(self):
         """Тест авторизации с несуществующим пользователем."""
         # Используем TestDataFactory
         invalid_credentials = self.factory.create_auth_credentials(
@@ -152,7 +152,7 @@ class TestCredentialsAuthentication(AuthTestCase):
             )
         )
 
-    def itest_credentials_auth_mock_mode(self):
+    def test_credentials_auth_mock_mode(self):
         """Тест авторизации в mock режиме."""
         # Используем архитектурные методы
         with self.create_managed_client(
@@ -172,7 +172,7 @@ class TestCredentialsAuthentication(AuthTestCase):
     @require_network_connectivity
     @require_real_server
     @patch('time.time')  # Детерминированность для измерения времени
-    def itest_credentials_auth_performance(self, mock_time):
+    def test_credentials_auth_performance(self, mock_time):
         """Тест производительности авторизации через credentials."""
         # Мокаем время для детерминированности
         mock_time.side_effect = [1000, 1005]  # 5 секунд разница
@@ -204,7 +204,7 @@ class TestJWTAuthentication(AuthTestCase):
     @skipIf(not TEST_CONFIG.credentials.jwt_private_key, "JWT ключ не предоставлен")
     @require_network_connectivity
     @require_real_server
-    def itest_successful_jwt_auth(self):
+    def test_successful_jwt_auth(self):
         """Тест успешной JWT авторизации."""
         try:
             # Используем архитектурный подход с TestDataFactory
@@ -236,7 +236,7 @@ class TestJWTAuthentication(AuthTestCase):
             else:
                 raise
 
-    def itest_jwt_auth_mock_mode(self):
+    def test_jwt_auth_mock_mode(self):
         """Тест JWT авторизации в mock режиме."""
         # Используем TestDataFactory для создания test payload
         jwt_credentials = self.factory.create_auth_credentials(
@@ -258,7 +258,7 @@ class TestJWTAuthentication(AuthTestCase):
 
             self.assertApiResponseValid(response)
 
-    def itest_jwt_auth_missing_private_key(self):
+    def test_jwt_auth_missing_private_key(self):
         """Тест JWT авторизации без приватного ключа."""
         # Используем assertion helper для проверки ValidationError
         assert_validation_error(
@@ -270,7 +270,7 @@ class TestJWTAuthentication(AuthTestCase):
             expected_message="private_key"
         )
 
-    def itest_jwt_auth_expired_token(self):
+    def test_jwt_auth_expired_token(self):
         """Тест JWT авторизации с истекшим токеном."""
         # Используем фабричный метод для создания expired payload
         expired_payload = self.create_expired_jwt_payload()
@@ -304,7 +304,7 @@ class TestTokenAuthentication(AuthTestCase):
     @skipIf(not TEST_CONFIG.credentials.bearer_token, "Bearer токен не предоставлен")
     @require_network_connectivity
     @require_real_server
-    def itest_successful_token_auth(self):
+    def test_successful_token_auth(self):
         """Тест успешной авторизации через токен."""
         # Используем TestDataFactory для token credentials
         token_credentials = self.factory.create_auth_credentials(
@@ -323,7 +323,7 @@ class TestTokenAuthentication(AuthTestCase):
         finally:
             client.close()
 
-    def itest_token_auth_mock_mode(self):
+    def test_token_auth_mock_mode(self):
         """Тест авторизации через токен в mock режиме."""
         with self.create_managed_client(
             auth_type=AuthType.TOKEN,
@@ -338,7 +338,7 @@ class TestTokenAuthentication(AuthTestCase):
 
             self.assertApiResponseValid(response)
 
-    def itest_token_auth_missing_token(self):
+    def test_token_auth_missing_token(self):
         """Тест авторизации без токена."""
         assert_validation_error(
             self,
@@ -349,7 +349,7 @@ class TestTokenAuthentication(AuthTestCase):
             expected_message="token"
         )
 
-    def itest_token_auth_invalid_token(self):
+    def test_token_auth_invalid_token(self):
         """Тест авторизации с невалидным токеном."""
         invalid_credentials = self.factory.create_auth_credentials(
             auth_type=AuthType.TOKEN,
@@ -376,7 +376,7 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
 
     @require_network_connectivity
     @require_real_server  
-    def itest_auth_with_network_timeout(self):
+    def test_auth_with_network_timeout(self):
         """Тест авторизации с сетевым таймаутом."""
         # Создаем credentials с коротким таймаутом
         timeout_credentials = self.factory.create_auth_credentials(
@@ -404,7 +404,7 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
 
     @require_network_connectivity
     @require_real_server
-    def itest_auth_retry_on_failure(self):
+    def test_auth_retry_on_failure(self):
         """Тест повторных попыток авторизации при сбоях."""
         # Используем helper для retry testing
         from integration.utils.helpers import retry_on_failure
@@ -430,7 +430,7 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
             pass
 
     @patch('time.sleep')  # Мокаем sleep для детерминированности
-    def itest_auth_error_handling_patterns(self, mock_sleep):
+    def test_auth_error_handling_patterns(self, mock_sleep):
         """Тест паттернов обработки ошибок авторизации."""
         # Тестируем различные типы ошибок
         error_scenarios = [
@@ -479,7 +479,7 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
 class TestAuthenticationEdgeCases(AuthTestCase):
     """Тесты edge cases авторизации."""
 
-    def itest_multiple_auth_providers_conflict(self):
+    def test_multiple_auth_providers_conflict(self):
         """Тест конфликта при использовании нескольких провайдеров авторизации."""
         # Пытаемся создать клиент с несколькими типами авторизации
         try:
@@ -498,7 +498,7 @@ class TestAuthenticationEdgeCases(AuthTestCase):
             # Ожидаемое поведение - ошибка конфигурации
             self.assertIn("конфликт", str(e).lower())
 
-    def itest_auth_provider_switching(self):
+    def test_auth_provider_switching(self):
         """Тест переключения между провайдерами авторизации."""
         # Создаем клиентов с разными типами авторизации
         auth_types = [AuthType.CREDENTIALS]
@@ -525,7 +525,7 @@ class TestAuthenticationEdgeCases(AuthTestCase):
                     self.skipTest(f"Auth type {auth_type} недоступен: {e}")
 
     @patch('time.sleep')
-    def itest_concurrent_authentication(self, mock_sleep):
+    def test_concurrent_authentication(self, mock_sleep):
         """Тест параллельной авторизации."""
         import threading
         import queue

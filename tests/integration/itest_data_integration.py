@@ -58,7 +58,7 @@ class TestDatasetDiscoveryOperations(DataTestCase):
         {"endpoint": "/api/auth/"},
         {"endpoint": "/api/wf__participant__participants/"},
     ])
-    def itest_dataset_endpoints_availability(self, endpoint: str):
+    def test_dataset_endpoints_availability(self, endpoint: str):
         """Проверяет доступность различных endpoints для datasets."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -86,7 +86,7 @@ class TestDatasetAccess(DataTestCase):
         DatasetType.TEST,
         DatasetType.DEMO
     ])
-    def itest_dataset_repository_creation(self, dataset_type: DatasetType):
+    def test_dataset_repository_creation(self, dataset_type: DatasetType):
         """Dataset repository создается для различных типов."""
         # Arrange
         dataset_info = self.create_test_dataset_info(dataset_type)
@@ -114,7 +114,7 @@ class TestDatasetAccess(DataTestCase):
         {"dataset_name": "demo"},
         {"dataset_name": "participants"}
     ])
-    def itest_dataset_list_operation(self, dataset_name: str):
+    def test_dataset_list_operation(self, dataset_name: str):
         """Операция list работает для различных datasets."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -134,7 +134,7 @@ class TestDatasetAccess(DataTestCase):
             except NotFoundError:
                 self.skipTest(f"Dataset {dataset_name} недоступен")
 
-    def itest_dataset_basic_query_methods_available(self):
+    def test_dataset_basic_query_methods_available(self):
         """Dataset repository имеет базовые методы для запросов."""
         # Arrange
         dataset_info = self.create_test_dataset_info(DatasetType.TEST)
@@ -164,7 +164,7 @@ class TestDatasetCRUDOperations(DataTestCase):
         super().setUp()
         self._test_dataset_name = "test"  # Используем безопасный dataset
 
-    def itest_read_dataset_items_with_query_api(self):
+    def test_read_dataset_items_with_query_api(self):
         """Чтение элементов dataset через Django Query API."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -178,7 +178,7 @@ class TestDatasetCRUDOperations(DataTestCase):
             except NotFoundError:
                 self.skipTest(f"Dataset {self._test_dataset_name} недоступен")
 
-    def itest_dataset_count_and_exists_methods(self):
+    def test_dataset_count_and_exists_methods(self):
         """Методы count() и exists() работают корректно."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -203,7 +203,7 @@ class TestDatasetCRUDOperations(DataTestCase):
                 self.skipTest(f"Dataset {self._test_dataset_name} недоступен")
 
     @skip_on_error((NotFoundError, PermissionError))
-    def itest_create_dataset_item_operation(self):
+    def test_create_dataset_item_operation(self):
         """Создание элемента в dataset (если поддерживается)."""
         # Arrange
         test_data = self.factory.create_sample_data(DatasetType.TEST, count=1)[0]
@@ -219,7 +219,7 @@ class TestDatasetCRUDOperations(DataTestCase):
             self.assertDatasetItemValid(created_item)
             self.assertIn('id', created_item)
 
-    def itest_get_single_dataset_item(self):
+    def test_get_single_dataset_item(self):
         """Получение отдельного элемента dataset по ID."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -256,7 +256,7 @@ class TestQueryOperationsBasic(QueryTestCase):
         super().setUp()
         self._test_dataset_name = "test"
 
-    def itest_query_with_limit_restriction(self):
+    def test_query_with_limit_restriction(self):
         """Запрос с limit ограничивает количество результатов."""
         # Arrange
         limit = 3
@@ -274,7 +274,7 @@ class TestQueryOperationsBasic(QueryTestCase):
             except NotFoundError:
                 self.skipTest(f"Dataset {self._test_dataset_name} недоступен")
 
-    def itest_empty_query_returns_results(self):
+    def test_empty_query_returns_results(self):
         """Пустой запрос возвращает результаты."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -293,7 +293,7 @@ class TestQueryOperationsBasic(QueryTestCase):
         {"field": "id", "operator": "gte", "value": 1},
         {"field": "id", "operator": "lt", "value": 1000}
     ])
-    def itest_numeric_field_filtering(self, field: str, operator: str, value: Any):
+    def test_numeric_field_filtering(self, field: str, operator: str, value: Any):
         """Фильтрация по числовым полям с различными операторами."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -306,7 +306,7 @@ class TestQueryOperationsBasic(QueryTestCase):
             except NotFoundError:
                 self.skipTest(f"Dataset {self._test_dataset_name} недоступен")
 
-    def itest_basic_filtering_with_f_expressions(self):
+    def test_basic_filtering_with_f_expressions(self):
         """Базовая фильтрация через F выражения."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -348,7 +348,7 @@ class TestQueryOperationsAdvanced(QueryTestCase):
         self._test_dataset_name = "test"
 
     @patch('time.sleep')
-    def itest_complex_query_with_sorting(self, mock_sleep):
+    def test_complex_query_with_sorting(self, mock_sleep):
         """Сложный запрос с фильтрацией и сортировкой."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -377,7 +377,7 @@ class TestQueryOperationsAdvanced(QueryTestCase):
             except NotFoundError:
                 self.skipTest(f"Dataset {self._test_dataset_name} недоступен")
 
-    def itest_pagination_functionality(self):
+    def test_pagination_functionality(self):
         """Функциональность пагинации работает корректно."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -394,7 +394,7 @@ class TestQueryOperationsAdvanced(QueryTestCase):
         {"order_field": "id", "descending": False},
         {"order_field": "id", "descending": True}
     ])
-    def itest_ordering_functionality(self, order_field: str, descending: bool):
+    def test_ordering_functionality(self, order_field: str, descending: bool):
         """Сортировка по различным полям и направлениям."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -408,7 +408,7 @@ class TestQueryOperationsAdvanced(QueryTestCase):
                 self.skipTest(f"Dataset {self._test_dataset_name} недоступен")
 
     @skip_on_error((ValidationError, NotFoundError))
-    def itest_complex_logical_conditions(self):
+    def test_complex_logical_conditions(self):
         """Сложные логические условия в запросах."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -444,7 +444,7 @@ class TestDjangoQueryAPI(QueryTestCase):
         {"lookup": "gte", "field": "id", "value": 1},
         {"lookup": "lt", "field": "id", "value": 1000}
     ])
-    def itest_django_style_lookups(self, lookup: str, field: str, value: Any):
+    def test_django_style_lookups(self, lookup: str, field: str, value: Any):
         """Django-style lookups работают корректно."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -466,7 +466,7 @@ class TestDjangoQueryAPI(QueryTestCase):
             except (NotFoundError, ValidationError):
                 self.skipTest(f"Lookup {lookup} не поддерживается")
 
-    def itest_exclude_functionality(self):
+    def test_exclude_functionality(self):
         """Функциональность exclude() работает корректно."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -497,7 +497,7 @@ class TestDjangoQueryAPI(QueryTestCase):
                 self.skipTest(f"Dataset {self._test_dataset_name} недоступен")
 
     @skip_on_error((NotFoundError, ValidationError))
-    def itest_only_field_selection(self):
+    def test_only_field_selection(self):
         """Выборка конкретных полей через only()."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -540,7 +540,7 @@ class TestDataValidationAndStructure(DataTestCase):
         {"endpoint": "/api/datasets/", "description": "datasets list endpoint"},
         {"endpoint": "/api/", "description": "root API endpoint"}
     ])
-    def itest_api_response_structure_validation(self, endpoint: str, description: str):
+    def test_api_response_structure_validation(self, endpoint: str, description: str):
         """Структура ответов API валидна для различных endpoints."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -563,7 +563,7 @@ class TestDataValidationAndStructure(DataTestCase):
                 self.skipTest(f"{description} недоступен")
 
     @patch('time.sleep')  # Заменяем time.sleep для детерминированности
-    def itest_data_consistency_validation(self, mock_sleep):
+    def test_data_consistency_validation(self, mock_sleep):
         """Валидация консистентности данных."""
         # Arrange
         dataset_name = 'test'
@@ -598,7 +598,7 @@ class TestDataValidationAndStructure(DataTestCase):
         {"endpoint": "/api/nonexistent/endpoint/", "description": "несуществующий endpoint"},
         {"endpoint": "/api/datasets/999999999/", "description": "несуществующий ресурс"}
     ])
-    def itest_error_response_validation(self, endpoint: str, description: str):
+    def test_error_response_validation(self, endpoint: str, description: str):
         """Ответы с ошибками имеют корректную структуру."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -624,7 +624,7 @@ class TestQueryErrorHandling(QueryTestCase):
         super().setUp()
         self._test_dataset_name = "test"
 
-    def itest_nonexistent_field_handling(self):
+    def test_nonexistent_field_handling(self):
         """Обработка фильтрации по несуществующему полю."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -647,7 +647,7 @@ class TestQueryErrorHandling(QueryTestCase):
             except NotFoundError:
                 self.skipTest(f"Dataset {self._test_dataset_name} недоступен")
 
-    def itest_invalid_lookup_handling(self):
+    def test_invalid_lookup_handling(self):
         """Обработка неправильных lookups."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -668,7 +668,7 @@ class TestQueryErrorHandling(QueryTestCase):
             except NotFoundError:
                 self.skipTest(f"Dataset {self._test_dataset_name} недоступен")
 
-    def itest_invalid_dataset_name_error(self):
+    def test_invalid_dataset_name_error(self):
         """Невалидное имя dataset вызывает ошибку."""
         # Arrange & Act & Assert
         with self.create_managed_client() as client:
@@ -687,7 +687,7 @@ class TestPerformanceOperations(DataTestCase):
         {"limit": 10, "max_time": 10.0},
         {"limit": 50, "max_time": 15.0}
     ])
-    def itest_query_performance_by_limit(self, limit: int, max_time: float):
+    def test_query_performance_by_limit(self, limit: int, max_time: float):
         """Производительность запросов с различными лимитами."""
         # Arrange & Act
         with self.create_managed_client() as client:
@@ -710,7 +710,7 @@ class TestPerformanceOperations(DataTestCase):
                 self.skipTest("Dataset test недоступен")
 
     @patch('time.sleep')  # Детерминированность для параллельных тестов
-    def itest_concurrent_dataset_access(self, mock_sleep):
+    def test_concurrent_dataset_access(self, mock_sleep):
         """Параллельный доступ к datasets работает корректно."""
         import threading
         import queue

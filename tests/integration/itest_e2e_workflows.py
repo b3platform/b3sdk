@@ -39,7 +39,7 @@ class TestUserAuthentication(BaseIntegrationTestCase):
         if self.client:
             self.client.close()
 
-    def itest_user_can_authenticate_with_credentials(self):
+    def test_user_can_authenticate_with_credentials(self):
         """Пользователь может авторизоваться с credentials."""
         # Act
         client = B3Client.from_credentials(
@@ -54,7 +54,7 @@ class TestUserAuthentication(BaseIntegrationTestCase):
         self.assertIsNotNone(client._auth_provider)
         self.client = client  # Для очистки в tearDown
 
-    def itest_authenticated_user_has_valid_token(self):
+    def test_authenticated_user_has_valid_token(self):
         """Авторизованный пользователь получает валидный токен."""
         # Arrange
         client = B3Client.from_credentials(
@@ -72,7 +72,7 @@ class TestUserAuthentication(BaseIntegrationTestCase):
         self.assertTrue(headers["Authorization"].startswith("Bearer "))
         self.client = client
 
-    def itest_invalid_credentials_prevent_authentication(self):
+    def test_invalid_credentials_prevent_authentication(self):
         """Невалидные credentials не позволяют авторизоваться."""
         # Act & Assert
         with self.assertRaises(AuthenticationError):
@@ -102,7 +102,7 @@ class TestUserInfoRetrieval(BaseIntegrationTestCase):
         """Очистка после теста."""
         self.client.close()
 
-    def itest_get_user_info_returns_success(self):
+    def test_get_user_info_returns_success(self):
         """Запрос информации о пользователе возвращает успех."""
         # Act
         result = self.client.transport.request("GET", "/api/auth/")
@@ -111,7 +111,7 @@ class TestUserInfoRetrieval(BaseIntegrationTestCase):
         self.assertIn('status_code', result)
         self.assertIn(result['status_code'], [200, 201])
 
-    def itest_user_info_contains_data(self):
+    def test_user_info_contains_data(self):
         """Информация о пользователе содержит данные."""
         # Act
         result = self.client.transport.request("GET", "/api/auth/")
@@ -121,7 +121,7 @@ class TestUserInfoRetrieval(BaseIntegrationTestCase):
             self.assertIn('json', result)
             self.assertIsInstance(result['json'], dict)
 
-    def itest_user_info_has_expected_structure(self):
+    def test_user_info_has_expected_structure(self):
         """Информация о пользователе имеет ожидаемую структуру."""
         # Act
         result = self.client.transport.request("GET", "/api/auth/")
@@ -150,12 +150,12 @@ class TestDatasetDiscovery(BaseIntegrationTestCase):
         """Очистка после теста."""
         self.client.close()
 
-    def itest_discover_datasets_method_exists(self):
+    def test_discover_datasets_method_exists(self):
         """Метод discover_datasets существует."""
         # Assert
         self.assertTrue(hasattr(self.client, 'discover_datasets'))
 
-    def itest_discover_datasets_returns_dict(self):
+    def test_discover_datasets_returns_dict(self):
         """Метод discover_datasets возвращает словарь."""
         # Act
         datasets = self.client.discover_datasets()
@@ -163,7 +163,7 @@ class TestDatasetDiscovery(BaseIntegrationTestCase):
         # Assert
         self.assertIsInstance(datasets, dict)
 
-    def itest_standard_dataset_names_are_accessible(self):
+    def test_standard_dataset_names_are_accessible(self):
         """Стандартные имена datasets доступны."""
         # Arrange
         standard_names = ['test', 'waste_site']
@@ -209,7 +209,7 @@ class TestDatasetOperations(BaseIntegrationTestCase):
         """Очистка после теста."""
         self.client.close()
 
-    def itest_dataset_list_operation_returns_data(self):
+    def test_dataset_list_operation_returns_data(self):
         """Операция list на dataset возвращает данные."""
         if not self.test_dataset:
             self.skipTest("No accessible dataset found")
@@ -223,7 +223,7 @@ class TestDatasetOperations(BaseIntegrationTestCase):
         except NotFoundError:
             self.skipTest("Dataset not found in system")
 
-    def itest_dataset_list_with_limit_restricts_results(self):
+    def test_dataset_list_with_limit_restricts_results(self):
         """List с limit ограничивает результаты."""
         if not self.test_dataset:
             self.skipTest("No accessible dataset found")
@@ -241,7 +241,7 @@ class TestDatasetOperations(BaseIntegrationTestCase):
         except NotFoundError:
             self.skipTest("Dataset not found in system")
 
-    def itest_dataset_filter_operation_works(self):
+    def test_dataset_filter_operation_works(self):
         """Операция filter на dataset работает."""
         if not self.test_dataset:
             self.skipTest("No accessible dataset found")
@@ -287,7 +287,7 @@ class TestDataItemOperations(BaseIntegrationTestCase):
         """Очистка после теста."""
         self.client.close()
 
-    def itest_get_single_item_by_id(self):
+    def test_get_single_item_by_id(self):
         """Получение элемента по ID работает."""
         if not self.dataset_with_data or not self.sample_item:
             self.skipTest("No dataset with accessible data found")
@@ -307,7 +307,7 @@ class TestDataItemOperations(BaseIntegrationTestCase):
         except NotFoundError:
             self.skipTest("Get by ID not supported")
 
-    def itest_item_has_expected_fields(self):
+    def test_item_has_expected_fields(self):
         """Элемент данных имеет ожидаемые поля."""
         if not self.sample_item:
             self.skipTest("No sample data available")
@@ -321,7 +321,7 @@ class TestDataItemOperations(BaseIntegrationTestCase):
 class TestSessionLifecycle(BaseIntegrationTestCase):
     """Тесты жизненного цикла сессии."""
 
-    def itest_client_context_manager_closes_resources(self):
+    def test_client_context_manager_closes_resources(self):
         """Context manager клиента закрывает ресурсы."""
         # Arrange & Act
         with B3Client.from_credentials(
@@ -337,7 +337,7 @@ class TestSessionLifecycle(BaseIntegrationTestCase):
         # Клиент должен закрыть соединения (проверяем что close был вызван)
         self.assertTrue(True)  # Если дошли сюда без исключений - тест пройден
 
-    def itest_multiple_clients_can_coexist(self):
+    def test_multiple_clients_can_coexist(self):
         """Несколько клиентов могут существовать одновременно."""
         # Act
         client1 = B3Client.from_credentials(
@@ -364,7 +364,7 @@ class TestSessionLifecycle(BaseIntegrationTestCase):
         client2.close()
 
     @patch('time.time')
-    def itest_session_duration_tracking(self, mock_time):
+    def test_session_duration_tracking(self, mock_time):
         """Отслеживание длительности сессии работает."""
         # Arrange
         mock_time.side_effect = [1000, 1005]  # 5 секунд разница
@@ -390,7 +390,7 @@ class TestSessionLifecycle(BaseIntegrationTestCase):
 class TestErrorScenarios(BaseIntegrationTestCase):
     """Тесты сценариев с ошибками."""
 
-    def itest_network_error_is_handled_gracefully(self):
+    def test_network_error_is_handled_gracefully(self):
         """Сетевая ошибка обрабатывается корректно."""
         # Arrange
         client = B3Client.from_credentials(
@@ -408,7 +408,7 @@ class TestErrorScenarios(BaseIntegrationTestCase):
         # Cleanup
         client.close()
 
-    def itest_invalid_dataset_name_raises_appropriate_error(self):
+    def test_invalid_dataset_name_raises_appropriate_error(self):
         """Невалидное имя dataset вызывает соответствующую ошибку."""
         # Arrange
         client = B3Client.from_credentials(
@@ -426,7 +426,7 @@ class TestErrorScenarios(BaseIntegrationTestCase):
         # Cleanup
         client.close()
 
-    def itest_unauthorized_request_is_rejected(self):
+    def test_unauthorized_request_is_rejected(self):
         """Неавторизованный запрос отклоняется."""
         # Arrange
         client = B3Client.from_token(

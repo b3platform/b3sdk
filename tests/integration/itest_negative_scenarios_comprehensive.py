@@ -813,13 +813,13 @@ class SecurityError(Exception):
 class TestAuthenticationErrorScenarios(NegativeTestCase):
     """Comprehensive тестирование authentication error scenarios."""
 
-    def itest_invalid_credentials_comprehensive(self):
+    def test_invalid_credentials_comprehensive(self):
         """Systematic тестирование всех invalid credential scenarios."""
         scenarios = self.error_factory.create_authentication_error_scenarios()
 
         for scenario in scenarios:
             with self.subTest(scenario_id=scenario.scenario_id):
-                def itest_auth(credentials):
+                def test_auth(credentials):
                     """Тестирует авторизацию с заданными credentials."""
                     if scenario.scenario_id == "auth_001":
                         # Невалидные credentials
@@ -884,7 +884,7 @@ class TestAuthenticationErrorScenarios(NegativeTestCase):
         {'brute_force_attempts': 100, 'rate_limit_expected': True},
         {'concurrent_attempts': 50, 'rate_limit_expected': True}
     ])
-    def itest_brute_force_protection(
+    def test_brute_force_protection(
         self,
         brute_force_attempts: int = 0,
         concurrent_attempts: int = 0,
@@ -979,13 +979,13 @@ class TestAuthenticationErrorScenarios(NegativeTestCase):
 class TestNetworkErrorScenarios(NegativeTestCase):
     """Comprehensive тестирование network error scenarios."""
 
-    def itest_network_failure_scenarios_comprehensive(self):
+    def test_network_failure_scenarios_comprehensive(self):
         """Systematic тестирование всех network failure scenarios."""
         scenarios = self.error_factory.create_network_error_scenarios()
 
         for scenario in scenarios:
             with self.subTest(scenario_id=scenario.scenario_id):
-                def itest_network_operation(**setup_params):
+                def test_network_operation(**setup_params):
                     """Тестирует сетевую операцию с заданными параметрами."""
                     if 'base_url' in setup_params:
                         # Тестируем с альтернативным URL
@@ -1025,7 +1025,7 @@ class TestNetworkErrorScenarios(NegativeTestCase):
             raise NetworkError(f"Unknown network error: {error_type}")
 
     @patch('socket.create_connection')
-    def itest_connection_resilience(self, mock_socket):
+    def test_connection_resilience(self, mock_socket):
         """Тестирование устойчивости к connection проблемам."""
         # Симулируем различные socket ошибки
         socket_errors = [
@@ -1039,7 +1039,7 @@ class TestNetworkErrorScenarios(NegativeTestCase):
             with self.subTest(error_type=type(error).__name__):
                 mock_socket.side_effect = error
 
-                def itest_connection():
+                def test_connection():
                     with self.create_managed_client() as client:
                         return client.transport.request("GET", "/api/auth/")
 
@@ -1047,7 +1047,7 @@ class TestNetworkErrorScenarios(NegativeTestCase):
                 with self.assertRaises(NetworkError):
                     test_connection()
 
-    def itest_ssl_error_handling(self):
+    def test_ssl_error_handling(self):
         """Тестирование обработки SSL ошибок."""
         ssl_error_scenarios = [
             ("https://expired.badssl.com", "expired certificate"),
@@ -1058,7 +1058,7 @@ class TestNetworkErrorScenarios(NegativeTestCase):
 
         for bad_url, description in ssl_error_scenarios:
             with self.subTest(ssl_error=description):
-                def itest_ssl_connection():
+                def test_ssl_connection():
                     client = B3Client.from_credentials(
                         base_url=bad_url,
                         username="admin",
@@ -1074,13 +1074,13 @@ class TestNetworkErrorScenarios(NegativeTestCase):
 class TestValidationErrorScenarios(NegativeTestCase):
     """Comprehensive тестирование validation error scenarios."""
 
-    def itest_data_validation_error_scenarios(self):
+    def test_data_validation_error_scenarios(self):
         """Systematic тестирование всех validation error scenarios."""
         scenarios = self.error_factory.create_validation_error_scenarios()
 
         for scenario in scenarios:
             with self.subTest(scenario_id=scenario.scenario_id):
-                def itest_data_validation(**setup_params):
+                def test_data_validation(**setup_params):
                     """Тестирует валидацию данных."""
                     with self.create_managed_client() as client:
                         try:
@@ -1108,7 +1108,7 @@ class TestValidationErrorScenarios(NegativeTestCase):
         {'field_type': 'array', 'invalid_values': ["not_array", 123, None, {}]},
         {'field_type': 'object', 'invalid_values': ["not_object", 123, None, []]}
     ])
-    def itest_field_type_validation_comprehensive(
+    def test_field_type_validation_comprehensive(
         self,
         field_type: str,
         invalid_values: List[Any]
@@ -1150,7 +1150,7 @@ class TestValidationErrorScenarios(NegativeTestCase):
 class TestSecurityAttackVectors(NegativeTestCase):
     """Comprehensive тестирование security attack vectors."""
 
-    def itest_sql_injection_defense(self):
+    def test_sql_injection_defense(self):
         """Тестирование защиты от SQL injection атак."""
         attack_vectors = [
             attack for attack in self.error_factory.create_attack_vectors()
@@ -1159,7 +1159,7 @@ class TestSecurityAttackVectors(NegativeTestCase):
 
         for attack in attack_vectors:
             with self.subTest(attack_type=attack.attack_type):
-                def itest_sql_query(query_parameter):
+                def test_sql_query(query_parameter):
                     """Тестирует SQL query с potentially malicious input."""
                     with self.create_managed_client() as client:
                         try:
@@ -1182,7 +1182,7 @@ class TestSecurityAttackVectors(NegativeTestCase):
                 except (NetworkError, NotFoundError):
                     self.skipTest("Тестовый сервер недоступен")
 
-    def itest_xss_defense(self):
+    def test_xss_defense(self):
         """Тестирование защиты от XSS атак."""
         attack_vectors = [
             attack for attack in self.error_factory.create_attack_vectors()
@@ -1191,7 +1191,7 @@ class TestSecurityAttackVectors(NegativeTestCase):
 
         for attack in attack_vectors:
             with self.subTest(attack_type=attack.attack_type):
-                def itest_xss_input(string_field):
+                def test_xss_input(string_field):
                     """Тестирует обработку potentially malicious string input."""
                     # Симулируем создание record с XSS payload
                     test_data = {
@@ -1211,7 +1211,7 @@ class TestSecurityAttackVectors(NegativeTestCase):
                     itest_xss_input
                 )
 
-    def itest_path_traversal_defense(self):
+    def test_path_traversal_defense(self):
         """Тестирование защиты от path traversal атак."""
         attack_vectors = [
             attack for attack in self.error_factory.create_attack_vectors()
@@ -1220,7 +1220,7 @@ class TestSecurityAttackVectors(NegativeTestCase):
 
         for attack in attack_vectors:
             with self.subTest(attack_type=attack.attack_type):
-                def itest_file_access(file_parameter):
+                def test_file_access(file_parameter):
                     """Тестирует file access с potentially malicious path."""
                     # Симулируем file access operation
                     if '../' in file_parameter or '..\\' in file_parameter:
@@ -1240,7 +1240,7 @@ class TestSecurityAttackVectors(NegativeTestCase):
         {'rate_limit': 100, 'time_window': 60, 'exceed_by': 50},
         {'rate_limit': 1000, 'time_window': 3600, 'exceed_by': 200}
     ])
-    def itest_rate_limiting_protection(
+    def test_rate_limiting_protection(
         self,
         rate_limit: int,
         time_window: int,

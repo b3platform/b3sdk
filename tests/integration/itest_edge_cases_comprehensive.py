@@ -512,11 +512,11 @@ class TestNumericBoundaries(EdgeCasesTestCase):
         {'data_type': 'float', 'context': 'coordinate value'},
         {'data_type': 'decimal', 'context': 'price amount'}
     ])
-    def itest_numeric_boundary_values_comprehensive(self, data_type: str, context: str):
+    def test_numeric_boundary_values_comprehensive(self, data_type: str, context: str):
         """Systematic тестирование всех числовых граничных значений."""
         boundaries = self.edge_factory.create_numeric_boundaries(data_type)
 
-        def itest_numeric_validation(value):
+        def test_numeric_validation(value):
             """Тестовая функция для валидации числовых значений."""
             if data_type == 'integer':
                 if not isinstance(value, int):
@@ -552,7 +552,7 @@ class TestNumericBoundaries(EdgeCasesTestCase):
                     boundary
                 )
 
-    def itest_coordinate_numeric_precision_boundaries(self):
+    def test_coordinate_numeric_precision_boundaries(self):
         """Тестирование точности координат на границах."""
         precision_boundaries = [
             BoundaryValue(55.7558123456789, "high precision lat", True),
@@ -585,7 +585,7 @@ class TestStringBoundaries(EdgeCasesTestCase):
         {'field_type': 'email', 'max_length': 254},
         {'field_type': 'username', 'max_length': 100}
     ])
-    def itest_string_length_boundaries(self, field_type: str, max_length: int):
+    def test_string_length_boundaries(self, field_type: str, max_length: int):
         """Systematic тестирование границ длины строк."""
         boundaries = self.edge_factory.create_string_boundaries(field_type)
 
@@ -628,7 +628,7 @@ class TestStringBoundaries(EdgeCasesTestCase):
                     boundary
                 )
 
-    def itest_unicode_encoding_boundaries(self):
+    def test_unicode_encoding_boundaries(self):
         """Тестирование граничных случаев Unicode encoding."""
         unicode_boundaries = [
             BoundaryValue("🚀", "single emoji", True),
@@ -672,7 +672,7 @@ class TestStringBoundaries(EdgeCasesTestCase):
 class TestCoordinateBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование координатных граничных значений."""
 
-    def itest_geographic_coordinate_boundaries(self):
+    def test_geographic_coordinate_boundaries(self):
         """Systematic тестирование всех географических границ."""
         boundaries = self.edge_factory.create_coordinate_boundaries()
 
@@ -696,7 +696,7 @@ class TestCoordinateBoundaries(EdgeCasesTestCase):
         {'lat': 85.0511, 'lon': 0.0, 'location': 'Web Mercator Limit'},
         {'lat': -85.0511, 'lon': 0.0, 'location': 'Web Mercator Limit South'}
     ])
-    def itest_special_geographic_locations(self, lat: float, lon: float, location: str):
+    def test_special_geographic_locations(self, lat: float, lon: float, location: str):
         """Тестирование специальных географических точек."""
         coordinates = {'lat': lat, 'lon': lon}
 
@@ -715,7 +715,7 @@ class TestCoordinateBoundaries(EdgeCasesTestCase):
             except Exception as e:
                 self.fail(f"Ошибка обработки {location}: {e}")
 
-    def itest_coordinate_precision_edge_cases(self):
+    def test_coordinate_precision_edge_cases(self):
         """Тестирование граничных случаев точности координат."""
         precision_cases = [
             # Различные уровни точности
@@ -748,7 +748,7 @@ class TestCoordinateBoundaries(EdgeCasesTestCase):
 class TestDateTimeBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование граничных значений дат и времени."""
 
-    def itest_datetime_boundary_values(self):
+    def test_datetime_boundary_values(self):
         """Systematic тестирование всех datetime границ."""
         boundaries = self.edge_factory.create_datetime_boundaries()
 
@@ -779,7 +779,7 @@ class TestDateTimeBoundaries(EdgeCasesTestCase):
         {'year': 2038, 'description': '32-bit timestamp limit'},
         {'year': 2106, 'description': 'unsigned 32-bit limit'}
     ])
-    def itest_significant_datetime_milestones(self, year: int, description: str):
+    def test_significant_datetime_milestones(self, year: int, description: str):
         """Тестирование значимых временных вех."""
         milestone_date = datetime(year, 1, 1)
 
@@ -804,7 +804,7 @@ class TestDateTimeBoundaries(EdgeCasesTestCase):
 class TestMalformedDataHandling(EdgeCasesTestCase):
     """Comprehensive тестирование обработки некорректных данных."""
 
-    def itest_malformed_json_boundaries(self):
+    def test_malformed_json_boundaries(self):
         """Systematic тестирование некорректного JSON."""
         boundaries = self.edge_factory.create_malformed_json_samples()
 
@@ -827,7 +827,7 @@ class TestMalformedDataHandling(EdgeCasesTestCase):
                         json.loads(boundary.value)
 
     @patch('time.sleep')  # Детерминированность для performance тестов
-    def itest_resource_exhaustion_scenarios(self, mock_sleep):
+    def test_resource_exhaustion_scenarios(self, mock_sleep):
         """Тестирование сценариев исчерпания ресурсов."""
         scenarios = self.edge_factory.create_resource_exhaustion_scenarios()
 
@@ -874,7 +874,7 @@ class TestMalformedDataHandling(EdgeCasesTestCase):
 class TestDataIntegrityBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование границ целостности данных."""
 
-    def itest_data_consistency_under_edge_conditions(self):
+    def test_data_consistency_under_edge_conditions(self):
         """Тестирование консистентности данных в граничных условиях."""
         # Создаем edge case данные
         edge_data_samples = [

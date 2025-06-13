@@ -676,7 +676,7 @@ class PerformanceTestCase(DataTestCase):
 class TestBasicPerformanceBenchmarks(PerformanceTestCase):
     """Baseline performance benchmarks для regression detection."""
 
-    def itest_client_creation_performance(self):
+    def test_client_creation_performance(self):
         """Benchmarking создания клиента B3SDK."""
         def create_client_operation():
             with self.create_managed_client() as client:
@@ -691,7 +691,7 @@ class TestBasicPerformanceBenchmarks(PerformanceTestCase):
             max_memory_mb=50
         )
 
-    def itest_simple_dataset_query_performance(self):
+    def test_simple_dataset_query_performance(self):
         """Benchmarking простого query к dataset."""
         def simple_query_operation():
             with self.create_managed_client() as client:
@@ -716,7 +716,7 @@ class TestBasicPerformanceBenchmarks(PerformanceTestCase):
         {'limit': 100, 'max_duration': 10.0},
         {'limit': 500, 'max_duration': 30.0}
     ])
-    def itest_query_limit_performance_scaling(self, limit: int, max_duration: float):
+    def test_query_limit_performance_scaling(self, limit: int, max_duration: float):
         """Тестирование scaling performance с различными лимитами."""
         def query_with_limit():
             with self.create_managed_client() as client:
@@ -737,7 +737,7 @@ class TestBasicPerformanceBenchmarks(PerformanceTestCase):
             max_memory_mb=200
         )
 
-    def itest_complex_filter_performance(self):
+    def test_complex_filter_performance(self):
         """Benchmarking сложных фильтров с F expressions."""
         def complex_filter_operation():
             with self.create_managed_client() as client:
@@ -775,7 +775,7 @@ class TestConcurrentAccessPerformance(PerformanceTestCase):
         {'concurrent_users': 20, 'min_success_rate': 0.85},
         {'concurrent_users': 50, 'min_success_rate': 0.80}
     ])
-    def itest_concurrent_dataset_access(
+    def test_concurrent_dataset_access(
         self,
         concurrent_users: int,
         min_success_rate: float
@@ -796,7 +796,7 @@ class TestConcurrentAccessPerformance(PerformanceTestCase):
             max_avg_response_time=10.0
         )
 
-    def itest_concurrent_authentication_performance(self):
+    def test_concurrent_authentication_performance(self):
         """Тестирование concurrent authentication scenarios."""
         def concurrent_auth_operation():
             # Создаем новое подключение каждый раз
@@ -823,7 +823,7 @@ class TestConcurrentAccessPerformance(PerformanceTestCase):
             max_avg_response_time=8.0
         )
 
-    def itest_mixed_workload_performance(self):
+    def test_mixed_workload_performance(self):
         """Тестирование mixed workload с различными операциями."""
         operations = [
             self._auth_operation,
@@ -872,7 +872,7 @@ class TestConcurrentAccessPerformance(PerformanceTestCase):
 class TestMemoryLeakDetection(PerformanceTestCase):
     """Memory leak detection и resource management testing."""
 
-    def itest_repeated_client_creation_memory_stability(self):
+    def test_repeated_client_creation_memory_stability(self):
         """Тестирование memory stability при многократном создании клиентов."""
         def create_and_destroy_client():
             with self.create_managed_client() as client:
@@ -888,7 +888,7 @@ class TestMemoryLeakDetection(PerformanceTestCase):
             max_memory_growth_mb=30.0
         )
 
-    def itest_repeated_dataset_queries_memory_stability(self):
+    def test_repeated_dataset_queries_memory_stability(self):
         """Тестирование memory stability при многократных запросах."""
         def repeated_dataset_query():
             with self.create_managed_client() as client:
@@ -911,7 +911,7 @@ class TestMemoryLeakDetection(PerformanceTestCase):
         )
 
     @memory_profiler.profile
-    def itest_large_dataset_response_memory_handling(self):
+    def test_large_dataset_response_memory_handling(self):
         """Тестирование memory handling для больших ответов."""
         def handle_large_response():
             with self.create_managed_client() as client:
@@ -960,7 +960,7 @@ class TestMemoryLeakDetection(PerformanceTestCase):
 class TestStressScenarios(PerformanceTestCase):
     """Stress testing для extreme conditions."""
 
-    def itest_extreme_concurrent_load(self):
+    def test_extreme_concurrent_load(self):
         """Stress testing с экстремальной concurrent нагрузкой."""
         def stress_operation():
             with self.create_managed_client() as client:
@@ -978,7 +978,7 @@ class TestStressScenarios(PerformanceTestCase):
             max_avg_response_time=20.0
         )
 
-    def itest_resource_exhaustion_resilience(self):
+    def test_resource_exhaustion_resilience(self):
         """Тестирование resilience при исчерпании ресурсов."""
         def resource_intensive_operation():
             # Создаем операцию которая потребляет ресурсы
@@ -1032,7 +1032,7 @@ class TestStressScenarios(PerformanceTestCase):
         except Exception as e:
             self.fail(f"System did not recover after stress test: {e}")
 
-    def itest_timeout_handling_under_stress(self):
+    def test_timeout_handling_under_stress(self):
         """Тестирование timeout handling в stress conditions."""
         short_timeout_client = self.create_client(timeout=1.0)  # Очень короткий timeout
 

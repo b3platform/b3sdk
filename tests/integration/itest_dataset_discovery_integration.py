@@ -310,7 +310,7 @@ class TestDatasetDiscoveryBase(DataTestCase):
 class TestDatasetDiscoveryOperations(TestDatasetDiscoveryBase):
     """Атомарные тесты обнаружения datasets."""
 
-    def itest_discover_datasets_empty_directory(self):
+    def test_discover_datasets_empty_directory(self):
         """Обнаружение схем в пустой директории возвращает пустой результат."""
         # Act
         schemas = self.discovery_client.discover_datasets()
@@ -318,7 +318,7 @@ class TestDatasetDiscoveryOperations(TestDatasetDiscoveryBase):
         # Assert
         self.assertEqual(schemas, {})
 
-    def itest_discover_single_dataset_schema(self):
+    def test_discover_single_dataset_schema(self):
         """Обнаружение одной схемы работает корректно."""
         # Arrange
         self.create_schema_file('waste_site')
@@ -340,7 +340,7 @@ class TestDatasetDiscoveryOperations(TestDatasetDiscoveryBase):
         {"schema_types": ["territory", "participant", "waste_site"]},
         {"schema_types": ["validation_test"]}
     ])
-    def itest_discover_multiple_schemas(self, schema_types: List[str]):
+    def test_discover_multiple_schemas(self, schema_types: List[str]):
         """Обнаружение множественных схем работает корректно."""
         # Arrange
         for schema_type in schema_types:
@@ -358,7 +358,7 @@ class TestDatasetDiscoveryOperations(TestDatasetDiscoveryBase):
             self.assertIn(schema_type, schemas)
             self.assertSchemaValid(schemas[schema_type], schema_type)
 
-    def itest_schema_file_update_refreshes_discovery(self):
+    def test_schema_file_update_refreshes_discovery(self):
         """Обновление файла схемы обновляет результаты обнаружения."""
         # Arrange
         schema_path = self.create_schema_file('waste_site')
@@ -388,7 +388,7 @@ class TestDatasetDiscoveryOperations(TestDatasetDiscoveryBase):
 class TestDatasetAutoLoading(TestDatasetDiscoveryBase):
     """Атомарные тесты автоматической загрузки схем."""
 
-    def itest_dataset_access_without_schema_raises_error(self):
+    def test_dataset_access_without_schema_raises_error(self):
         """Доступ к dataset без схемы вызывает ошибку."""
         # Act & Assert
         assert_not_found_error(
@@ -397,7 +397,7 @@ class TestDatasetAutoLoading(TestDatasetDiscoveryBase):
             resource_name="nonexistent_dataset"
         )
 
-    def itest_dataset_auto_loads_schema_on_access(self):
+    def test_dataset_auto_loads_schema_on_access(self):
         """Dataset автоматически загружает схему при обращении."""
         # Arrange
         self.create_schema_file('waste_site')
@@ -418,7 +418,7 @@ class TestDatasetAutoLoading(TestDatasetDiscoveryBase):
         {"schema_type": "participant"},
         {"schema_type": "territory"}
     ])
-    def itest_different_schema_types_auto_load(self, schema_type: str):
+    def test_different_schema_types_auto_load(self, schema_type: str):
         """Различные типы схем автоматически загружаются."""
         # Arrange
         self.create_schema_file(schema_type)
@@ -432,7 +432,7 @@ class TestDatasetAutoLoading(TestDatasetDiscoveryBase):
         schema = dataset.get_schema()
         self.assertSchemaValid(schema, schema_type)
 
-    def itest_schema_caching_works(self):
+    def test_schema_caching_works(self):
         """Кеширование схем работает корректно."""
         # Arrange
         self.create_schema_file('waste_site')
@@ -478,7 +478,7 @@ class TestValidationOperations(TestDatasetDiscoveryBase):
             "data": {"required_text": "test", "strict_enum": "option1"}
         }
     ])
-    def itest_create_validation_missing_required_fields(self, missing_field: str, data: Dict[str, Any]):
+    def test_create_validation_missing_required_fields(self, missing_field: str, data: Dict[str, Any]):
         """Создание без обязательных полей вызывает ошибку валидации."""
         # Act & Assert
         with self.assertRaises(DatasetFieldValidationError) as ctx:
@@ -505,7 +505,7 @@ class TestValidationOperations(TestDatasetDiscoveryBase):
             "expected_enum": ["option1", "option2"]
         }
     ])
-    def itest_create_validation_invalid_types(
+    def test_create_validation_invalid_types(
         self, 
         field: str, 
         invalid_value: Any, 
@@ -534,7 +534,7 @@ class TestValidationOperations(TestDatasetDiscoveryBase):
         if expected_enum:
             self.assertIn("must be one of", error.message)
 
-    def itest_create_validation_success_with_valid_data(self):
+    def test_create_validation_success_with_valid_data(self):
         """Создание с валидными данными проходит успешно."""
         # Arrange
         valid_data = {
@@ -550,7 +550,7 @@ class TestValidationOperations(TestDatasetDiscoveryBase):
         self.assertIsInstance(result, dict)
         # В mock режиме должен вернуться объект с данными
 
-    def itest_update_validation_partial_data(self):
+    def test_update_validation_partial_data(self):
         """Обновление с частичными данными работает корректно."""
         # Arrange - создаем объект
         create_data = {
@@ -568,7 +568,7 @@ class TestValidationOperations(TestDatasetDiscoveryBase):
         # Assert
         self.assertIsInstance(result, dict)
 
-    def itest_update_validation_invalid_data_fails(self):
+    def test_update_validation_invalid_data_fails(self):
         """Обновление с невалидными данными вызывает ошибку."""
         # Arrange - создаем объект
         create_data = {
@@ -610,7 +610,7 @@ class TestSchemaMetadataAccess(TestDatasetDiscoveryBase):
             "expected_field_count": 5
         }
     ])
-    def itest_schema_metadata_access(
+    def test_schema_metadata_access(
         self, 
         schema_type: str,
         expected_name: str,
@@ -633,7 +633,7 @@ class TestSchemaMetadataAccess(TestDatasetDiscoveryBase):
         fields = schema.get_fields()
         self.assertEqual(len(fields), expected_field_count)
 
-    def itest_schema_field_properties_access(self):
+    def test_schema_field_properties_access(self):
         """Доступ к свойствам полей схемы работает корректно."""
         # Arrange
         self.create_schema_file('waste_site')
@@ -662,7 +662,7 @@ class TestSchemaMetadataAccess(TestDatasetDiscoveryBase):
         self.assertFalse(lat_field.required)
         self.assertEqual(lat_field.type_string, "float")
 
-    def itest_schema_field_validation_metadata(self):
+    def test_schema_field_validation_metadata(self):
         """Метаданные валидации полей доступны корректно."""
         # Arrange
         self.create_schema_file('territory')
@@ -686,7 +686,7 @@ class TestSchemaMetadataAccess(TestDatasetDiscoveryBase):
 class TestSchemaDiscoveryErrorHandling(TestDatasetDiscoveryBase):
     """Атомарные тесты обработки ошибок схем."""
 
-    def itest_invalid_json_schema_file_handled(self):
+    def test_invalid_json_schema_file_handled(self):
         """Невалидный JSON файл схемы обрабатывается корректно."""
         # Arrange - создаем файл с невалидным JSON
         invalid_schema_path = self.datasets_dir / "invalid_schema.json"
@@ -701,7 +701,7 @@ class TestSchemaDiscoveryErrorHandling(TestDatasetDiscoveryBase):
         # Невалидные файлы должны игнорироваться
         self.assertEqual(len(schemas), 0)
 
-    def itest_schema_file_missing_required_fields(self):
+    def test_schema_file_missing_required_fields(self):
         """Схемы с отсутствующими обязательными полями обрабатываются."""
         # Arrange - создаем схему без обязательных полей
         incomplete_schema = {
@@ -725,7 +725,7 @@ class TestSchemaDiscoveryErrorHandling(TestDatasetDiscoveryBase):
             for schema in schemas.values():
                 self.assertIsNotNone(schema.model_code)
 
-    def itest_duplicate_schema_codes_handling(self):
+    def test_duplicate_schema_codes_handling(self):
         """Дублирующиеся коды схем обрабатываются корректно."""
         # Arrange - создаем две схемы с одинаковым кодом
         schema1 = SchemaFactory.get_schema_by_type('waste_site')
