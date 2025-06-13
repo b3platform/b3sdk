@@ -25,21 +25,15 @@ Migration от happy path к bulletproof security:
 
 import unittest
 import time
-from typing import Dict, Any, List, Optional, Union, Callable, Tuple
-from unittest.mock import patch, Mock, MagicMock
-from contextlib import contextmanager
+from typing import Dict, Any, List, Optional, Callable
+from unittest.mock import patch
 from dataclasses import dataclass
 import threading
 import queue
 import socket
 import ssl
-import random
-import string
-import json
-import hashlib
-import base64
 
-from b3sdk import B3Client, F
+from b3sdk import B3Client
 from b3sdk.types.exceptions import (
     AuthenticationError,
     NetworkError,
@@ -50,7 +44,7 @@ from b3sdk.types.exceptions import (
 
 # Абсолютные импорты для правильной работы
 try:
-    from tests.integration.base_test_classes import (
+    from integration.utils.base_test_classes import (
         BaseIntegrationTestCase,
         AuthTestCase,
         DataTestCase,
@@ -64,7 +58,7 @@ try:
         TestAuthCredentials,
         test_data_factory
     )
-    from tests.integration.itest_helpers import (
+    from integration.utils.itest_helpers import (
         assert_validation_error,
         assert_permission_denied,
         assert_not_found_error,
@@ -75,7 +69,7 @@ try:
     )
 except ImportError:
     # Fallback для запуска из директории integration
-    from base_test_classes import (
+    from integration.utils.base_test_classes import (
         BaseIntegrationTestCase,
         AuthTestCase,
         DataTestCase,
@@ -89,7 +83,7 @@ except ImportError:
         TestAuthCredentials,
         test_data_factory
     )
-    from itest_helpers import (
+    from integration.utils.itest_helpers import (
         assert_validation_error,
         assert_permission_denied,
         assert_not_found_error,

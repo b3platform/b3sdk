@@ -13,11 +13,8 @@
 - B3_TEST_JWT_PRIVATE_KEY: Приватный ключ для JWT (опционально)
 """
 import os
-import time
 import unittest
-from unittest.mock import patch, Mock
-from datetime import datetime, timedelta
-import warnings
+from unittest.mock import patch
 
 # Проверка доступности зависимостей
 try:
@@ -29,17 +26,15 @@ except ImportError:
     httpx = None
     jwt = None
 
-from b3sdk import B3Client, F
+from b3sdk import B3Client
 from b3sdk.types.exceptions import (
-    AuthenticationError, 
-    InvalidCredentialsError,
+    AuthenticationError,
     NetworkError,
     TokenExpiredError
 )
-from b3sdk.utils.testing import expected_not_implemented
 
 # Импортируем базовый класс
-from .base_test_classes import BaseIntegrationTestCase
+from integration.utils.base_test_classes import BaseIntegrationTestCase
 
 
 class TestCredentialsAuthentication(BaseIntegrationTestCase):

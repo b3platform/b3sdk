@@ -106,7 +106,8 @@ cp tests/integration/.env.example tests/integration/.env
 Основной базовый класс для всех интеграционных тестов:
 
 ```python
-from tests.integration.base_test_classes import BaseIntegrationTestCase
+from integration.utils.base_test_classes import BaseIntegrationTestCase
+
 
 class MyIntegrationTest(BaseIntegrationTestCase):
     def test_something(self):
@@ -137,7 +138,7 @@ users = factory.create_sample_data(DatasetType.USERS, count=5)
 ### Assertion helpers
 
 ```python
-from tests.integration.itest_helpers import (
+from integration.utils.itest_helpers import (
     assert_api_call_succeeds,
     assert_validation_error,
     assert_not_found_error,
@@ -211,7 +212,7 @@ curl -X POST https://app.test.oc.big3.ru/api/token-auth/ \
 ## Дополнительная документация
 
 - [Отчет по рефакторингу](отчёты/INTEGRATION_TESTS_REVIEW.md) - детальный анализ состояния тестов
-- [Архитектура тестов](./base_test_classes.py) - описание базовых классов
+- [Архитектура тестов](utils/base_test_classes.py) - описание базовых классов
 - [API документация](../../docs/api-reference/) - справочник по API
 
 ## Контакты

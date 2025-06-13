@@ -23,29 +23,26 @@ Migration от happy path к bulletproof:
 """
 
 import unittest
-import time
-from typing import Dict, Any, List, Optional, Union, Tuple
-from unittest.mock import patch, Mock
+from typing import Dict, Any, List, Optional, Union
+from unittest.mock import patch
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, timedelta
 import sys
 import json
-import uuid
 import math
 from dataclasses import dataclass
 
-from b3sdk import B3Client, F
+from b3sdk import F
 from b3sdk.types.exceptions import (
     ValidationError,
     NetworkError,
     NotFoundError,
-    AuthenticationError,
     PermissionError
 )
 
 # Абсолютные импорты для правильной работы
 try:
-    from tests.integration.base_test_classes import (
+    from integration.utils.base_test_classes import (
         BaseIntegrationTestCase,
         DataTestCase,
         QueryTestCase,
@@ -58,7 +55,7 @@ try:
         AuthType,
         test_data_factory
     )
-    from tests.integration.itest_helpers import (
+    from integration.utils.itest_helpers import (
         assert_validation_error,
         assert_data_structure_valid,
         assert_coordinates_valid,
@@ -68,7 +65,7 @@ try:
     )
 except ImportError:
     # Fallback для запуска из директории integration
-    from base_test_classes import (
+    from integration.utils.base_test_classes import (
         BaseIntegrationTestCase,
         DataTestCase,
         QueryTestCase,
@@ -81,7 +78,7 @@ except ImportError:
         AuthType,
         test_data_factory
     )
-    from itest_helpers import (
+    from integration.utils.itest_helpers import (
         assert_validation_error,
         assert_data_structure_valid,
         assert_coordinates_valid,
@@ -449,7 +446,6 @@ class EdgeCasesTestCase(DataTestCase):
             **kwargs: Именованные аргументы
         """
         import psutil
-        import threading
 
         if resource_type == "memory":
             process = psutil.Process()

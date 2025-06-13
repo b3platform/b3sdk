@@ -228,6 +228,7 @@ class AuthenticationTestHarness:
                 
                 if attempt < self._config.retry_attempts - 1:
                     # time.sleep(self._config.retry_delay * (attempt + 1))  # Exponential backoff
+                    pass
         
         # Все попытки исчерпаны
         duration = time.time() - start_time

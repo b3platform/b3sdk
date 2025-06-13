@@ -14,9 +14,7 @@ Migration path:
 - Комплексные сценарии собираются из атомарных тестов
 """
 import unittest
-from unittest.mock import patch, Mock
-from datetime import datetime
-from typing import Dict, Any, List, Optional
+from unittest.mock import patch
 
 from b3sdk import B3Client, F
 from b3sdk.types.exceptions import (
@@ -26,7 +24,7 @@ from b3sdk.types.exceptions import (
     NetworkError
 )
 
-from .base_test_classes import BaseIntegrationTestCase
+from integration.utils.base_test_classes import BaseIntegrationTestCase
 
 
 class TestUserAuthentication(BaseIntegrationTestCase):

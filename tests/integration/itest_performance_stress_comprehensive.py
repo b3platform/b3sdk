@@ -32,30 +32,25 @@ import queue
 import gc
 import psutil
 import statistics
-from typing import Dict, Any, List, Optional, Union, Callable, Tuple
-from unittest.mock import patch, Mock
+from typing import Dict, Any, List, Optional, Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed
-from functools import wraps
 import json
 import os
 import csv
-from datetime import datetime, timedelta
+from datetime import datetime
 import memory_profiler
 import tracemalloc
 
 from b3sdk import B3Client, F
 from b3sdk.types.exceptions import (
     NetworkError,
-    NotFoundError,
-    ValidationError,
-    AuthenticationError
+    NotFoundError
 )
 
 # Абсолютные импорты для правильной работы
 try:
-    from tests.integration.base_test_classes import (
+    from integration.utils.base_test_classes import (
         BaseIntegrationTestCase,
         DataTestCase,
         QueryTestCase,
@@ -67,7 +62,7 @@ try:
         AuthType,
         test_data_factory
     )
-    from tests.integration.itest_helpers import (
+    from integration.utils.itest_helpers import (
         assert_query_performance,
         benchmark_function,
         measure_time,
@@ -76,7 +71,7 @@ try:
     )
 except ImportError:
     # Fallback для запуска из директории integration
-    from base_test_classes import (
+    from integration.utils.base_test_classes import (
         BaseIntegrationTestCase,
         DataTestCase,
         QueryTestCase,
@@ -88,7 +83,7 @@ except ImportError:
         AuthType,
         test_data_factory
     )
-    from itest_helpers import (
+    from integration.utils.itest_helpers import (
         assert_query_performance,
         benchmark_function,
         measure_time,

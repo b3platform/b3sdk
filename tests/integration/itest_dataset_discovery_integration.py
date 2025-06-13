@@ -23,30 +23,21 @@ import shutil
 import json
 from pathlib import Path
 from unittest.mock import patch
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 
 from b3sdk import B3Client
 from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk.core.dataset_service import DatasetRepository
 from b3sdk.types.exceptions import (
-    SchemaDiscoveryError, 
-    SchemaNotFoundError, 
     DatasetFieldValidationError
 )
 
-from .base_test_classes import (
+from integration.utils.base_test_classes import (
     DataTestCase,
     parametrized_test
 )
-from .itest_data_factory import (
-    DatasetType,
-    AuthType,
-    TestDataFactory
-)
-from .itest_helpers import (
-    assert_validation_error,
-    assert_not_found_error,
-    assert_data_structure_valid
+from integration.utils.itest_helpers import (
+    assert_not_found_error
 )
 
 

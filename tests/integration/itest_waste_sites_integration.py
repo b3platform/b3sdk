@@ -13,7 +13,6 @@ Migration path:
 - При изменении API - обновление assertions, не структуры
 """
 import unittest
-from typing import Dict, Any, List
 from unittest.mock import patch
 
 from b3sdk import B3Client, F
@@ -24,7 +23,7 @@ from b3sdk.types.exceptions import (
     ValidationError
 )
 
-from .base_test_classes import BaseIntegrationTestCase
+from integration.utils.base_test_classes import BaseIntegrationTestCase
 
 
 class TestWasteSitesAuthentication(BaseIntegrationTestCase):

@@ -57,9 +57,7 @@ tests/
 ├── datasets/                         # JSON файлы с тестовыми датасетами
 │   ├── participant_dataset.json
 │   └── waste_sites_dataset.json
-├── run_all_tests.py                  # Запуск всех тестов
-├── run_scenarios.py                  # Запуск сценарных тестов
-└── run_unit_tests_fast.py            # Быстрый запуск unit тестов
+
 ```
 
 ### Unit тесты

@@ -21,8 +21,6 @@
 import unittest
 from unittest.mock import patch
 from unittest import skipIf
-from datetime import datetime, timedelta
-from typing import Dict, Any, List
 
 # Проверка доступности зависимостей
 try:
@@ -35,34 +33,26 @@ except ImportError:
 from b3sdk import B3Client
 from b3sdk.types.exceptions import (
     AuthenticationError,
-    InvalidCredentialsError, 
     NetworkError,
     TokenExpiredError
 )
-from b3sdk.utils.testing import expected_not_implemented
 
 # Новая архитектурная инфраструктура
-from .base_test_classes import (
-    AuthTestCase,
-    BaseIntegrationTestCase
+from integration.utils.base_test_classes import (
+    AuthTestCase
 )
 from .itest_data_factory import (
-    AuthType,
-    TestDataFactory
+    AuthType
 )
-from .itest_helpers import (
+from integration.utils.itest_helpers import (
     assert_api_call_succeeds,
-    assert_validation_error,
-    skip_on_error,
-    patch_time_sleep
+    assert_validation_error
 )
 
 # Совместимость с существующей инфраструктурой
-from .itest_infrastructure import (
+from integration.utils.itest_infrastructure import (
     TestEnvironmentConfig,
     AuthenticationTestHarness,
-    AuthStrategy,
-    NetworkCondition,
     DataValidationHelper,
     NetworkResiliencePatterns
 )
@@ -395,7 +385,7 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
         )
 
         # Используем assertion helper для NetworkError
-        from .itest_helpers import assert_network_error_handled
+        from integration.utils.itest_helpers import assert_network_error_handled
 
         try:
             assert_network_error_handled(
@@ -417,7 +407,7 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
     def itest_auth_retry_on_failure(self):
         """Тест повторных попыток авторизации при сбоях."""
         # Используем helper для retry testing
-        from .itest_helpers import retry_on_failure
+        from integration.utils.itest_helpers import retry_on_failure
 
         def attempt_auth():
             with self.create_managed_client(auth_type=AuthType.CREDENTIALS) as client:
