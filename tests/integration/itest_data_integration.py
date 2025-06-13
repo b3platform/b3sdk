@@ -15,7 +15,7 @@
 - Дублирование -> параметризованные сценарии
 - 7 классов валидаторов -> переиспользуемые компоненты
 
-Migration path: Файл полностью заменяет оригинальный test_data_integration.py
+Migration path: Файл полностью заменяет оригинальный itest_data_integration.py
 """
 
 import unittest
@@ -38,12 +38,12 @@ from .base_test_classes import (
     parametrized_test,
     dataset_test
 )
-from .test_data_factory import (
+from .itest_data_factory import (
     DatasetType,
     AuthType,
     TestDataFactory
 )
-from .test_helpers import (
+from .itest_helpers import (
     assert_api_call_succeeds,
     assert_validation_error,
     assert_not_found_error,
@@ -702,7 +702,7 @@ class TestPerformanceOperations(DataTestCase):
                 dataset = client.dataset("test")
                 
                 # Act & Assert - используем helper для проверки производительности
-                from .test_helpers import assert_query_performance
+                from .itest_helpers import assert_query_performance
                 
                 result, elapsed = assert_query_performance(
                     self,

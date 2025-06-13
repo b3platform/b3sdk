@@ -46,11 +46,11 @@ from .base_test_classes import (
     AuthTestCase,
     BaseIntegrationTestCase
 )
-from .test_data_factory import (
+from .itest_data_factory import (
     AuthType,
     TestDataFactory
 )
-from .test_helpers import (
+from .itest_helpers import (
     assert_api_call_succeeds,
     assert_validation_error,
     skip_on_error,
@@ -58,7 +58,7 @@ from .test_helpers import (
 )
 
 # Совместимость с существующей инфраструктурой
-from .test_infrastructure import (
+from .itest_infrastructure import (
     TestEnvironmentConfig,
     AuthenticationTestHarness,
     AuthStrategy,
@@ -395,7 +395,7 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
         )
         
         # Используем assertion helper для NetworkError
-        from .test_helpers import assert_network_error_handled
+        from .itest_helpers import assert_network_error_handled
         
         try:
             assert_network_error_handled(
@@ -417,7 +417,7 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
     def test_auth_retry_on_failure(self):
         """Тест повторных попыток авторизации при сбоях."""
         # Используем helper для retry testing
-        from .test_helpers import retry_on_failure
+        from .itest_helpers import retry_on_failure
         
         def attempt_auth():
             with self.create_managed_client(auth_type=AuthType.CREDENTIALS) as client:

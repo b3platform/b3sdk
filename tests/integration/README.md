@@ -128,15 +128,16 @@ class MyIntegrationTest(BaseIntegrationTestCase):
 Создание тестовых данных:
 
 ```python
-from tests.integration.test_data_factory import TestDataFactory, DatasetType
+from tests.integration.itest_data_factory import TestDataFactory, DatasetType
 
 factory = TestDataFactory()
 users = factory.create_sample_data(DatasetType.USERS, count=5)
 ```
 
 ### Assertion helpers
+
 ```python
-from tests.integration.test_helpers import (
+from tests.integration.itest_helpers import (
     assert_api_call_succeeds,
     assert_validation_error,
     assert_not_found_error,

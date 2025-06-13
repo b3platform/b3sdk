@@ -46,14 +46,14 @@ import webbrowser
 
 # Абсолютные импорты для правильной работы
 try:
-    from tests.integration.test_edge_cases_comprehensive import run_edge_cases_tests
-    from tests.integration.test_negative_scenarios_comprehensive import run_negative_scenarios_tests
-    from tests.integration.test_performance_stress_comprehensive import run_performance_stress_tests
+    from tests.integration.itest_edge_cases_comprehensive import run_edge_cases_tests
+    from tests.integration.itest_negative_scenarios_comprehensive import run_negative_scenarios_tests
+    from tests.integration.itest_performance_stress_comprehensive import run_performance_stress_tests
 except ImportError:
     # Fallback для запуска из директории integration
-    from test_edge_cases_comprehensive import run_edge_cases_tests
-    from test_negative_scenarios_comprehensive import run_negative_scenarios_tests
-    from test_performance_stress_comprehensive import run_performance_stress_tests
+    from itest_edge_cases_comprehensive import run_edge_cases_tests
+    from itest_negative_scenarios_comprehensive import run_negative_scenarios_tests
+    from itest_performance_stress_comprehensive import run_performance_stress_tests
 
 
 @dataclass

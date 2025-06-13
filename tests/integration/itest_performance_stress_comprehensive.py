@@ -61,13 +61,13 @@ try:
         QueryTestCase,
         parametrized_test
     )
-    from tests.integration.test_data_factory import (
+    from tests.integration.itest_data_factory import (
         TestDataFactory,
         DatasetType,
         AuthType,
         test_data_factory
     )
-    from tests.integration.test_helpers import (
+    from tests.integration.itest_helpers import (
         assert_query_performance,
         benchmark_function,
         measure_time,
@@ -82,13 +82,13 @@ except ImportError:
         QueryTestCase,
         parametrized_test
     )
-    from test_data_factory import (
+    from itest_data_factory import (
         TestDataFactory,
         DatasetType,
         AuthType,
         test_data_factory
     )
-    from test_helpers import (
+    from itest_helpers import (
         assert_query_performance,
         benchmark_function,
         measure_time,

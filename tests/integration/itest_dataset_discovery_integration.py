@@ -38,12 +38,12 @@ from .base_test_classes import (
     DataTestCase,
     parametrized_test
 )
-from .test_data_factory import (
+from .itest_data_factory import (
     DatasetType,
     AuthType,
     TestDataFactory
 )
-from .test_helpers import (
+from .itest_helpers import (
     assert_validation_error,
     assert_not_found_error,
     assert_data_structure_valid
