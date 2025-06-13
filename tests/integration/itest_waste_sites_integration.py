@@ -23,7 +23,7 @@ from b3sdk.types.exceptions import (
     ValidationError
 )
 
-from integration.utils.base_test_classes import BaseIntegrationTestCase
+from tests.integration.utils.base_test_classes import BaseIntegrationTestCase
 
 
 class TestWasteSitesAuthentication(BaseIntegrationTestCase):

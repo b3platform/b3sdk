@@ -106,7 +106,7 @@ cp tests/integration/.env.example tests/integration/.env
 Основной базовый класс для всех интеграционных тестов:
 
 ```python
-from integration.utils.base_test_classes import BaseIntegrationTestCase
+from tests.integration.utils.base_test_classes import BaseIntegrationTestCase
 
 
 class MyIntegrationTest(BaseIntegrationTestCase):
@@ -138,7 +138,7 @@ users = factory.create_sample_data(DatasetType.USERS, count=5)
 ### Assertion helpers
 
 ```python
-from integration.utils.helpers import (
+from tests.integration.utils.helpers import (
     assert_api_call_succeeds,
     assert_validation_error,
     assert_not_found_error,

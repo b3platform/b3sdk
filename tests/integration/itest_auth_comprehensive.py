@@ -38,19 +38,19 @@ from b3sdk.types.exceptions import (
 )
 
 # Новая архитектурная инфраструктура
-from integration.utils.base_test_classes import (
+from tests.integration.utils.base_test_classes import (
     AuthTestCase
 )
-from .itest_data_factory import (
+from tests.integration.itest_data_factory import (
     AuthType
 )
-from integration.utils.helpers import (
+from tests.integration.utils.helpers import (
     assert_api_call_succeeds,
     assert_validation_error
 )
 
 # Совместимость с существующей инфраструктурой
-from integration.utils.infrastructure import (
+from tests.integration.utils.infrastructure import (
     TestEnvironmentConfig,
     AuthenticationTestHarness,
     DataValidationHelper,
@@ -385,7 +385,7 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
         )
 
         # Используем assertion helper для NetworkError
-        from integration.utils.helpers import assert_network_error_handled
+        from tests.integration.utils.helpers import assert_network_error_handled
 
         try:
             assert_network_error_handled(
@@ -407,7 +407,7 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
     def test_auth_retry_on_failure(self):
         """Тест повторных попыток авторизации при сбоях."""
         # Используем helper для retry testing
-        from integration.utils.helpers import retry_on_failure
+        from tests.integration.utils.helpers import retry_on_failure
 
         def attempt_auth():
             with self.create_managed_client(auth_type=AuthType.CREDENTIALS) as client:

@@ -34,7 +34,7 @@ from b3sdk.types.exceptions import (
 )
 
 # Импортируем базовый класс
-from integration.utils.base_test_classes import BaseIntegrationTestCase
+from tests.integration.utils.base_test_classes import BaseIntegrationTestCase
 
 
 class TestCredentialsAuthentication(BaseIntegrationTestCase):

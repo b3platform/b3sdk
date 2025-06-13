@@ -30,16 +30,16 @@ from b3sdk.types.exceptions import (
     PermissionError
 )
 
-from integration.utils.base_test_classes import (
+from tests.integration.utils.base_test_classes import (
     DataTestCase,
     QueryTestCase,
     parametrized_test,
     dataset_test
 )
-from .itest_data_factory import (
+from tests.integration.itest_data_factory import (
     DatasetType
 )
-from integration.utils.helpers import (
+from tests.integration.utils.helpers import (
     assert_api_call_succeeds,
     assert_not_found_error,
     assert_pagination_works,
@@ -695,7 +695,7 @@ class TestPerformanceOperations(DataTestCase):
                 dataset = client.dataset("test")
 
                 # Act & Assert - используем helper для проверки производительности
-                from integration.utils.helpers import assert_query_performance
+                from tests.integration.utils.helpers import assert_query_performance
 
                 result, elapsed = assert_query_performance(
                     self,

@@ -42,7 +42,7 @@ from b3sdk.types.exceptions import (
 
 # Абсолютные импорты для правильной работы
 try:
-    from integration.utils.base_test_classes import (
+    from tests.integration.utils.base_test_classes import (
         BaseIntegrationTestCase,
         DataTestCase,
         QueryTestCase,
@@ -55,7 +55,7 @@ try:
         AuthType,
         test_data_factory
     )
-    from integration.utils.helpers import (
+    from tests.integration.utils.helpers import (
         assert_validation_error,
         assert_data_structure_valid,
         assert_coordinates_valid,
@@ -65,20 +65,20 @@ try:
     )
 except ImportError:
     # Fallback для запуска из директории integration
-    from integration.utils.base_test_classes import (
+    from tests.integration.utils.base_test_classes import (
         BaseIntegrationTestCase,
         DataTestCase,
         QueryTestCase,
         parametrized_test,
         dataset_test
     )
-    from itest_data_factory import (
+    from tests.integration.itest_data_factory import (
         TestDataFactory,
         DatasetType,
         AuthType,
         test_data_factory
     )
-    from integration.utils.helpers import (
+    from tests.integration.utils.helpers import (
         assert_validation_error,
         assert_data_structure_valid,
         assert_coordinates_valid,

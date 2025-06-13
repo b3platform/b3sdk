@@ -32,11 +32,11 @@ from b3sdk.types.exceptions import (
     DatasetFieldValidationError
 )
 
-from integration.utils.base_test_classes import (
+from tests.integration.utils.base_test_classes import (
     DataTestCase,
     parametrized_test
 )
-from integration.utils.helpers import (
+from tests.integration.utils.helpers import (
     assert_not_found_error
 )
 
