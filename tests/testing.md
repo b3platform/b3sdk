@@ -315,34 +315,27 @@ class TestCompanyRegistrationScenario(BaseScenarioTestCase):
 ### Все тесты
 
 ```bash
-# Unit тесты
-python -m unittest discover -s tests/unit -p "test_*.py" -v
+# Модульные тесты (unit tests) с .env из корня проекта
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest discover -s tests -p "test_*.py" -t . -v
 
-# Интеграционные тесты (требуют .env)
-python -m unittest discover -s tests/integration -p "itest_*.py" -v
+# Интеграционные тесты (integration tests) с .env из корня проекта
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest discover -s tests/integration -p "itest_*.py" -t . -v
 
 # Сценарные тесты
-python -m unittest discover -s tests/scenarios -p "test_*.py" -v
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest discover -s tests/scenarios -p "test_*.py" -t . -v
 ```
 
 ### Конкретный тест
 
 ```bash
 # Один файл
-python -m unittest tests.unit.core.test_dataset_registry -v
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.unit.core.test_dataset_registry -v
 
 # Один класс
-python -m unittest tests.unit.core.test_dataset_registry.TestDatasetRegistry -v
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.unit.core.test_dataset_registry.TestDatasetRegistry -v
 
 # Один метод
-python -m unittest tests.unit.core.test_dataset_registry.TestDatasetRegistry.test_get_schema_returns_valid_schema -v
-```
-
-### С использованием .env файла
-
-```bash
-# Загрузка переменных окружения для интеграционных тестов
-python -m dotenv -f .env run python -m unittest discover -s tests/integration -p "itest_*.py" -v
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.unit.core.test_dataset_registry.TestDatasetRegistry.test_get_schema_returns_valid_schema -v
 ```
 
 ## 💡 Best Practices

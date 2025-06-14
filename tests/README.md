@@ -57,8 +57,9 @@ tests/
 │   └── test_data_factories.py
 ├── datasets/                         # JSON файлы с тестовыми датасетами
 │   ├── participant_dataset.json
-│   └── waste_sites_dataset.json
-
+│   ├── waste_sites_dataset.json
+│   └── README.md                     # Документация по структуре данных
+└── testing.md                        # Полное руководство по тестированию
 ```
 
 ### Unit тесты
@@ -154,9 +155,10 @@ tests/
 
 ### Mock режим
 Тесты используют встроенный mock режим B3SDK:
-- URL с "test" активирует mock поведение
+- URL с "test" активирует mock поведение (deprecated)
 - Не требует внешних зависимостей
 - Детерминированные ответы
+- Подробнее в [Mock режим](../docs/guides/mock-mode.md)
 
 ## 📝 Соглашения
 
@@ -189,9 +191,12 @@ def test_should_create_user_with_valid_data(self):
 
 ## 📚 Дополнительно
 
-### Руководство по тестированию
+### Документация
 
-Подробное руководство по написанию и запуску тестов доступно в [TESTING.md](testing.md).
+- **[Руководство по тестированию](testing.md)** - полное руководство по написанию и запуску тестов
+- **[Структура тестовых данных](datasets/README.md)** - описание JSON схем датасетов
+- **[Mock режим](../docs/guides/mock-mode.md)** - детали работы mock транспорта
+- **[Настройка интеграционных тестов](integration/README.md)** - конфигурация для работы с реальным API
 
 ### Best practices
 
