@@ -189,6 +189,10 @@ def test_should_create_user_with_valid_data(self):
 
 ## 📚 Дополнительно
 
+### Руководство по тестированию
+
+Подробное руководство по написанию и запуску тестов доступно в [TESTING.md](testing.md).
+
 ### Best practices
 
 - Тесты служат документацией к API
