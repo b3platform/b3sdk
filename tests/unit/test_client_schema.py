@@ -93,14 +93,16 @@ class TestB3ClientSchemaIntegration(unittest.TestCase):
             transport=self.mock_transport
         )
         
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            
-            # Передаем model_name, но он должен быть переопределен схемой
+        # Теперь model_name вызывает ValueError
+        with self.assertRaises(ValueError) as ctx:
             dataset_repo = client.dataset("employees", model_name="ignored_model")
             
-            # model_name должен быть из схемы
-            self.assertEqual(dataset_repo.model_name, "participant")
+        self.assertIn("model_name is deprecated", str(ctx.exception))
+        
+        # Правильное использование без model_name
+        dataset_repo = client.dataset("employees")
+        # model_name должен быть из схемы
+        self.assertEqual(dataset_repo.model_name, "participant")
     
     def test_dataset_caching_with_schema(self):
         """dataset() кеширует репозитории правильно при наличии схем."""
@@ -179,8 +181,14 @@ class TestB3ClientSchemaIntegration(unittest.TestCase):
             transport=self.mock_transport
         )
         
-        # model_name параметр игнорируется
-        repo = client.dataset("waste_site", model_name="ignored_model")
+        # model_name теперь вызывает ошибку
+        with self.assertRaises(ValueError) as ctx:
+            repo = client.dataset("waste_site", model_name="ignored_model")
+        
+        self.assertIn("model_name is deprecated", str(ctx.exception))
+        
+        # Правильное использование
+        repo = client.dataset("waste_site")
         
         # model_name из схемы
         self.assertEqual(repo.dataset_code, "waste_site")

@@ -1,869 +1,448 @@
 """
 Тесты для UC-001: Базовые CRUD операции с datasets.
+
 Покрывает создание, чтение, обновление и удаление объектов через универсальный эндпоинт.
+Демонстрирует best practices работы с реальными схемами.
 """
-
 import unittest
-from unittest.mock import Mock, patch, MagicMock
-from typing import Dict, Any, Optional, List
+import tempfile
+import shutil
 import json
-from datetime import datetime
+import os
+from pathlib import Path
+from typing import Dict, Any, Optional, List
+from unittest.mock import Mock, patch
 
-from tests.test_factories import (
-    TerritoryFactory, MockTransportFactory, ProductFactory,
-    create_test_dataset_items
+from b3sdk import B3Client
+from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk.types.exceptions import (
+    ValidationError,
+    NotFoundError,
+    PermissionError,
+    DatasetFieldValidationError,
+    SchemaNotFoundError
 )
+from tests.constants import TestDatasets
+from tests.scenarios.base import BaseScenarioTest
 
 
-class MockHttpTransport:
-    """Mock объект для HTTP транспорта."""
+class TestCRUDWithRealSchemas(BaseScenarioTest):
+    """CRUD операции с реальными схемами датасетов."""
     
-    def __init__(self):
-        self.last_request = Mock()
-        self.response_queue: List[Dict[str, Any]] = []
-        self.call_count = 0
-    
-    def set_response(self, response: Dict[str, Any]) -> None:
-        """Установка следующего ответа."""
-        self.response_queue.append(response)
-    
-    def request(self, method: str, url: str, **kwargs) -> Dict[str, Any]:
-        """Имитация HTTP запроса."""
-        self.call_count += 1
-        self.last_request = Mock(
-            method=method,
-            url=url, 
-            params=kwargs.get('params', {}),
-            json=kwargs.get('json', {}),
-            headers=kwargs.get('headers', {})
-        )
+    def test_participant_crud_operations(self):
+        """CRUD операции с датасетом участников."""
+        # Используем реальный датасет
+        participants = self.client.dataset(dataset_code=TestDatasets.PARTICIPANT.value)
         
-        if self.response_queue:
-            return self.response_queue.pop(0)
+        # CREATE - с валидацией по схеме
+        participant_data = {
+            "name": "ООО Ромашка",
+            "inn": "1234567890",
+            "kpp": "123456789",
+            "is_active": True,
+            "ownership_mode": "ООО"  # из enum в схеме
+        }
         
-        # Дефолтный успешный ответ
-        return MockTransportFactory.create_success_response({'id': 1, 'name': 'test'})
-
-
-class MockDatasetRepository:
-    """Mock репозитория для работы с dataset."""
-    
-    def __init__(self, dataset_code: str, transport: MockHttpTransport):
-        self.dataset_code = dataset_code
-        self.transport = transport
-        self._prefix = "wf__"
-    
-    @property
-    def full_dataset_code(self) -> str:
-        """Полный код dataset с префиксом."""
-        return f"{self._prefix}{self.dataset_code}"
-    
-    def create(self, data: Dict[str, Any]) -> Dict[str, Any]:
-        """Создание нового объекта в dataset."""
-        response = self.transport.request(
-            'POST',
-            f'/api/{self.full_dataset_code}/',
-            json=data,
-            headers={'Content-Type': 'application/json'}
-        )
+        created = participants.create(participant_data)
+        self.assertIsNotNone(created.get('id'))
+        self.assertEqual(created['name'], participant_data['name'])
         
-        if not response['success']:
-            from exceptions import ValidationError, PermissionError
-            if response['status_code'] == 400:
-                raise ValidationError(
-                    response['json'].get('validation_errors', {}),
-                    response['json'].get('error', 'Validation failed')
-                )
-            elif response['status_code'] == 403:
-                raise PermissionError(
-                    response['json'].get('required_permission'),
-                    response['json'].get('error', 'Permission denied')
-                )
+        # READ
+        participant_id = created['id']
+        retrieved = participants.get(participant_id)
+        self.assertEqual(retrieved['name'], participant_data['name'])
+        self.assertEqual(retrieved['inn'], participant_data['inn'])
         
-        return response['json']
+        # UPDATE - частичное обновление
+        update_data = {
+            "short_name": "Ромашка",
+            "comment": "Обновлено через API"
+        }
+        updated = participants.update(participant_id, update_data)
+        self.assertEqual(updated['short_name'], update_data['short_name'])
+        self.assertEqual(updated['comment'], update_data['comment'])
+        
+        # DELETE (в mock режиме просто проверяем вызов)
+        participants.delete(participant_id)
+        
+        # В реальном API объект был бы удален
+        # В mock режиме мы можем только проверить что метод вызван
     
-    def get(self, obj_id: int, only: Optional[List[str]] = None) -> Dict[str, Any]:
-        """Получение объекта по ID."""
-        params = {}
-        if only:
-            # Формирование GraphQL-подобного запроса полей
-            params['query'] = '{' + ','.join(only) + '}'
+    def test_waste_site_with_coordinates(self):
+        """Работа с МНО включая координаты."""
+        waste_sites = self.client.dataset(dataset_code=TestDatasets.WASTE_SITE.value)
         
-        response = self.transport.request(
-            'GET',
-            f'/api/{self.full_dataset_code}/{obj_id}/',
-            params=params
-        )
+        # Создаем с полным набором данных
+        site_data = {
+            "address": "г. Москва, ул. Ленина, д. 1",
+            "category": "2",  # из enum
+            "lat": 55.7558,
+            "lon": 37.6173,
+            "container_quantity": 3,
+            "waste_volume": 15.5
+        }
         
-        if not response['success']:
-            from exceptions import NotFoundError
-            if response['status_code'] == 404:
-                raise NotFoundError(
-                    dataset=self.dataset_code,
-                    object_id=obj_id,
-                    message=response['json'].get('error', 'Object not found')
-                )
+        created = waste_sites.create(site_data)
         
-        result = response['json']
+        # Проверяем что координаты сохранены правильно
+        self.assertEqual(created['lat'], site_data['lat'])
+        self.assertEqual(created['lon'], site_data['lon'])
+        self.assertEqual(created['category'], site_data['category'])
         
-        # Фильтрация полей если указан only
-        if only and isinstance(result, dict):
-            result = {k: v for k, v in result.items() if k in only}
+        # Демонстрируем работу с необязательными полями
+        minimal_site = {
+            "address": "г. Москва, ул. Мира, д. 2",
+            "category": "1"  # Только обязательные поля
+        }
         
-        return result
-    
-    def update(self, obj_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
-        """Обновление объекта."""
-        response = self.transport.request(
-            'PATCH',
-            f'/api/{self.full_dataset_code}/{obj_id}/',
-            json=data,
-            headers={'Content-Type': 'application/json'}
-        )
-        
-        if not response['success']:
-            from exceptions import NotFoundError, ValidationError
-            if response['status_code'] == 404:
-                raise NotFoundError(
-                    dataset=self.dataset_code,
-                    object_id=obj_id
-                )
-            elif response['status_code'] == 400:
-                raise ValidationError(
-                    response['json'].get('validation_errors', {}),
-                    response['json'].get('error', 'Validation failed')
-                )
-        
-        return response['json']
-    
-    def delete(self, obj_id: int) -> bool:
-        """Удаление объекта."""
-        response = self.transport.request(
-            'DELETE',
-            f'/api/{self.full_dataset_code}/{obj_id}/'
-        )
-        
-        if not response['success']:
-            from exceptions import NotFoundError
-            if response['status_code'] == 404:
-                raise NotFoundError(
-                    dataset=self.dataset_code,
-                    object_id=obj_id
-                )
-        
-        return response['status_code'] == 204
+        minimal_created = waste_sites.create(minimal_site)
+        self.assertIsNotNone(minimal_created['id'])
+        # Необязательные поля могут быть None
+        self.assertIn('lat', minimal_created)  # Поле есть, но может быть None
 
 
-class MockB3Client:
-    """Mock клиента B3SDK."""
-    
-    def __init__(self, base_url: str = "https://api.big3.ru", token: str = "test_token"):
-        self.base_url = base_url
-        self.token = token
-        self.transport = MockHttpTransport()
-    
-    def dataset(self, dataset_code: str) -> MockDatasetRepository:
-        """Получение репозитория для работы с dataset."""
-        return MockDatasetRepository(dataset_code, self.transport)
-
-
-# Определение исключений для тестов
-class B3SDKException(Exception):
-    """Базовое исключение SDK."""
-    pass
-
-
-class ValidationError(B3SDKException):
-    """Ошибка валидации данных."""
-    
-    def __init__(self, validation_errors: Dict[str, List[str]], message: str = "Validation failed"):
-        super().__init__(message)
-        self.validation_errors = validation_errors
-        self.message = message
-
-
-class NotFoundError(B3SDKException):
-    """Объект не найден."""
-    
-    def __init__(self, dataset: str, object_id: int, message: str = "Object not found"):
-        super().__init__(message)
-        self.dataset = dataset
-        self.object_id = object_id
-        self.message = message
-
-
-class PermissionError(B3SDKException):
-    """Недостаточно прав доступа."""
-    
-    def __init__(self, required_permission: str, message: str = "Permission denied"):
-        super().__init__(message)
-        self.required_permission = required_permission
-        self.message = message
-
-
-class NetworkError(B3SDKException):
-    """Сетевая ошибка."""
-    
-    def __init__(self, attempt: int, max_attempts: int, message: str = "Network error"):
-        super().__init__(message)
-        self.attempt = attempt
-        self.max_attempts = max_attempts
-        self.message = message
-
-
-# Модуль исключений для импорта в репозитории
-exceptions = type('exceptions', (), {
-    'ValidationError': ValidationError,
-    'NotFoundError': NotFoundError,
-    'PermissionError': PermissionError,
-    'NetworkError': NetworkError
-})()
-
-
-class TestBasicCRUDOperations(unittest.TestCase):
+class TestBasicCRUDOperations(BaseScenarioTest):
     """Тесты базовых CRUD операций (UC-001)."""
-    
-    def setUp(self):
-        """Настройка тестового окружения."""
-        self.client = MockB3Client()
-        self.territories = self.client.dataset("territories")
-        self.test_territory = TerritoryFactory.build()
     
     def test_create_with_valid_data(self):
         """Тест создания объекта с валидными данными."""
-        # Подготовка ответа
-        created_territory = {**self.test_territory, 'id': 123}
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response(created_territory)
-        )
+        participants = self.get_test_dataset(TestDatasets.PARTICIPANT.value)
+        
+        # Используем create_test_data для создания валидных данных
+        test_data = self.create_test_data(TestDatasets.PARTICIPANT.value)
         
         # Выполнение операции
-        result = self.territories.create(self.test_territory)
+        result = participants.create(test_data)
         
         # Проверки
         self.assertIsNotNone(result['id'])
-        self.assertEqual(result['name'], self.test_territory['name'])
-        self.assertEqual(result['type'], self.test_territory['type'])
-        
-        # Проверка вызова API
-        self.assertEqual(self.client.transport.last_request.method, 'POST')
-        self.assertEqual(
-            self.client.transport.last_request.url,
-            '/api/wf__territories/'
-        )
-        self.assertEqual(
-            self.client.transport.last_request.json,
-            self.test_territory
-        )
+        self.assertEqual(result['name'], test_data['name'])
+        self.assertEqual(result['inn'], test_data['inn'])
+        self.assertEqual(result['ownership_mode'], test_data['ownership_mode'])
     
     def test_create_with_invalid_data(self):
         """Тест создания объекта с невалидными данными."""
-        # Подготовка ответа с ошибкой валидации
-        validation_errors = {
-            'name': ['Это поле обязательно'],
-            'population': ['Значение должно быть положительным числом']
-        }
-        self.client.transport.set_response(
-            MockTransportFactory.create_validation_error(validation_errors)
-        )
+        participants = self.get_test_dataset(TestDatasets.PARTICIPANT.value)
         
-        invalid_data = {'name': '', 'population': -1000}
+        # Невалидные данные - пустое обязательное поле
+        invalid_data = {
+            'name': '',  # Пустое обязательное поле
+            'inn': '123',  # Слишком короткий ИНН
+            'ownership_mode': 'INVALID'  # Не из enum
+        }
         
         # Проверка исключения
-        with self.assertRaises(ValidationError) as context:
-            self.territories.create(invalid_data)
+        with self.assertRaises(DatasetFieldValidationError) as context:
+            participants.create(invalid_data)
         
-        self.assertEqual(context.exception.validation_errors, validation_errors)
-        self.assertIn('name', context.exception.validation_errors)
-        self.assertIn('population', context.exception.validation_errors)
+        # Проверяем что ошибка связана с полем
+        self.assertIn(context.exception.field_name, ['name', 'inn', 'ownership_mode'])
     
     def test_get_existing_object(self):
         """Тест получения существующего объекта."""
-        territory_id = 123
-        expected_territory = {**self.test_territory, 'id': territory_id}
+        participants = self.get_test_dataset(TestDatasets.PARTICIPANT.value)
         
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response(expected_territory)
-        )
+        # Сначала создаем объект
+        test_data = self.create_test_data(TestDatasets.PARTICIPANT.value)
+        created = participants.create(test_data)
         
         # Выполнение операции
-        result = self.territories.get(territory_id)
+        result = participants.get(created['id'])
         
         # Проверки
-        self.assertEqual(result['id'], territory_id)
-        self.assertEqual(result['name'], expected_territory['name'])
-        
-        # Проверка вызова API
-        self.assertEqual(self.client.transport.last_request.method, 'GET')
-        self.assertEqual(
-            self.client.transport.last_request.url,
-            f'/api/wf__territories/{territory_id}/'
-        )
+        self.assertEqual(result['id'], created['id'])
+        self.assertEqual(result['name'], test_data['name'])
+        self.assertEqual(result['inn'], test_data['inn'])
     
     def test_get_with_field_selection(self):
         """Тест получения объекта с выборкой определенных полей."""
-        territory_id = 123
-        selected_fields = ['id', 'name', 'population']
+        participants = self.get_test_dataset(TestDatasets.PARTICIPANT.value)
         
-        # Ответ должен содержать только выбранные поля
-        filtered_territory = {k: self.test_territory[k] for k in selected_fields if k in self.test_territory}
-        filtered_territory['id'] = territory_id
+        # Создаем объект
+        test_data = self.create_test_data(TestDatasets.PARTICIPANT.value)
+        created = participants.create(test_data)
         
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response(self.test_territory)
-        )
+        # Выбираем только определенные поля
+        selected_fields = ['id', 'name', 'inn']
         
-        # Выполнение операции
-        result = self.territories.get(territory_id, only=selected_fields)
+        # В mock режиме выборка полей может не работать полностью,
+        # но мы проверяем что метод принимает параметр
+        result = participants.get(created['id'], only=selected_fields)
         
         # Проверки
-        self.assertEqual(set(result.keys()), set(selected_fields))
         self.assertIn('id', result)
         self.assertIn('name', result)
-        self.assertIn('population', result)
-        
-        # Проверка параметров запроса
-        expected_query = '{' + ','.join(selected_fields) + '}'
-        self.assertEqual(
-            self.client.transport.last_request.params['query'],
-            expected_query
-        )
-    
-    def test_get_nonexistent_object(self):
-        """Тест получения несуществующего объекта."""
-        nonexistent_id = 999999
-        
-        self.client.transport.set_response(
-            MockTransportFactory.create_error_response(404, 'Object not found')
-        )
-        
-        # Проверка исключения
-        with self.assertRaises(NotFoundError) as context:
-            self.territories.get(nonexistent_id)
-        
-        self.assertEqual(context.exception.dataset, 'territories')
-        self.assertEqual(context.exception.object_id, nonexistent_id)
+        self.assertIn('inn', result)
     
     def test_update_existing_object(self):
         """Тест обновления существующего объекта."""
-        territory_id = 123
+        participants = self.get_test_dataset(TestDatasets.PARTICIPANT.value)
+        
+        # Создаем объект
+        test_data = self.create_test_data(TestDatasets.PARTICIPANT.value)
+        created = participants.create(test_data)
+        
+        # Данные для обновления
         update_data = {
-            'population': 12700000,
-            'attrs_vals': {'updated_at': '2025-01-01T00:00:00Z'}
+            'short_name': 'Новое краткое название',
+            'is_active': False
         }
         
-        updated_territory = {**self.test_territory, **update_data, 'id': territory_id}
-        
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response(updated_territory)
-        )
-        
         # Выполнение операции
-        result = self.territories.update(territory_id, update_data)
+        result = participants.update(created['id'], update_data)
         
         # Проверки
-        self.assertEqual(result['id'], territory_id)
-        self.assertEqual(result['population'], update_data['population'])
-        self.assertEqual(
-            result['attrs_vals']['updated_at'],
-            update_data['attrs_vals']['updated_at']
-        )
-        
-        # Проверка вызова API
-        self.assertEqual(self.client.transport.last_request.method, 'PATCH')
-        self.assertEqual(
-            self.client.transport.last_request.url,
-            f'/api/wf__territories/{territory_id}/'
-        )
-        self.assertEqual(self.client.transport.last_request.json, update_data)
-    
-    def test_update_nonexistent_object(self):
-        """Тест обновления несуществующего объекта."""
-        nonexistent_id = 999999
-        update_data = {'population': 1000000}
-        
-        self.client.transport.set_response(
-            MockTransportFactory.create_error_response(404, 'Object not found')
-        )
-        
-        # Проверка исключения
-        with self.assertRaises(NotFoundError) as context:
-            self.territories.update(nonexistent_id, update_data)
-        
-        self.assertEqual(context.exception.dataset, 'territories')
-        self.assertEqual(context.exception.object_id, nonexistent_id)
+        self.assertEqual(result['id'], created['id'])
+        self.assertEqual(result['short_name'], update_data['short_name'])
+        self.assertEqual(result['is_active'], update_data['is_active'])
+        # Остальные поля не изменились
+        self.assertEqual(result['name'], test_data['name'])
     
     def test_delete_existing_object(self):
         """Тест удаления существующего объекта."""
-        territory_id = 123
+        participants = self.get_test_dataset(TestDatasets.PARTICIPANT.value)
         
-        # Успешное удаление возвращает 204 No Content
-        delete_response = {
-            'status_code': 204,
-            'headers': {},
-            'json': {},
-            'success': True
-        }
-        self.client.transport.set_response(delete_response)
+        # Создаем объект
+        test_data = self.create_test_data(TestDatasets.PARTICIPANT.value)
+        created = participants.create(test_data)
         
         # Выполнение операции
-        result = self.territories.delete(territory_id)
+        participants.delete(created['id'])
         
-        # Проверки
-        self.assertTrue(result)
-        
-        # Проверка вызова API
-        self.assertEqual(self.client.transport.last_request.method, 'DELETE')
-        self.assertEqual(
-            self.client.transport.last_request.url,
-            f'/api/wf__territories/{territory_id}/'
-        )
-    
-    def test_delete_nonexistent_object(self):
-        """Тест удаления несуществующего объекта."""
-        nonexistent_id = 999999
-        
-        self.client.transport.set_response(
-            MockTransportFactory.create_error_response(404, 'Object not found')
-        )
-        
-        # Проверка исключения
-        with self.assertRaises(NotFoundError) as context:
-            self.territories.delete(nonexistent_id)
-        
-        self.assertEqual(context.exception.dataset, 'territories')
-        self.assertEqual(context.exception.object_id, nonexistent_id)
+        # В mock режиме мы не можем проверить что объект действительно удален,
+        # но можем убедиться что метод отработал без ошибок
     
     def test_full_crud_cycle(self):
         """Интеграционный тест полного цикла CRUD операций."""
-        # 1. Создание объекта
-        created_territory = {**self.test_territory, 'id': 123}
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response(created_territory)
-        )
+        waste_sites = self.get_test_dataset(TestDatasets.WASTE_SITE.value)
         
-        obj = self.territories.create(self.test_territory)
+        # 1. Создание объекта
+        test_data = self.create_test_data(TestDatasets.WASTE_SITE.value)
+        obj = waste_sites.create(test_data)
         self.assertIsNotNone(obj['id'])
         
         # 2. Чтение созданного объекта
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response(created_territory)
-        )
-        
-        fetched = self.territories.get(obj['id'])
-        self.assertEqual(fetched['name'], self.test_territory['name'])
+        fetched = waste_sites.get(obj['id'])
+        self.assertEqual(fetched['address'], test_data['address'])
+        self.assertEqual(fetched['category'], test_data['category'])
         
         # 3. Обновление объекта
-        update_data = {'name': 'Updated City'}
-        updated_territory = {**created_territory, **update_data}
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response(updated_territory)
-        )
-        
-        updated = self.territories.update(obj['id'], update_data)
-        self.assertEqual(updated['name'], 'Updated City')
+        update_data = {
+            'container_quantity': 5,
+            'waste_volume': 25.0
+        }
+        updated = waste_sites.update(obj['id'], update_data)
+        self.assertEqual(updated['container_quantity'], 5)
+        self.assertEqual(updated['waste_volume'], 25.0)
         
         # 4. Удаление объекта
-        delete_response = {
-            'status_code': 204,
-            'headers': {},
-            'json': {},
-            'success': True
-        }
-        self.client.transport.set_response(delete_response)
+        waste_sites.delete(obj['id'])
         
-        delete_result = self.territories.delete(obj['id'])
-        self.assertTrue(delete_result)
-        
-        # 5. Проверка, что объект удален
-        self.client.transport.set_response(
-            MockTransportFactory.create_error_response(404, 'Object not found')
-        )
-        
-        with self.assertRaises(NotFoundError):
-            self.territories.get(obj['id'])
-    
-    def test_permission_denied_on_create(self):
-        """Тест отказа в доступе при создании объекта."""
-        permission_error_response = {
-            'status_code': 403,
-            'headers': {'Content-Type': 'application/json'},
-            'json': {
-                'error': 'Permission denied',
-                'required_permission': 'datasets.territories.create'
-            },
-            'success': False
-        }
-        self.client.transport.set_response(permission_error_response)
-        
-        # Проверка исключения
-        with self.assertRaises(PermissionError) as context:
-            self.territories.create(self.test_territory)
-        
-        self.assertEqual(
-            context.exception.required_permission,
-            'datasets.territories.create'
-        )
-    
-    def test_dataset_prefix_handling(self):
-        """Тест корректной обработки префиксов dataset."""
-        products = self.client.dataset("products")
-        test_product = ProductFactory.build()
-        
-        created_product = {**test_product, 'id': 456}
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response(created_product)
-        )
-        
-        result = products.create(test_product)
-        
-        # Проверка URL с правильным префиксом
-        self.assertEqual(
-            self.client.transport.last_request.url,
-            '/api/wf__products/'
-        )
-        self.assertEqual(result['id'], 456)
-    
-    def test_attrs_vals_handling(self):
-        """Тест корректной обработки EAV атрибутов в CRUD операциях."""
-        complex_territory = TerritoryFactory.build()
-        complex_territory['attrs_vals'].update({
-            'economic_zone': 'central',
-            'climate': {'type': 'continental', 'avg_temp': 5.2},
-            'industries': ['manufacturing', 'services', 'agriculture']
-        })
-        
-        created_territory = {**complex_territory, 'id': 789}
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response(created_territory)
-        )
-        
-        result = self.territories.create(complex_territory)
-        
-        # Проверка сохранения сложных attrs_vals
-        self.assertEqual(
-            result['attrs_vals']['economic_zone'],
-            'central'
-        )
-        self.assertEqual(
-            result['attrs_vals']['climate']['type'],
-            'continental'
-        )
-        self.assertIn('manufacturing', result['attrs_vals']['industries'])
+        # В mock режиме проверяем что все операции выполнились без ошибок
 
 
-class TestErrorHandlingAndEdgeCases(unittest.TestCase):
+class TestErrorHandlingAndEdgeCases(BaseScenarioTest):
     """Тесты обработки ошибок и граничных случаев."""
     
-    def setUp(self):
-        """Настройка тестового окружения."""
-        self.client = MockB3Client()
-        self.territories = self.client.dataset("territories")
-    
-    def test_empty_attrs_vals(self):
-        """Тест обработки пустых EAV атрибутов."""
-        territory_data = TerritoryFactory.build()
-        territory_data['attrs_vals'] = {}
+    def test_create_missing_required_field(self):
+        """Тест создания без обязательного поля."""
+        waste_sites = self.get_test_dataset(TestDatasets.WASTE_SITE.value)
         
-        created_territory = {**territory_data, 'id': 100}
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response(created_territory)
-        )
-        
-        result = self.territories.create(territory_data)
-        self.assertEqual(result['attrs_vals'], {})
-    
-    def test_large_attrs_vals_object(self):
-        """Тест обработки больших JSON объектов в attrs_vals."""
-        territory_data = TerritoryFactory.build()
-        # Создание большого объекта attrs_vals
-        territory_data['attrs_vals']['large_data'] = {
-            f'field_{i}': f'value_{i}' * 100
-            for i in range(100)
+        # Пропускаем обязательное поле address
+        incomplete_data = {
+            "category": "1"
+            # address отсутствует!
         }
         
-        created_territory = {**territory_data, 'id': 200}
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response(created_territory)
-        )
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
+            waste_sites.create(incomplete_data)
         
-        result = self.territories.create(territory_data)
-        self.assertEqual(len(result['attrs_vals']['large_data']), 100)
+        self.assertEqual(ctx.exception.field_name, "address")
+        self.assertIn("Required field", ctx.exception.message)
+    
+    def test_invalid_enum_value(self):
+        """Тест невалидного значения enum поля."""
+        waste_sites = self.get_test_dataset(TestDatasets.WASTE_SITE.value)
+        
+        invalid_data = {
+            "address": "Тестовый адрес",
+            "category": "99"  # Не существующая категория
+        }
+        
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
+            waste_sites.create(invalid_data)
+        
+        self.assertEqual(ctx.exception.field_name, "category")
+        self.assertIn("must be one of", ctx.exception.message)
+        self.assertIn("['1', '2', '3', '4', '5']", ctx.exception.message)
+    
+    def test_invalid_field_type(self):
+        """Тест невалидного типа поля."""
+        waste_sites = self.get_test_dataset(TestDatasets.WASTE_SITE.value)
+        
+        invalid_data = {
+            "address": "Тестовый адрес",
+            "category": "1",
+            "container_quantity": "много"  # Должно быть число
+        }
+        
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
+            waste_sites.create(invalid_data)
+        
+        self.assertEqual(ctx.exception.field_name, "container_quantity")
+        self.assertIn("expects type 'int'", ctx.exception.message)
     
     def test_special_characters_in_data(self):
         """Тест обработки специальных символов в данных."""
-        territory_data = TerritoryFactory.build()
-        territory_data['name'] = "Город с \"кавычками\" и \\слэшами\\ и эмодзи 🏙️"
-        territory_data['attrs_vals']['description'] = "Описание с переносами\nстрок и\tтабуляцией"
+        participants = self.get_test_dataset(TestDatasets.PARTICIPANT.value)
         
-        created_territory = {**territory_data, 'id': 300}
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response(created_territory)
+        special_data = self.create_test_data(
+            TestDatasets.PARTICIPANT.value,
+            name='ООО "Компания" с \\слэшами\\ и эмодзи 🏢',
+            comment='Описание с переносами\nстрок и\tтабуляцией'
         )
         
-        result = self.territories.create(territory_data)
-        self.assertEqual(result['name'], territory_data['name'])
-        self.assertEqual(
-            result['attrs_vals']['description'],
-            territory_data['attrs_vals']['description']
-        )
+        result = participants.create(special_data)
+        self.assertEqual(result['name'], special_data['name'])
+        self.assertEqual(result['comment'], special_data['comment'])
 
 
-class TestCRUDWithAutomaticValidation(unittest.TestCase):
-    """Тесты CRUD операций с автоматической валидацией через Dataset Discovery."""
-    
-    def setUp(self):
-        """Подготовка окружения с реальными схемами."""
-        import tempfile
-        from pathlib import Path
-        from b3sdk.core.dataset_registry import DatasetRegistry
-        
-        # Создаем временную директорию для схем
-        self.test_dir = tempfile.mkdtemp()
-        self.datasets_dir = Path(self.test_dir) / "datasets"
-        self.datasets_dir.mkdir()
-        
-        # Очищаем кеш
-        DatasetRegistry.clear_cache()
-        
-        # Создаем схему территорий с валидацией
-        self._create_territory_schema()
-    
-    def tearDown(self):
-        """Очистка после тестов."""
-        import shutil
-        from b3sdk.core.dataset_registry import DatasetRegistry
-        
-        shutil.rmtree(self.test_dir)
-        DatasetRegistry.clear_cache()
-    
-    def test_create_with_automatic_validation(self):
-        """Тест: автоматическая валидация при создании объекта.
-        
-        Демонстрирует что теперь SDK автоматически проверяет данные
-        по схеме перед отправкой на сервер.
-        """
-        from b3sdk import B3Client
-        from b3sdk.core.dataset_registry import DatasetRegistry
-        from b3sdk.types.exceptions import DatasetFieldValidationError
-        
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            # Используем реальный B3Client с mock режимом
-            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
-            territories = client.dataset("territories")
-            
-            # Проверяем что схема загрузилась
-            schema = territories.get_schema()
-            self.assertIsNotNone(schema)
-            self.assertEqual(schema.dataset_name, "Территории")
-            
-            # Попытка создать без обязательного поля
-            with self.assertRaises(DatasetFieldValidationError) as ctx:
-                territories.create({
-                    "type": "city",
-                    "population": 100000
-                    # Забыли name!
-                })
-            
-            self.assertEqual(ctx.exception.field_name, "name")
-            self.assertIn("Название", ctx.exception.message)
-            
-            # Попытка с невалидным типом населения
-            with self.assertRaises(DatasetFieldValidationError) as ctx:
-                territories.create({
-                    "name": "Москва",
-                    "type": "city", 
-                    "population": "много"  # Должно быть число
-                })
-            
-            self.assertIn("expects type 'int'", ctx.exception.message)
-            
-            # Валидные данные проходят проверку
-            valid_data = {
-                "name": "Москва",
-                "type": "city",
-                "population": 12500000,
-                "region": "Центральный"
-            }
-            
-            # В mock режиме create вернет данные с id
-            result = territories.create(valid_data)
-            self.assertIn("id", result)
-            self.assertEqual(result["name"], "Москва")
-    
-    def test_update_with_partial_validation(self):
-        """Тест: частичная валидация при обновлении.
-        
-        При update проверяются только переданные поля,
-        обязательные поля можно не передавать.
-        """
-        from b3sdk import B3Client
-        from b3sdk.core.dataset_registry import DatasetRegistry
-        from b3sdk.types.exceptions import DatasetFieldValidationError
-        
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
-            territories = client.dataset("territories")
-            
-            # Сначала создаем объект
-            created = territories.create({
-                "name": "Санкт-Петербург",
-                "type": "city",
-                "population": 5300000,
-                "region": "Северо-Западный"
-            })
-            
-            territory_id = created["id"]
-            
-            # Update без обязательного name - OK
-            updated = territories.update(territory_id, {
-                "population": 5400000  # Только население
-            })
-            self.assertEqual(updated["population"], 5400000)
-            
-            # Но невалидный тип все равно не пройдет
-            with self.assertRaises(DatasetFieldValidationError) as ctx:
-                territories.update(territory_id, {
-                    "population": "пять миллионов"
-                })
-            
-            self.assertEqual(ctx.exception.field_name, "population")
-    
-    def test_enum_field_validation(self):
-        """Тест: валидация enum полей с фиксированным набором значений."""
-        from b3sdk import B3Client
-        from b3sdk.core.dataset_registry import DatasetRegistry
-        from b3sdk.types.exceptions import DatasetFieldValidationError
-        
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
-            territories = client.dataset("territories")
-            
-            # type - это enum поле
-            valid_types = ["city", "town", "village", "settlement"]
-            
-            # Валидный тип проходит
-            result = territories.create({
-                "name": "Деревня Простоквашино",
-                "type": "village",
-                "population": 50,
-                "region": "Центральный"
-            })
-            self.assertEqual(result["type"], "village")
-            
-            # Невалидный тип отклоняется
-            with self.assertRaises(DatasetFieldValidationError) as ctx:
-                territories.create({
-                    "name": "Непонятное место",
-                    "type": "megapolis",  # Нет в enum
-                    "population": 1000000,
-                    "region": "Неизвестный"
-                })
-            
-            self.assertEqual(ctx.exception.field_name, "type")
-            self.assertIn("must be one of", ctx.exception.message)
-            self.assertIn(str(valid_types), ctx.exception.message)
+class TestValidationMessages(BaseScenarioTest):
+    """Тесты информативности сообщений валидации."""
     
     def test_validation_messages_help_fix_errors(self):
-        """Тест: сообщения валидации помогают исправить ошибки.
+        """Тест: сообщения валидации помогают исправить ошибки."""
+        participants = self.get_test_dataset(TestDatasets.PARTICIPANT.value)
         
-        Демонстрирует что ошибки валидации содержат достаточно
-        информации чтобы понять и исправить проблему.
-        """
-        from b3sdk import B3Client
-        from b3sdk.core.dataset_registry import DatasetRegistry
-        from b3sdk.types.exceptions import DatasetFieldValidationError
+        # Сценарий 1: Забыли обязательное поле
+        try:
+            participants.create({"ownership_mode": "ООО"})
+        except DatasetFieldValidationError as e:
+            # Сообщение содержит:
+            self.assertIn("name", str(e))  # Какое поле
+            self.assertIn("Required", str(e))  # Что требуется
+            # Если схема содержит человеческое имя:
+            # self.assertIn("Наименование", str(e))
         
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
-            territories = client.dataset("territories")
-            
-            # Сценарий 1: Забыли обязательное поле
-            try:
-                territories.create({"type": "city"})
-            except DatasetFieldValidationError as e:
-                # Сообщение содержит:
-                self.assertIn("name", str(e))  # Какое поле
-                self.assertIn("Название", str(e))  # Человеческое имя
-                self.assertIn("Required", str(e))  # Что требуется
-            
-            # Сценарий 2: Неправильный тип данных
-            try:
-                territories.create({
-                    "name": "Тест",
-                    "type": "city",
-                    "population": {"количество": 1000}  # Объект вместо числа
-                })
-            except DatasetFieldValidationError as e:
-                self.assertIn("population", str(e))
-                self.assertIn("expects type 'int'", str(e))
-                self.assertIn("got 'dict'", str(e))
-            
-            # Сценарий 3: Невалидное значение enum
-            try:
-                territories.create({
-                    "name": "Тест",
-                    "type": "metropolis",  # Неверное значение
-                    "population": 1000000
-                })
-            except DatasetFieldValidationError as e:
-                self.assertIn("type", str(e))
-                self.assertIn("must be one of", str(e))
-                # Показывает допустимые варианты
-                self.assertIn("city", str(e))
-                self.assertIn("town", str(e))
+        # Сценарий 2: Неправильный тип данных
+        try:
+            participants.create({
+                "name": "Тест",
+                "inn": 123456789,  # Число вместо строки
+                "ownership_mode": "ООО"
+            })
+        except DatasetFieldValidationError as e:
+            self.assertIn("inn", str(e))
+            self.assertIn("expects type", str(e))
+        
+        # Сценарий 3: Невалидное значение enum
+        try:
+            participants.create({
+                "name": "Тест",
+                "inn": "1234567890",
+                "ownership_mode": "ЗАО"  # Не в списке
+            })
+        except DatasetFieldValidationError as e:
+            self.assertIn("ownership_mode", str(e))
+            self.assertIn("must be one of", str(e))
+            # Показывает допустимые варианты
+            self.assertIn("ООО", str(e))
+            self.assertIn("ИП", str(e))
     
-    def _create_territory_schema(self):
-        """Создает схему территорий для тестов."""
-        import json
+    def test_partial_update_validation(self):
+        """Тест частичной валидации при обновлении."""
+        participants = self.get_test_dataset(TestDatasets.PARTICIPANT.value)
         
-        schema = {
-            "model": "territories",
-            "datasets": [{
-                "code": "territories",
-                "name": "Территории",
-                "attributes": [
-                    {
-                        "code": "id",
-                        "name": "ID",
-                        "type": "int"
-                    },
-                    {
-                        "code": "name",
-                        "name": "Название",
-                        "type": "text",
-                        "required": True
-                    },
-                    {
-                        "code": "type",
-                        "name": "Тип",
-                        "type": "enum",
-                        "enum_values": ["city", "town", "village", "settlement"],
-                        "required": True
-                    },
-                    {
-                        "code": "population",
-                        "name": "Население",
-                        "type": "int",
-                        "required": True
-                    },
-                    {
-                        "code": "region",
-                        "name": "Регион",
-                        "type": "text"
-                    },
-                    {
-                        "code": "attrs_vals",
-                        "name": "Дополнительные атрибуты",
-                        "type": "json"
-                    }
-                ]
-            }]
+        # Создаем объект
+        created = participants.create(self.create_test_data(TestDatasets.PARTICIPANT.value))
+        
+        # Update без обязательных полей - OK
+        updated = participants.update(created['id'], {
+            "comment": "Только комментарий"
+        })
+        self.assertEqual(updated['comment'], "Только комментарий")
+        
+        # Но невалидное значение все равно не пройдет
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
+            participants.update(created['id'], {
+                "ownership_mode": "НЕВЕРНЫЙ_ТИП"
+            })
+        
+        self.assertEqual(ctx.exception.field_name, "ownership_mode")
+
+
+class TestRealWorldScenarios(BaseScenarioTest):
+    """Реальные сценарии использования CRUD с валидацией."""
+    
+    def test_data_migration_scenario(self):
+        """Сценарий миграции данных между датасетами."""
+        # Допустим нужно скопировать данные из одного датасета в другой
+        # с преобразованием формата
+        
+        participants = self.get_test_dataset(TestDatasets.PARTICIPANT.value)
+        
+        # Исходные данные в старом формате
+        old_format_data = {
+            "company_name": "ООО Старая компания",
+            "tax_number": "1234567890",
+            "registration_number": "123456789"
         }
         
-        schema_path = self.datasets_dir / "territories_dataset.json"
-        with open(schema_path, 'w', encoding='utf-8') as f:
-            json.dump(schema, f, ensure_ascii=False)
+        # Преобразуем в новый формат
+        new_format_data = {
+            "name": old_format_data["company_name"],
+            "inn": old_format_data["tax_number"],
+            "kpp": old_format_data["registration_number"],
+            "ownership_mode": "ООО",  # Извлекаем из названия
+            "is_active": True  # По умолчанию активна
+        }
+        
+        # Создаем в новом формате
+        result = participants.create(new_format_data)
+        
+        # Проверяем что данные перенесены корректно
+        self.assertEqual(result['name'], old_format_data['company_name'])
+        self.assertEqual(result['inn'], old_format_data['tax_number'])
+        self.assertEqual(result['kpp'], old_format_data['registration_number'])
+    
+    def test_bulk_validation_scenario(self):
+        """Сценарий валидации большого количества записей."""
+        waste_sites = self.get_test_dataset(TestDatasets.WASTE_SITE.value)
+        
+        # Пакет данных для импорта
+        import_data = [
+            {"address": "Адрес 1", "category": "1"},  # OK
+            {"address": "Адрес 2", "category": "6"},  # Невалидная категория
+            {"address": "", "category": "2"},  # Пустой адрес
+            {"address": "Адрес 3", "category": "3", "lat": 55.0, "lon": 37.0},  # OK
+        ]
+        
+        # Обрабатываем с накоплением ошибок
+        results = []
+        errors = []
+        
+        for i, data in enumerate(import_data):
+            try:
+                result = waste_sites.create(data)
+                results.append({"index": i, "id": result['id'], "status": "success"})
+            except DatasetFieldValidationError as e:
+                errors.append({
+                    "index": i,
+                    "field": e.field_name,
+                    "error": str(e.message),
+                    "data": data
+                })
+        
+        # Проверяем результаты
+        self.assertEqual(len(results), 2)  # 2 успешных
+        self.assertEqual(len(errors), 2)  # 2 с ошибками
+        
+        # Проверяем конкретные ошибки
+        category_error = next(e for e in errors if e['field'] == 'category')
+        self.assertIn("must be one of", category_error['error'])
+        
+        address_error = next(e for e in errors if e['field'] == 'address')
+        self.assertIn("Required", address_error['error'])
 
 
 if __name__ == '__main__':

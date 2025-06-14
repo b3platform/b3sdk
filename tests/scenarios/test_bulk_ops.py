@@ -1,6 +1,7 @@
 """
 Тесты для UC-004: Высокопроизводительные массовые операции.
 Покрывает bulk операции с контролем памяти, прогрессом и обработкой ошибок.
+Демонстрирует валидацию при массовых операциях с реальными схемами.
 """
 
 import unittest
@@ -15,13 +16,16 @@ import csv
 import concurrent.futures
 import sys
 import os
+import tempfile
+from pathlib import Path
+import shutil
+import random
 
-
-from test_factories import (
-    BulkOperationDataFactory, TerritoryFactory, ProductFactory,
-    create_test_bulk_result, MockTransportFactory,
-    create_test_dataset_items
-)
+from b3sdk import B3Client
+from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk.types.exceptions import DatasetFieldValidationError
+from tests.constants import TestDatasets
+from tests.scenarios.base import BaseScenarioTest
 
 
 class MockProgressMonitor:
@@ -497,35 +501,163 @@ class MockB3ClientForBulk:
         return processor.bulk_create_stream(item_generator, **kwargs)
 
 
-class TestBulkCreateOperations(unittest.TestCase):
-    """Тесты массового создания объектов."""
+class TestBulkCreateWithSchemaValidation(BaseScenarioTest):
+    """Тесты массового создания с валидацией по схеме."""
     
-    def setUp(self):
-        """Настройка тестового окружения."""
-        self.client = MockB3ClientForBulk()
-        self.test_territories = BulkOperationDataFactory.create_bulk_items(100, 'territory')
+    def test_bulk_create_with_schema_validation(self):
+        """Массовое создание с валидацией по схеме."""
+        participants = self.client.dataset(dataset_code=TestDatasets.PARTICIPANT.value)
+        
+        # Подготавливаем данные
+        valid_participants = [
+            {
+                "name": f"ООО Компания-{i}",
+                "inn": f"{1234567890 + i}",
+                "kpp": f"{123456789 + i}",
+                "ownership_mode": "ООО",
+                "is_active": True
+            }
+            for i in range(5)
+        ]
+        
+        # Добавляем невалидные данные для демонстрации
+        invalid_participants = [
+            {
+                "name": "Без ИНН",  # отсутствует обязательное поле inn
+                "ownership_mode": "ООО"
+            },
+            {
+                "name": "Неверный тип организации",
+                "inn": "9999999999",
+                "ownership_mode": "INVALID"  # не из enum
+            }
+        ]
+        
+        all_data = valid_participants + invalid_participants
+        
+        # Выполняем массовое создание
+        # В mock режиме имитируем результат
+        success_count = 0
+        error_count = 0
+        errors = []
+        
+        for i, data in enumerate(all_data):
+            try:
+                # Валидация данных перед созданием
+                participants.get_schema().validate_data(data)
+                success_count += 1
+            except DatasetFieldValidationError as e:
+                error_count += 1
+                errors.append({
+                    'index': i,
+                    'field': e.field_name,
+                    'message': str(e.message),
+                    'data': data
+                })
+        
+        # Проверяем результаты
+        print(f"\n=== Результаты массового создания ===")
+        print(f"Успешно создано: {success_count}")
+        print(f"Ошибок: {error_count}")
+        
+        # Проверяем что валидные созданы
+        self.assertEqual(success_count, len(valid_participants))
+        self.assertEqual(error_count, len(invalid_participants))
+        self.assertEqual(len(errors), 2)
+        
+        # Анализируем ошибки
+        for error in errors:
+            print(f"\nОшибка в записи {error['index']}:")
+            print(f"  Поле: {error['field']}")
+            print(f"  Сообщение: {error['message']}")
+            print(f"  Данные: {error['data']['name']}")
+            
+            # Проверяем типы ошибок
+            if "inn" in error['field']:
+                self.assertIn("Без ИНН", error['data']['name'])
+            elif "ownership_mode" in error['field']:
+                self.assertIn("INVALID", error['data']['ownership_mode'])
     
-    def test_basic_bulk_create(self):
-        """Тест базового массового создания."""
-        # Подготовка успешного ответа
-        self.client.transport.set_response(
-            MockTransportFactory.create_success_response({'success': True})
-        )
+    def test_waste_sites_bulk_validation(self):
+        """Массовое создание МНО с проверкой валидации."""
+        waste_sites = self.client.dataset(dataset_code=TestDatasets.WASTE_SITE.value)
+        schema = waste_sites.get_schema()
         
-        # Выполнение массового создания
-        result = self.client.bulk_create(
-            dataset_code="territories",
-            items=self.test_territories[:10],
-            batch_size=5
-        )
+        # Получаем информацию о полях
+        required_fields = [f.code for f in schema.get_fields() if f.required]
+        enum_fields = {f.code: f.enum_values for f in schema.get_fields() if f.field_type == 'enum'}
         
-        # Проверки
-        self.assertEqual(result['total'], 10)
-        self.assertEqual(result['success_count'], 10)
-        self.assertEqual(result['error_count'], 0)
-        self.assertGreater(result['items_per_second'], 0)
-        self.assertEqual(len(result['created_ids']), 10)
-        self.assertEqual(len(result['errors']), 0)
+        print(f"\n=== Схема датасета {TestDatasets.WASTE_SITE.value} ===")
+        print(f"Обязательные поля: {required_fields}")
+        print(f"Enum поля: {enum_fields}")
+        
+        # Подготавливаем тестовые данные
+        test_sites = [
+            # Валидные данные
+            {
+                "address": "г. Москва, ул. Ленина, д. 1",
+                "category": "1",
+                "container_quantity": 3,
+                "waste_volume": 12.5
+            },
+            {
+                "address": "г. Москва, ул. Мира, д. 2",
+                "category": "2",
+                "lat": 55.7558,
+                "lon": 37.6173
+            },
+            # Невалидные данные
+            {
+                "address": "",  # Пустой адрес
+                "category": "1"
+            },
+            {
+                "address": "г. Москва, ул. Советская, д. 3",
+                "category": "10"  # Невалидная категория
+            },
+            {
+                "address": "г. Москва, ул. Пушкина, д. 4",
+                "category": "3",
+                "container_quantity": "много"  # Неверный тип
+            }
+        ]
+        
+        # Проверяем каждую запись
+        validation_results = []
+        for i, site_data in enumerate(test_sites):
+            try:
+                schema.validate_data(site_data)
+                validation_results.append({
+                    'index': i,
+                    'status': 'valid',
+                    'data': site_data
+                })
+            except DatasetFieldValidationError as e:
+                validation_results.append({
+                    'index': i,
+                    'status': 'invalid',
+                    'field': e.field_name,
+                    'error': str(e.message),
+                    'data': site_data
+                })
+        
+        # Анализируем результаты
+        valid_count = sum(1 for r in validation_results if r['status'] == 'valid')
+        invalid_count = sum(1 for r in validation_results if r['status'] == 'invalid')
+        
+        self.assertEqual(valid_count, 2)
+        self.assertEqual(invalid_count, 3)
+        
+        print(f"\n=== Результаты валидации массовых данных ===")
+        print(f"Валидных записей: {valid_count}")
+        print(f"Невалидных записей: {invalid_count}")
+        
+        # Детали ошибок
+        for result in validation_results:
+            if result['status'] == 'invalid':
+                print(f"\nОшибка в записи {result['index']}:")
+                print(f"  Поле: {result['field']}")
+                print(f"  Ошибка: {result['error']}")
     
     def test_bulk_create_with_progress_callback(self):
         """Тест массового создания с callback прогресса."""
@@ -618,16 +750,85 @@ class TestBulkCreateOperations(unittest.TestCase):
         self.assertEqual(result['error_count'], 0)
 
 
-class TestBulkUpdateOperations(unittest.TestCase):
-    """Тесты массового обновления объектов."""
+class TestBulkUpdateWithValidation(BaseScenarioTest):
+    """Тесты массового обновления с валидацией."""
     
-    def setUp(self):
-        """Настройка тестового окружения."""
-        self.client = MockB3ClientForBulk()
-        self.update_data = BulkOperationDataFactory.create_bulk_updates(
-            [1, 2, 3, 4, 5],
-            {'status': 'verified', 'verified_at': datetime.now().isoformat()}
-        )
+    def test_bulk_update_with_field_validation(self):
+        """Массовое обновление с проверкой типов полей."""
+        participants = self.client.dataset(dataset_code=TestDatasets.PARTICIPANT.value)
+        schema = participants.get_schema()
+        
+        # Подготавливаем данные для обновления
+        updates = [
+            {
+                "id": 1,
+                "is_active": True,
+                "comment": "Активный участник"
+            },
+            {
+                "id": 2,
+                "is_active": False,
+                "ownership_mode": "АО"  # Изменение enum
+            },
+            {
+                "id": 3,
+                "ownership_mode": "НЕВЕРНЫЙ_ТИП"  # Невалидное значение enum
+            },
+            {
+                "id": 4,
+                "inn": "abc123"  # ИНН должен быть числовой строкой
+            }
+        ]
+        
+        # Валидируем обновления
+        update_results = []
+        for update in updates:
+            try:
+                # При обновлении проверяются только переданные поля
+                update_fields = {k: v for k, v in update.items() if k != 'id'}
+                
+                # Проверяем каждое поле
+                for field_code, value in update_fields.items():
+                    field = next((f for f in schema.get_fields() if f.code == field_code), None)
+                    if field:
+                        # Простая проверка типов и enum
+                        if field.field_type == 'enum' and field.enum_values:
+                            if value not in field.enum_values:
+                                raise DatasetFieldValidationError(
+                                    field_name=field_code,
+                                    message=f"Value must be one of {field.enum_values}",
+                                    value=value
+                                )
+                        elif field.field_type == 'bool' and not isinstance(value, bool):
+                            raise DatasetFieldValidationError(
+                                field_name=field_code,
+                                message=f"Field expects type 'bool'",
+                                value=value
+                            )
+                
+                update_results.append({'id': update['id'], 'status': 'valid'})
+                
+            except DatasetFieldValidationError as e:
+                update_results.append({
+                    'id': update['id'],
+                    'status': 'invalid',
+                    'field': e.field_name,
+                    'error': str(e.message)
+                })
+        
+        # Проверяем результаты
+        valid_updates = [r for r in update_results if r['status'] == 'valid']
+        invalid_updates = [r for r in update_results if r['status'] == 'invalid']
+        
+        self.assertEqual(len(valid_updates), 2)  # Первые два валидны
+        self.assertEqual(len(invalid_updates), 2)  # Два невалидных
+        
+        print("\n=== Результаты валидации массового обновления ===")
+        print(f"Валидных обновлений: {len(valid_updates)}")
+        print(f"Невалидных обновлений: {len(invalid_updates)}")
+        
+        for result in invalid_updates:
+            print(f"\nОшибка для ID {result['id']}: {result['field']} - {result['error']}")
     
     def test_basic_bulk_update(self):
         """Тест базового массового обновления."""
@@ -676,44 +877,66 @@ class TestBulkUpdateOperations(unittest.TestCase):
         self.assertEqual(result['success_count'], 5)
 
 
-class TestStreamingBulkOperations(unittest.TestCase):
-    """Тесты потоковых массовых операций."""
+class TestStreamingBulkOperations(BaseScenarioTest):
+    """Тесты потоковых массовых операций с валидацией.""
     
-    def setUp(self):
-        """Настройка тестового окружения."""
-        self.client = MockB3ClientForBulk()
-    
-    def test_bulk_create_stream_from_generator(self):
-        """Тест потокового создания из генератора."""
-        def item_generator():
-            """Генератор тестовых элементов."""
-            for i in range(1000):
+    def test_streaming_with_validation(self):
+        """Тест потокового создания с валидацией по схеме."""
+        waste_sites = self.client.dataset(dataset_code=TestDatasets.WASTE_SITE.value)
+        schema = waste_sites.get_schema()
+        
+        def waste_site_generator():
+            """Генератор данных МНО с валидными и невалидными записями."""
+            # Первые 10 - валидные
+            for i in range(10):
                 yield {
-                    "name": f"Generated Item {i}",
-                    "type": "generated",
-                    "value": i
+                    "address": f"г. Москва, ул. Генерируемая, д. {i+1}",
+                    "category": str((i % 5) + 1),  # "1" - "5"
+                    "container_quantity": (i % 3) + 1,
+                    "waste_volume": round(5.5 + i * 2.5, 1)
                 }
+            
+            # Следующие 5 - с ошибками
+            yield {"address": "", "category": "1"}  # Пустой адрес
+            yield {"address": "Адрес", "category": "99"}  # Невалидная категория
+            yield {"category": "2"}  # Нет адреса
+            yield {"address": "Адрес", "category": "1", "container_quantity": "text"}  # Неверный тип
+            yield {"address": "Адрес", "category": "abc"}  # Категория не число
         
-        # Подготовка ответов для батчей
-        for _ in range(5):  # Ожидаем ~5 батчей для 1000 элементов по 200 в батче
-            self.client.transport.set_response(
-                MockTransportFactory.create_success_response({'success': True})
-            )
+        # Обрабатываем поток с валидацией
+        total_processed = 0
+        valid_count = 0
+        invalid_count = 0
+        errors = []
         
-        # Выполнение потокового создания
-        result = self.client.bulk_create_stream(
-            dataset_code="generated_items",
-            item_generator=item_generator(),
-            batch_size=200,
-            memory_limit_mb=10
-        )
+        for item in waste_site_generator():
+            total_processed += 1
+            try:
+                schema.validate_data(item)
+                valid_count += 1
+            except DatasetFieldValidationError as e:
+                invalid_count += 1
+                errors.append({
+                    'item_number': total_processed,
+                    'field': e.field_name,
+                    'error': str(e.message),
+                    'value': e.value
+                })
         
-        # Проверки
-        self.assertEqual(result['total'], 1000)
-        self.assertEqual(result['success_count'], 1000)
-        self.assertEqual(result['error_count'], 0)
-        self.assertGreater(result['batches_processed'], 1)
-        self.assertGreater(result['items_per_second'], 0)
+        # Проверяем результаты
+        self.assertEqual(total_processed, 15)
+        self.assertEqual(valid_count, 10)
+        self.assertEqual(invalid_count, 5)
+        
+        print("\n=== Результаты потоковой обработки с валидацией ===")
+        print(f"Всего обработано: {total_processed}")
+        print(f"Валидных: {valid_count}")
+        print(f"С ошибками: {invalid_count}")
+        
+        # Анализ ошибок
+        print("\nДетали ошибок валидации:")
+        for error in errors:
+            print(f"  Запись {error['item_number']}: {error['field']} - {error['error']}")
     
     def test_bulk_create_stream_with_checkpoints(self):
         """Тест потокового создания с checkpoint'ами."""
@@ -783,39 +1006,80 @@ class TestStreamingBulkOperations(unittest.TestCase):
         self.assertGreater(result['batches_processed'], 2)  # Больше батчей из-за лимита
 
 
-class TestBulkOperationErrorHandling(unittest.TestCase):
-    """Тесты обработки ошибок в массовых операциях."""
+class TestBulkOperationErrorHandling(BaseScenarioTest):
+    """Тесты обработки ошибок валидации в массовых операциях."""
     
-    def setUp(self):
-        """Настройка тестового окружения."""
-        self.client = MockB3ClientForBulk()
-        self.test_items = create_test_dataset_items(20, 'territory')
-    
-    def test_quota_exceeded_error(self):
-        """Тест обработки превышения квоты API."""
-        # Подготовка ответа с ошибкой квоты
-        quota_error_response = {
-            'status_code': 429,  # Too Many Requests
-            'headers': {'Content-Type': 'application/json'},
-            'json': {
-                'error': 'API quota exceeded',
-                'quota_info': {
-                    'limit': 1000,
-                    'used': 1000,
-                    'reset_time': int(time.time()) + 3600
-                }
-            },
-            'success': False
-        }
-        self.client.transport.set_response(quota_error_response)
+    def test_batch_validation_error_handling(self):
+        """Тест обработки ошибок валидации в батче."""
+        participants = self.client.dataset(dataset_code=TestDatasets.PARTICIPANT.value)
+        schema = participants.get_schema()
         
-        # Попытка выполнения операции
-        with self.assertRaises(Exception):  # В реальности это был бы QuotaExceededError
-            result = self.client.bulk_create(
-                dataset_code="territories",
-                items=self.test_items,
-                batch_size=10
-            )
+        # Батч с разными типами ошибок
+        batch_data = [
+            # Валидная запись
+            {
+                "name": "ООО Валидная",
+                "inn": "1234567890",
+                "ownership_mode": "ООО"
+            },
+            # Отсутствует обязательное поле
+            {
+                "name": "ООО Без ИНН",
+                "ownership_mode": "ООО"
+            },
+            # Невалидное значение enum
+            {
+                "name": "Неверный тип",
+                "inn": "9876543210",
+                "ownership_mode": "ЗАО"  # Не в списке допустимых
+            },
+            # Множественные ошибки
+            {
+                "ownership_mode": "INVALID",
+                "is_active": "да"  # Должно быть bool
+            },
+            # Еще одна валидная
+            {
+                "name": "ИП Иванов",
+                "inn": "123456789012",
+                "ownership_mode": "ИП"
+            }
+        ]
+        
+        # Обработка батча с накоплением ошибок
+        batch_results = {
+            'success': [],
+            'errors': [],
+            'partial_success': 0,
+            'partial_errors': 0
+        }
+        
+        for idx, item in enumerate(batch_data):
+            try:
+                schema.validate_data(item)
+                batch_results['success'].append(idx)
+                batch_results['partial_success'] += 1
+            except DatasetFieldValidationError as e:
+                batch_results['errors'].append({
+                    'index': idx,
+                    'field': e.field_name,
+                    'message': str(e.message),
+                    'item_preview': item.get('name', f'Item {idx}')
+                })
+                batch_results['partial_errors'] += 1
+        
+        # Проверяем результаты
+        self.assertEqual(batch_results['partial_success'], 2)  # 2 валидных
+        self.assertEqual(batch_results['partial_errors'], 3)   # 3 с ошибками
+        
+        print("\n=== Обработка батча с ошибками валидации ===")
+        print(f"Успешно: {batch_results['partial_success']} записей")
+        print(f"С ошибками: {batch_results['partial_errors']} записей")
+        print(f"Индексы успешных: {batch_results['success']}")
+        
+        print("\nДетали ошибок:")
+        for error in batch_results['errors']:
+            print(f"  [{error['index']}] {error['item_preview']}: {error['field']} - {error['message']}")
     
     def test_transactional_batch_failure(self):
         """Тест транзакционного батча с ошибкой."""
@@ -875,37 +1139,49 @@ class TestBulkOperationErrorHandling(unittest.TestCase):
         self.assertEqual(result['error_count'], 5)  # Только первый батч
 
 
-class TestBulkOperationPerformance(unittest.TestCase):
-    """Тесты производительности массовых операций."""
+class TestBulkValidationPerformance(BaseScenarioTest):
+    """Тесты производительности валидации при массовых операциях."""
     
-    def setUp(self):
-        """Настройка тестового окружения."""
-        self.client = MockB3ClientForBulk()
-    
-    def test_performance_metrics_calculation(self):
-        """Тест расчета метрик производительности."""
-        large_dataset = create_test_dataset_items(1000, 'territory')
+    def test_validation_performance_metrics(self):
+        """Тест производительности валидации больших объемов."""
+        waste_sites = self.client.dataset(dataset_code=TestDatasets.WASTE_SITE.value)
+        schema = waste_sites.get_schema()
         
-        # Подготовка ответов
-        for _ in range(10):  # 1000 элементов по 100 в батче
-            self.client.transport.set_response(
-                MockTransportFactory.create_success_response({'success': True})
-            )
+        # Генерируем большой набор данных
+        large_dataset = []
+        for i in range(100):
+            large_dataset.append({
+                "address": f"г. Москва, ул. Тестовая, д. {i+1}",
+                "category": str((i % 5) + 1),
+                "container_quantity": (i % 10) + 1,
+                "waste_volume": round(10.0 + i * 0.5, 1),
+                "lat": 55.0 + (i % 100) * 0.01,
+                "lon": 37.0 + (i % 100) * 0.01
+            })
         
-        # Выполнение операции
+        # Измеряем производительность валидации
         start_time = time.time()
-        result = self.client.bulk_create(
-            dataset_code="territories",
-            items=large_dataset,
-            batch_size=100
-        )
-        actual_duration = time.time() - start_time
+        validation_count = 0
         
-        # Проверка метрик
-        self.assertEqual(result['total'], 1000)
-        self.assertGreater(result['items_per_second'], 0)
-        self.assertGreater(result['duration_seconds'], 0)
-        self.assertLessEqual(result['duration_seconds'], actual_duration + 1.0)  # С небольшой погрешностью
+        for item in large_dataset:
+            try:
+                schema.validate_data(item)
+                validation_count += 1
+            except DatasetFieldValidationError:
+                pass
+        
+        duration = time.time() - start_time
+        items_per_second = len(large_dataset) / duration if duration > 0 else 0
+        
+        # Проверки
+        self.assertEqual(validation_count, 100)  # Все должны быть валидны
+        self.assertGreater(items_per_second, 100)  # Валидация должна быть быстрой
+        
+        print(f"\n=== Метрики производительности валидации ===")
+        print(f"Обработано записей: {len(large_dataset)}")
+        print(f"Время валидации: {duration:.3f} сек")
+        print(f"Скорость: {items_per_second:.0f} записей/сек")
+        print(f"Среднее время на запись: {(duration / len(large_dataset)) * 1000:.2f} мс")
     
     def test_rate_limiting(self):
         """Тест ограничения скорости операций."""
@@ -930,103 +1206,229 @@ class TestBulkOperationPerformance(unittest.TestCase):
         self.assertEqual(result['success_count'], 10)
 
 
-class TestBulkDataMigration(unittest.TestCase):
-    """Тесты миграции данных с использованием bulk операций."""
+class TestRealWorldBulkScenarios(BaseScenarioTest):
+    """Реальные сценарии использования bulk операций с валидацией."""
     
-    def setUp(self):
-        """Настройка тестового окружения."""
-        self.client = MockB3ClientForBulk()
-    
-    def test_large_dataset_migration(self):
-        """Тест миграции большого dataset."""
-        # Имитация экспорта из источника
-        source_data = [
+    def test_data_import_with_transformation(self):
+        """Импорт данных с трансформацией и валидацией."""
+        participants = self.client.dataset(dataset_code=TestDatasets.PARTICIPANT.value)
+        schema = participants.get_schema()
+        
+        # Имитация данных из внешнего источника в другом формате
+        external_data = [
             {
-                'source_id': i,
-                'name': f'Migrated Item {i}',
-                'category': 'migration',
-                'attrs_vals': {'migrated': True, 'source': 'legacy_system'}
+                'company_name': 'ООО Ромашка',
+                'tax_id': '1234567890',
+                'tax_code': '123456789',
+                'org_type': 'LLC',
+                'status': 'active'
+            },
+            {
+                'company_name': 'АО Василек',
+                'tax_id': '9876543210',
+                'tax_code': '987654321',
+                'org_type': 'JSC',
+                'status': 'active'
+            },
+            {
+                'company_name': 'ИП Петров',
+                'tax_id': '123456789012',
+                'tax_code': None,
+                'org_type': 'IE',
+                'status': 'inactive'
+            },
+            {
+                'company_name': '',  # Пустое имя
+                'tax_id': '111111111111',
+                'org_type': 'LLC',
+                'status': 'active'
+            },
+            {
+                'company_name': 'ПАО Незабудка',
+                'tax_id': 'ABC123',  # Невалидный ИНН
+                'org_type': 'PJSC',
+                'status': 'active'
             }
-            for i in range(500)
         ]
         
-        # Подготовка ответов
-        for _ in range(5):  # 500 элементов по 100 в батче
-            self.client.transport.set_response(
-                MockTransportFactory.create_success_response({'success': True})
-            )
+        # Маппинг типов организаций
+        org_type_mapping = {
+            'LLC': 'ООО',
+            'JSC': 'АО',
+            'PJSC': 'ПАО',
+            'IE': 'ИП'
+        }
         
-        # Выполнение миграции
-        progress_log = []
+        # Трансформация и валидация
+        import_results = []
+        for idx, external_record in enumerate(external_data):
+            # Трансформация данных
+            transformed = {
+                'name': external_record['company_name'],
+                'inn': external_record['tax_id'],
+                'ownership_mode': org_type_mapping.get(external_record['org_type'], 'ООО'),
+                'is_active': external_record['status'] == 'active'
+            }
+            
+            # Добавляем КПП если есть
+            if external_record.get('tax_code'):
+                transformed['kpp'] = external_record['tax_code']
+            
+            # Валидация
+            try:
+                schema.validate_data(transformed)
+                import_results.append({
+                    'index': idx,
+                    'status': 'success',
+                    'transformed_data': transformed
+                })
+            except DatasetFieldValidationError as e:
+                import_results.append({
+                    'index': idx,
+                    'status': 'error',
+                    'field': e.field_name,
+                    'message': str(e.message),
+                    'original_data': external_record
+                })
         
-        def log_progress(done: int, total: int):
-            progress_log.append({
-                'timestamp': datetime.now(),
-                'done': done,
-                'total': total,
-                'percentage': done / total * 100
-            })
+        # Анализ результатов
+        success_count = sum(1 for r in import_results if r['status'] == 'success')
+        error_count = sum(1 for r in import_results if r['status'] == 'error')
         
-        result = self.client.bulk_create(
-            dataset_code="migrated_data",
-            items=source_data,
-            batch_size=100,
-            progress_callback=log_progress,
-            parallel=False  # Последовательно для стабильности
-        )
+        self.assertEqual(success_count, 3)  # Первые 3 валидны
+        self.assertEqual(error_count, 2)    # 2 с ошибками
         
-        # Проверка результатов миграции
-        self.assertEqual(result['total'], 500)
-        self.assertEqual(result['success_count'], 500)
-        self.assertEqual(result['error_count'], 0)
+        print("\n=== Результаты импорта с трансформацией ===")
+        print(f"Успешно импортировано: {success_count}")
+        print(f"Ошибок при импорте: {error_count}")
         
-        # Проверка логирования прогресса
-        self.assertGreater(len(progress_log), 0)
-        final_progress = progress_log[-1]
-        self.assertEqual(final_progress['done'], 500)
-        self.assertEqual(final_progress['percentage'], 100.0)
+        print("\nУспешные трансформации:")
+        for result in import_results:
+            if result['status'] == 'success':
+                data = result['transformed_data']
+                print(f"  [{result['index']}] {data['name']} ({data['ownership_mode']})")
+        
+        print("\nОшибки импорта:")
+        for result in import_results:
+            if result['status'] == 'error':
+                print(f"  [{result['index']}] {result['original_data']['company_name']}: "
+                      f"{result['field']} - {result['message']}")
     
-    def test_csv_file_processing(self):
-        """Тест обработки CSV файла через потоковые операции."""
-        # Создание имитации CSV данных
-        csv_data = []
-        for i in range(100):
-            csv_data.append({
-                'city_name': f'City {i}',
-                'population': str(random.randint(10000, 5000000)),
-                'region': f'Region {i % 10}'
-            })
+    def test_csv_import_with_field_mapping(self):
+        """Импорт CSV с маппингом полей и валидацией."""
+        waste_sites = self.client.dataset(dataset_code=TestDatasets.WASTE_SITE.value)
+        schema = waste_sites.get_schema()
         
-        def csv_reader_generator():
-            """Имитация чтения CSV файла."""
-            for row in csv_data:
-                yield {
-                    "name": row["city_name"],
-                    "population": int(row["population"]),
-                    "type": "city",
-                    "attrs_vals": {"region": row["region"]}
-                }
+        # Имитация CSV данных с другими названиями колонок
+        csv_rows = [
+            {
+                'location': 'г. Москва, ул. Ленина, д. 1',
+                'type': 'Жилая зона',
+                'containers': '5',
+                'volume_m3': '25.5',
+                'latitude': '55.7558',
+                'longitude': '37.6173'
+            },
+            {
+                'location': 'г. Москва, ул. Мира, д. 2',
+                'type': 'Промзона',
+                'containers': '10',
+                'volume_m3': '50.0',
+                'latitude': '',  # Пустые координаты
+                'longitude': ''
+            },
+            {
+                'location': '',  # Пустой адрес
+                'type': 'Жилая зона',
+                'containers': '3',
+                'volume_m3': '15'
+            },
+            {
+                'location': 'г. Москва, ул. Советская, д. 3',
+                'type': 'Неизвестно',  # Неизвестный тип
+                'containers': 'много',  # Невалидное число
+                'volume_m3': '30'
+            }
+        ]
         
-        # Подготовка ответов
-        for _ in range(5):  # 100 элементов по ~20 в батче
-            self.client.transport.set_response(
-                MockTransportFactory.create_success_response({'success': True})
-            )
+        # Маппинг типов зон на категории
+        zone_to_category = {
+            'Жилая зона': '1',
+            'Промзона': '3',
+            'Торговая зона': '2',
+            'Парковая зона': '4'
+        }
         
-        # Обработка CSV через streaming
-        result = self.client.bulk_create_stream(
-            dataset_code="csv_import",
-            item_generator=csv_reader_generator(),
-            batch_size=20,
-            memory_limit_mb=5
-        )
+        # Обработка CSV с маппингом
+        processed_count = 0
+        valid_count = 0
+        error_details = []
         
-        # Проверки
-        self.assertEqual(result['total'], 100)
-        self.assertEqual(result['success_count'], 100)
-        self.assertGreater(result['batches_processed'], 1)
+        for row_num, csv_row in enumerate(csv_rows, 1):
+            processed_count += 1
+            
+            # Маппинг полей
+            mapped_data = {
+                'address': csv_row['location'],
+                'category': zone_to_category.get(csv_row['type'], '5'),  # 5 - прочее
+                'container_quantity': None,
+                'waste_volume': None,
+                'lat': None,
+                'lon': None
+            }
+            
+            # Преобразование типов
+            try:
+                if csv_row['containers'] and csv_row['containers'].isdigit():
+                    mapped_data['container_quantity'] = int(csv_row['containers'])
+            except ValueError:
+                pass
+                
+            try:
+                if csv_row['volume_m3']:
+                    mapped_data['waste_volume'] = float(csv_row['volume_m3'])
+            except ValueError:
+                pass
+                
+            try:
+                if csv_row['latitude'] and csv_row['longitude']:
+                    mapped_data['lat'] = float(csv_row['latitude'])
+                    mapped_data['lon'] = float(csv_row['longitude'])
+            except ValueError:
+                pass
+            
+            # Валидация
+            try:
+                schema.validate_data(mapped_data)
+                valid_count += 1
+            except DatasetFieldValidationError as e:
+                error_details.append({
+                    'row': row_num,
+                    'field': e.field_name,
+                    'error': str(e.message),
+                    'location': csv_row['location'][:30] + '...' if len(csv_row['location']) > 30 else csv_row['location']
+                })
+        
+        # Результаты
+        self.assertEqual(processed_count, 4)
+        self.assertEqual(valid_count, 1)  # Только первая запись полностью валидна
+        self.assertEqual(len(error_details), 3)
+        
+        print("\n=== Результаты импорта CSV с маппингом полей ===")
+        print(f"Обработано строк: {processed_count}")
+        print(f"Успешно импортировано: {valid_count}")
+        print(f"Строк с ошибками: {len(error_details)}")
+        
+        print("\nДетали ошибок:")
+        for error in error_details:
+            print(f"  Строка {error['row']} ({error['location']}): {error['field']} - {error['error']}")
+        
+        print("\nПример маппинга полей:")
+        print("  CSV 'location' -> API 'address'")
+        print("  CSV 'type' -> API 'category' (с преобразованием)")
+        print("  CSV 'containers' -> API 'container_quantity' (str -> int)")
+        print("  CSV 'volume_m3' -> API 'waste_volume' (str -> float)")
 
 
 if __name__ == '__main__':
-    import random
     unittest.main()

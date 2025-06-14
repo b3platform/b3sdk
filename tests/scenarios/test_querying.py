@@ -9,6 +9,16 @@ from typing import Dict, Any, List, Optional, Union
 import json
 from dataclasses import dataclass
 import sys
+import tempfile
+import os
+from pathlib import Path
+import shutil
+
+from b3sdk import B3Client
+from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk.types.exceptions import DatasetFieldValidationError
+from tests.constants import TestDatasets
+from tests.scenarios.base import BaseScenarioTest
 
 
 # Вспомогательные классы и функции для тестов
@@ -986,301 +996,358 @@ class TestComplexQueryScenarios(unittest.TestCase):
         self.assertIn('AND', filter_expr)
 
 
-@unittest.skip("Требует реализации интеграции с DatasetRegistry и реальным B3Client")
-class TestQueryingWithAutoloadedSchemas(unittest.TestCase):
-    """Тесты Query Builder с автоматически загруженными схемами через Dataset Discovery."""
+class TestQueryingWithRealSchemas(BaseScenarioTest):
+    """Тесты Query Builder с реальными схемами из tests/datasets/."""
     
-    def setUp(self):
-        """Подготовка окружения с реальными схемами."""
-        import tempfile
-        from pathlib import Path
-        from b3sdk.core.dataset_registry import DatasetRegistry
+    def test_query_with_schema_field_types(self):
+        """Демонстрация запросов с учетом типов полей из схемы."""
+        # Получаем датасет и его схему
+        waste_sites = self.client.dataset(dataset_code=TestDatasets.WASTE_SITE.value)
+        schema = waste_sites.get_schema()
         
-        # Создаем временную директорию для схем
-        self.test_dir = tempfile.mkdtemp()
-        self.datasets_dir = Path(self.test_dir) / "datasets"
-        self.datasets_dir.mkdir()
+        # Показываем доступные поля и их типы
+        print("\n=== Поля датасета waste_site ===")
+        for field in schema.get_fields():
+            print(f"{field.code}: {field.field_type}")
         
-        # Очищаем кеш
-        DatasetRegistry.clear_cache()
+        # Демонстрируем запросы по разным типам полей
         
-        # Создаем схемы с полями для сложных запросов
-        self._create_territory_schema()
-        self._create_participant_schema()
+        # 1. Текстовое поле
+        by_address = waste_sites.filter(
+            address__icontains="Москва"
+        )
+        # В mock режиме просто проверяем что QuerySet создан
+        self.assertIsNotNone(by_address)
+        
+        # 2. Enum поле
+        by_category = waste_sites.filter(
+            category__in=["1", "2", "3"]
+        )
+        self.assertIsNotNone(by_category)
+        
+        # 3. Числовые поля (int)
+        large_sites = waste_sites.filter(
+            container_quantity__gte=5
+        )
+        self.assertIsNotNone(large_sites)
+        
+        # 4. Числовые поля (float)
+        high_volume_sites = waste_sites.filter(
+            waste_volume__gt=20.0
+        )
+        self.assertIsNotNone(high_volume_sites)
+        
+        # 5. Булевые поля
+        active_only = waste_sites.filter(
+            is_deleted=False
+        )
+        self.assertIsNotNone(active_only)
+        
+        # 6. Координаты (float поля)
+        moscow_region = waste_sites.filter(
+            lat__range=(55.5, 56.0),
+            lon__range=(37.0, 38.0)
+        )
+        self.assertIsNotNone(moscow_region)
+        
+        # 7. Комплексный запрос с разными типами
+        complex_query = waste_sites.filter(
+            category__in=["1", "2"],
+            container_quantity__gte=3,
+            waste_volume__lte=50.0,
+            is_deleted=False
+        ).exclude(
+            address__icontains="временн"
+        )
+        self.assertIsNotNone(complex_query)
     
-    def tearDown(self):
-        """Очистка после тестов."""
-        import shutil
-        from b3sdk.core.dataset_registry import DatasetRegistry
+    def test_participant_field_types(self):
+        """Демонстрация работы с типами полей датасета participant."""
+        participants = self.client.dataset(dataset_code=TestDatasets.PARTICIPANT.value)
+        schema = participants.get_schema()
         
-        shutil.rmtree(self.test_dir)
-        DatasetRegistry.clear_cache()
+        # Изучаем типы полей
+        field_types = {field.code: field.field_type for field in schema.get_fields()}
+        
+        # 1. Текстовые поля с разными lookup'ами
+        # Точное совпадение
+        by_inn = participants.filter(inn="1234567890")
+        self.assertIsNotNone(by_inn)
+        
+        # Поиск подстроки
+        by_name = participants.filter(name__icontains="Ромашка")
+        self.assertIsNotNone(by_name)
+        
+        # 2. Enum поле ownership_mode
+        ownership_field = next(f for f in schema.get_fields() if f.code == "ownership_mode")
+        self.assertEqual(ownership_field.field_type, "enum")
+        
+        # Фильтрация по enum
+        ooo_only = participants.filter(ownership_mode="ООО")
+        self.assertIsNotNone(ooo_only)
+        
+        # Несколько значений enum
+        companies = participants.filter(
+            ownership_mode__in=["ООО", "АО", "ПАО"]
+        )
+        self.assertIsNotNone(companies)
+        
+        # 3. Булевые поля
+        active_participants = participants.filter(
+            is_active=True,
+            is_resident=True
+        )
+        self.assertIsNotNone(active_participants)
+        
+        # 4. Поле даты
+        recent_registrations = participants.filter(
+            registration_date__gte="2024-01-01"
+        )
+        self.assertIsNotNone(recent_registrations)
+        
+        # 5. Комбинированные запросы
+        complex_filter = participants.filter(
+            ownership_mode__in=["ООО", "АО"],
+            is_active=True
+        ).exclude(
+            inn__startswith="0"
+        )
+        self.assertIsNotNone(complex_filter)
     
-    def test_querying_with_schema_field_validation(self):
-        """Тест: Query API автоматически знает о доступных полях из схемы.
+    def test_field_type_validation_in_queries(self):
+        """Демонстрация валидации типов в запросах."""
+        waste_sites = self.client.dataset(dataset_code=TestDatasets.WASTE_SITE.value)
+        schema = waste_sites.get_schema()
         
-        Демонстрирует что QuerySet работает с полями определенными в схеме,
-        что помогает избежать ошибок в названиях полей.
-        """
-        from unittest.mock import patch
-        from b3sdk import B3Client
-        from b3sdk.core.dataset_registry import DatasetRegistry
-        from b3sdk.api.query import F
+        # Получаем информацию о типах полей
+        field_info = {}
+        for field in schema.get_fields():
+            field_info[field.code] = {
+                'type': field.field_type,
+                'required': field.required,
+                'enum_values': field.enum_values if field.field_type == 'enum' else None
+            }
         
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
-            territories = client.dataset("territories")
-            
-            # Проверяем что схема загрузилась
-            schema = territories.get_schema()
-            self.assertIsNotNone(schema)
-            
-            # Получаем список доступных полей
-            fields = schema.get_fields()
-            field_codes = [f.code for f in fields]
-            self.assertIn("name", field_codes)
-            self.assertIn("population", field_codes)
-            self.assertIn("type", field_codes)
-            
-            # Создаем запрос используя поля из схемы
-            query = territories.filter(
-                F("type") == "city",
-                F("population") > 1000000
-            ).order_by("-population")
-            
-            # В реальном приложении execute() выполнил бы запрос
-            # Здесь мы в mock режиме, поэтому просто проверяем построение
-            self.assertIsNotNone(query)
-            
-            # Схема помогает понять какие значения допустимы для enum
-            type_field = next(f for f in fields if f.code == "type")
-            self.assertEqual(type_field.type_string, "enum")
-            allowed_types = type_field.metadata.get("enum_values", [])
-            self.assertIn("city", allowed_types)
-            self.assertIn("village", allowed_types)
-    
-    def test_complex_query_with_multiple_datasets(self):
-        """Тест: Построение запросов к разным датасетам с их схемами.
+        # 1. Проверка enum значений
+        category_info = field_info['category']
+        self.assertEqual(category_info['type'], 'enum')
+        self.assertIsNotNone(category_info['enum_values'])
+        valid_categories = category_info['enum_values']
         
-        Показывает как работать с несколькими датасетами,
-        каждый со своей схемой и правилами валидации.
-        """
-        from unittest.mock import patch
-        from b3sdk import B3Client
-        from b3sdk.core.dataset_registry import DatasetRegistry
-        from b3sdk.api.query import F
+        # Валидный запрос с правильными значениями enum
+        valid_enum_query = waste_sites.filter(
+            category__in=valid_categories[:3]  # Берем первые 3 валидных значения
+        )
+        self.assertIsNotNone(valid_enum_query)
         
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
-            
-            # Работаем с территориями
-            territories = client.dataset("territories")
-            territory_query = territories.filter(
-                F("type") == "city"
-            ).exclude(
-                F("is_deleted") == True
-            ).order_by("name")
-            
-            # Работаем с участниками
-            participants = client.dataset("participants")
-            participant_query = participants.filter(
-                F("is_active") == True,
-                F("registration_date") >= "2024-01-01"
-            ).search("Иванов")
-            
-            # Каждый датасет имеет свою схему
-            terr_schema = territories.get_schema()
-            part_schema = participants.get_schema()
-            
-            # Разные поля в разных схемах
-            terr_fields = {f.code for f in terr_schema.get_fields()}
-            part_fields = {f.code for f in part_schema.get_fields()}
-            
-            self.assertIn("population", terr_fields)
-            self.assertNotIn("population", part_fields)
-            
-            self.assertIn("email", part_fields)
-            self.assertNotIn("email", terr_fields)
-    
-    def test_schema_helps_build_correct_queries(self):
-        """Тест: Схема помогает строить корректные запросы.
+        # 2. Проверка числовых полей
+        # container_quantity - int
+        self.assertEqual(field_info['container_quantity']['type'], 'int')
+        int_query = waste_sites.filter(
+            container_quantity__gte=1,
+            container_quantity__lte=10
+        )
+        self.assertIsNotNone(int_query)
         
-        Демонстрирует как информация из схемы помогает
-        создавать правильные запросы без ошибок.
-        """
-        from unittest.mock import patch
-        from b3sdk import B3Client
-        from b3sdk.core.dataset_registry import DatasetRegistry
-        from b3sdk.api.query import F
+        # waste_volume - float  
+        self.assertEqual(field_info['waste_volume']['type'], 'float')
+        float_query = waste_sites.filter(
+            waste_volume__gt=0.5,
+            waste_volume__lt=100.5
+        )
+        self.assertIsNotNone(float_query)
         
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
-            participants = client.dataset("participants")
-            
-            # Получаем схему для понимания структуры
-            schema = participants.get_schema()
-            fields = schema.get_fields()
-            
-            # Находим обязательные поля
-            required_fields = [f for f in fields if f.required]
-            required_codes = [f.code for f in required_fields]
-            self.assertIn("name", required_codes)
-            self.assertIn("email", required_codes)
-            
-            # Строим запрос учитывая типы полей
-            # Булево поле
-            active_query = participants.filter(F("is_active") == True)
-            
-            # Текстовое поле с поиском
-            name_query = participants.filter(F("name").icontains("Иван"))
-            
-            # Поле даты
-            date_query = participants.filter(
-                F("registration_date") >= "2024-01-01",
-                F("registration_date") < "2025-01-01"
+        # 3. Проверка обязательных полей
+        required_fields = [code for code, info in field_info.items() if info['required']]
+        self.assertIn('address', required_fields)
+        self.assertIn('category', required_fields)
+        
+        # 4. Проверка необязательных полей на null
+        optional_fields = [code for code, info in field_info.items() if not info['required']]
+        if 'lat' in optional_fields:
+            null_coords_query = waste_sites.filter(
+                lat__isnull=True,
+                lon__isnull=True  
             )
-            
-            # Комбинированный запрос
-            complex_query = participants.filter(
-                (F("is_active") == True) & 
-                (F("registration_date") >= "2024-06-01") &
-                (F("tags").contains("vip"))
-            ).order_by("-registration_date")
-            
-            # В реальном приложении эти запросы выполнялись бы
-            # Здесь мы демонстрируем что схема помогает их правильно построить
+            self.assertIsNotNone(null_coords_query)
+        
+        print("\n=== Типы полей и их использование в запросах ===")
+        print(f"Enum поля: category с значениями {valid_categories}")
+        print(f"Числовые поля: container_quantity (int), waste_volume (float)")
+        print(f"Обязательные поля: {required_fields}")
+        print(f"Необязательные поля: {optional_fields}")
     
-    def test_django_style_lookups_with_schema(self):
-        """Тест: Django-style lookups работают со схемами.
+    def test_django_style_lookups_with_real_schemas(self):
+        """Django-style lookups с реальными схемами датасетов."""
+        # Работаем с датасетом participant
+        participants = self.client.dataset(dataset_code=TestDatasets.PARTICIPANT.value)
         
-        Показывает как использовать привычные Django lookups
-        с автоматически загруженными схемами.
-        """
-        from unittest.mock import patch
-        from b3sdk import B3Client
-        from b3sdk.core.dataset_registry import DatasetRegistry
-        from b3sdk.api.query import F
+        # __exact (по умолчанию)
+        exact_inn = participants.filter(inn="1234567890")
+        self.assertIsNotNone(exact_inn)
         
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
-            territories = client.dataset("territories")
-            
-            # Django-style фильтрация
-            # __exact (по умолчанию)
-            city_query = territories.filter(type="city")
-            
-            # __icontains
-            moscow_query = territories.filter(name__icontains="москв")
-            
-            # __gt, __gte, __lt, __lte
-            large_cities = territories.filter(
-                type="city",
-                population__gt=1000000
-            )
-            
-            # __in
-            federal_cities = territories.filter(
-                name__in=["Москва", "Санкт-Петербург", "Севастополь"]
-            )
-            
-            # __range
-            medium_cities = territories.filter(
-                population__range=(100000, 1000000)
-            )
-            
-            # __isnull
-            active_territories = territories.filter(
-                deleted_at__isnull=True
-            )
-            
-            # Комбинирование с exclude
-            non_capital_cities = territories.filter(
-                type="city"
-            ).exclude(
-                is_capital=True
-            )
-            
-            # Здесь мы демонстрируем различные стили запросов
-            # поддерживаемые в B3SDK
+        # __icontains - поиск подстроки без учета регистра
+        name_contains = participants.filter(name__icontains="ромашка")
+        self.assertIsNotNone(name_contains)
+        
+        # __startswith / __endswith
+        inn_prefix = participants.filter(inn__startswith="77")
+        self.assertIsNotNone(inn_prefix)
+        
+        # __in - проверка вхождения в список
+        org_types = participants.filter(
+            ownership_mode__in=["ООО", "ИП"]
+        )
+        self.assertIsNotNone(org_types)
+        
+        # __isnull - проверка на NULL
+        with_kpp = participants.filter(kpp__isnull=False)
+        self.assertIsNotNone(with_kpp)
+        
+        # Работаем с датасетом waste_site
+        waste_sites = self.client.dataset(dataset_code=TestDatasets.WASTE_SITE.value)
+        
+        # __gt, __gte, __lt, __lte для числовых полей
+        large_volume = waste_sites.filter(
+            waste_volume__gte=10.0,
+            waste_volume__lte=50.0
+        )
+        self.assertIsNotNone(large_volume)
+        
+        # __range - диапазон значений
+        coord_range = waste_sites.filter(
+            lat__range=(55.0, 56.0),
+            lon__range=(37.0, 38.0)
+        )
+        self.assertIsNotNone(coord_range)
+        
+        # Комбинирование lookups
+        complex_lookup = waste_sites.filter(
+            address__icontains="москва",
+            category__in=["1", "2", "3"],
+            container_quantity__gte=2,
+            is_deleted=False
+        ).exclude(
+            waste_volume__gt=100.0
+        )
+        self.assertIsNotNone(complex_lookup)
+        
+        print("\n=== Поддерживаемые Django-style lookups ===")
+        print("Текстовые: __exact, __icontains, __startswith, __endswith")
+        print("Числовые: __gt, __gte, __lt, __lte, __range")
+        print("Общие: __in, __isnull")
+        print("Методы: .filter(), .exclude(), .order_by()")
     
-    def test_schema_aware_aggregations(self):
-        """Тест: Агрегации с учетом типов полей из схемы.
+    def test_complex_queries_with_multiple_datasets(self):
+        """Сложные запросы с несколькими реальными датасетами."""
+        # Датасет waste_site
+        waste_sites = self.client.dataset(dataset_code=TestDatasets.WASTE_SITE.value)
+        waste_schema = waste_sites.get_schema()
         
-        Демонстрирует что схема помогает правильно использовать
-        агрегации для полей разных типов.
-        """
-        from unittest.mock import patch
-        from b3sdk import B3Client
-        from b3sdk.core.dataset_registry import DatasetRegistry
-        from b3sdk.api.query import F
+        # Датасет participant  
+        participants = self.client.dataset(dataset_code=TestDatasets.PARTICIPANT.value)
+        participant_schema = participants.get_schema()
         
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
-            territories = client.dataset("territories")
-            
-            # Схема говорит что population это int
-            schema = territories.get_schema()
-            pop_field = next(f for f in schema.get_fields() if f.code == "population")
-            self.assertEqual(pop_field.type_string, "int")
-            
-            # Можем использовать метод count() для подсчета записей
-            city_count = territories.filter(type="city").count()
-            
-            # Схема помогает понять какие операции имеют смысл
-            # Например, числовые операции подходят для population,
-            # но не подходят для текстовых полей как name
+        # Проверяем что у каждого датасета своя схема и поля
+        waste_fields = {f.code for f in waste_schema.get_fields()}
+        participant_fields = {f.code for f in participant_schema.get_fields()}
+        
+        # Уникальные поля waste_site
+        self.assertIn('container_quantity', waste_fields)
+        self.assertIn('waste_volume', waste_fields)
+        self.assertNotIn('container_quantity', participant_fields)
+        
+        # Уникальные поля participant
+        self.assertIn('ownership_mode', participant_fields)
+        self.assertIn('inn', participant_fields)
+        self.assertNotIn('ownership_mode', waste_fields)
+        
+        # Общие поля могут иметь разные типы
+        # Например, category в waste_site это enum, а в participant может не быть
+        
+        # Сложный запрос для waste_site
+        priority_sites = waste_sites.filter(
+            category__in=["1", "2"],  # Высокий приоритет
+            container_quantity__gte=5,
+            waste_volume__gt=20.0
+        ).exclude(
+            is_deleted=True
+        ).order_by("-waste_volume", "address")
+        
+        # Сложный запрос для participant
+        active_companies = participants.filter(
+            ownership_mode__in=["ООО", "АО"],
+            is_active=True,
+            inn__regex=r"^77\\d{8}$"  # Московские ИНН
+        ).exclude(
+            name__icontains="ликвидир"
+        ).order_by("name")
+        
+        self.assertIsNotNone(priority_sites)
+        self.assertIsNotNone(active_companies)
+        
+        print("\n=== Работа с несколькими датасетами ===")
+        print(f"Датасет waste_site имеет {len(waste_fields)} полей")
+        print(f"Датасет participant имеет {len(participant_fields)} полей")
+        print("Каждый датасет имеет свою схему и правила валидации")
     
-    def _create_territory_schema(self):
-        """Создает схему территорий с полями для запросов."""
-        import json
+    def test_real_world_query_examples(self):
+        """Примеры реальных запросов из практики."""
+        # Пример 1: Поиск проблемных МНО для инспекции
+        waste_sites = self.client.dataset(dataset_code=TestDatasets.WASTE_SITE.value)
         
-        schema = {
-            "model": "territories",
-            "datasets": [{
-                "code": "territories",
-                "name": "Территории",
-                "attributes": [
-                    {"code": "id", "name": "ID", "type": "int"},
-                    {"code": "name", "name": "Название", "type": "text", "required": True},
-                    {"code": "type", "name": "Тип", "type": "enum",
-                     "enum_values": ["city", "town", "village", "settlement"], "required": True},
-                    {"code": "population", "name": "Население", "type": "int", "required": True},
-                    {"code": "region", "name": "Регион", "type": "text"},
-                    {"code": "is_capital", "name": "Столица", "type": "bool"},
-                    {"code": "is_deleted", "name": "Удален", "type": "bool"},
-                    {"code": "deleted_at", "name": "Дата удаления", "type": "date_time"},
-                    {"code": "attrs_vals", "name": "Дополнительные атрибуты", "type": "json"}
-                ]
-            }]
-        }
+        problem_sites = waste_sites.filter(
+            # Переполненные площадки
+            waste_volume__gt=50.0
+        ).filter(
+            # В жилых районах (категории 1 и 2)
+            category__in=["1", "2"]
+        ).exclude(
+            # Исключаем удаленные
+            is_deleted=True
+        ).order_by(
+            "-waste_volume",  # Сначала самые переполненные
+            "address"         # Потом по адресу
+        )
         
-        with open(self.datasets_dir / "territories_dataset.json", 'w', encoding='utf-8') as f:
-            json.dump(schema, f, ensure_ascii=False)
-    
-    def _create_participant_schema(self):
-        """Создает схему участников для демонстрации работы с несколькими датасетами."""
-        import json
+        self.assertIsNotNone(problem_sites)
         
-        schema = {
-            "model": "participants",
-            "datasets": [{
-                "code": "participants",
-                "name": "Участники",
-                "attributes": [
-                    {"code": "id", "name": "ID", "type": "int"},
-                    {"code": "name", "name": "ФИО", "type": "text", "required": True},
-                    {"code": "email", "name": "Email", "type": "text", "required": True},
-                    {"code": "phone", "name": "Телефон", "type": "text"},
-                    {"code": "is_active", "name": "Активен", "type": "bool"},
-                    {"code": "registration_date", "name": "Дата регистрации", "type": "date_time"},
-                    {"code": "tags", "name": "Теги", "type": "json"},
-                    {"code": "attrs_vals", "name": "Дополнительные атрибуты", "type": "json"}
-                ]
-            }]
-        }
+        # Пример 2: Активные участники-юрлица для рассылки
+        participants = self.client.dataset(dataset_code=TestDatasets.PARTICIPANT.value)
         
-        with open(self.datasets_dir / "participants_dataset.json", 'w', encoding='utf-8') as f:
-            json.dump(schema, f, ensure_ascii=False)
+        mailing_list = participants.filter(
+            # Только активные
+            is_active=True,
+            # Только организации
+            ownership_mode__in=["ООО", "АО", "ПАО"],
+            # Резиденты РФ
+            is_resident=True
+        ).exclude(
+            # Без email не отправить
+            email__isnull=True
+        ).exclude(
+            # Исключаем тестовые
+            name__icontains="тест"
+        ).only(
+            # Выбираем только нужные поля
+            "name", "email", "inn"
+        )
+        
+        self.assertIsNotNone(mailing_list)
+        
+        # Пример 3: Статистика по категориям МНО
+        for category in ["1", "2", "3", "4", "5"]:
+            category_sites = waste_sites.filter(
+                category=category,
+                is_deleted=False
+            )
+            # В реальном коде: count = category_sites.count()
+            self.assertIsNotNone(category_sites)
+        
+        print("\n=== Примеры реальных запросов ===")
+        print("1. Поиск проблемных МНО: большой объем + жилая зона")
+        print("2. Рассылка: активные организации с email")
+        print("3. Статистика: подсчет по категориям")
 
 
 if __name__ == '__main__':

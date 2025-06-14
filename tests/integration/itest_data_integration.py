@@ -94,10 +94,7 @@ class TestDatasetAccess(DataTestCase):
         # Act & Assert
         with self.create_managed_client() as client:
             try:
-                dataset = client.dataset(
-                    dataset_info.name,
-                    model_name=dataset_info.model_name
-                )
+                dataset = client.dataset(dataset_info.name)
 
                 # Assert
                 self.assertIsNotNone(dataset)

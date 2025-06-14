@@ -15,23 +15,19 @@ from tests.constants import TestDatasets, DEPRECATED_DATASETS
 class TestMigrationWarnings(unittest.TestCase):
     """Тесты предупреждений о миграции на новый API."""
     
-    def test_old_model_name_parameter_shows_warning(self):
-        """Использование model_name должно показывать предупреждение."""
-        # Мокаем старый метод если он еще существует
-        with patch.object(B3Client, 'dataset') as mock_dataset:
-            mock_dataset.side_effect = self._dataset_with_deprecation
-            
-            with warnings.catch_warnings(record=True) as w:
-                warnings.simplefilter("always")
-                
-                # Попытка использовать старый API
-                client = Mock(spec=B3Client)
-                client.dataset("waste_site", model_name="waste_site")
-                
-                # Проверяем предупреждение
-                self.assertEqual(len(w), 1)
-                self.assertIn("model_name is deprecated", str(w[0].message))
-                self.assertIn("Use dataset_code", str(w[0].message))
+    def test_old_model_name_parameter_raises_error(self):
+        """Использование model_name должно вызывать ошибку."""
+        # Создаем реальный клиент с мокнутым транспортом
+        mock_transport = Mock()
+        client = B3Client("https://test.api", token="test_token", transport=mock_transport)
+        
+        # Попытка использовать старый API должна вызвать ValueError
+        with self.assertRaises(ValueError) as ctx:
+            client.dataset("waste_site", model_name="waste_site")
+        
+        # Проверяем сообщение об ошибке
+        self.assertIn("model_name is deprecated", str(ctx.exception))
+        self.assertIn("Use dataset_code only", str(ctx.exception))
     
     def test_deprecated_dataset_names_show_warnings(self):
         """Устаревшие названия датасетов должны показывать предупреждения."""

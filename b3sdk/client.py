@@ -116,18 +116,23 @@ class B3Client:
         
         Args:
             dataset_code: Код dataset (DocType.code) без префикса wf__
-            model_name: Игнорируется (используется схема)
+            model_name: Deprecated parameter, will raise ValueError if provided
             
         Returns:
             DatasetRepository для выполнения CRUD операций
         
         Raises:
             SchemaNotFoundError: Если схема для dataset не найдена
+            ValueError: Если передан параметр model_name
             
         Example:
             >>> # Схема должна быть в ./datasets/ или ~/datasets/
             >>> territories = client.dataset("territories")
         """
+        # Проверяем что model_name не используется
+        if model_name is not None:
+            raise ValueError("model_name is deprecated. Use dataset_code only. Model name is now determined from the dataset schema.")
+        
         # Ключ кеша теперь без model_name (он всегда из схемы)
         cache_key = dataset_code
         
