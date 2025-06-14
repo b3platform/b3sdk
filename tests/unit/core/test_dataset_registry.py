@@ -34,11 +34,17 @@ class TestDatasetRegistryBasics(unittest.TestCase):
         self.datasets_dir = Path(self.test_dir) / "datasets"
         self.datasets_dir.mkdir()
         
+        # Создаем также домашнюю директорию для тестов
+        self.home_dir = Path(self.test_dir) / "home" / "datasets"
+        self.home_dir.mkdir(parents=True)
+        
         # Очищаем кеш перед каждым тестом
         DatasetRegistry.clear_cache()
         
-        # Отключаем автоматическую загрузку tests/datasets в тестах
-        self.env_patcher = patch.dict('os.environ', {}, clear=False)
+        # Настраиваем переменную окружения для тестов
+        self.env_patcher = patch.dict('os.environ', {
+            'B3SDK_DATASET_PATHS': f"{self.datasets_dir}:{self.home_dir}"
+        }, clear=False)
         self.env_patcher.start()
         # Убираем B3SDK_USE_MOCK_TRANSPORT чтобы не загружались tests/datasets
         if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ:
@@ -77,13 +83,11 @@ class TestDatasetRegistryBasics(unittest.TestCase):
         with open(schema_path, 'w') as f:
             json.dump(schema_data, f)
         
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schemas = DatasetRegistry.discover_datasets()
-                
-                self.assertEqual(len(schemas), 1)
-                self.assertIn("test_model", schemas)
-                self.assertIsInstance(schemas["test_model"], DatasetSchema)
+        schemas = DatasetRegistry.discover_datasets()
+        
+        self.assertEqual(len(schemas), 1)
+        self.assertIn("test_model", schemas)
+        self.assertIsInstance(schemas["test_model"], DatasetSchema)
     
     def test_discover_datasets_multiple_schemas(self):
         """Несколько схем должны загружаться."""
@@ -113,13 +117,11 @@ class TestDatasetRegistryBasics(unittest.TestCase):
         with open(self.datasets_dir / "schema2_dataset.json", 'w') as f:
             json.dump(schema2, f)
         
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schemas = DatasetRegistry.discover_datasets()
-                
-                self.assertEqual(len(schemas), 2)
-                self.assertIn("model1", schemas)
-                self.assertIn("model2", schemas)
+        schemas = DatasetRegistry.discover_datasets()
+        
+        self.assertEqual(len(schemas), 2)
+        self.assertIn("model1", schemas)
+        self.assertIn("model2", schemas)
     
     def test_discover_datasets_caching(self):
         """Повторные вызовы должны использовать кеш."""
@@ -135,32 +137,30 @@ class TestDatasetRegistryBasics(unittest.TestCase):
         with open(self.datasets_dir / "cached_dataset.json", 'w') as f:
             json.dump(schema_data, f)
         
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                # Первый вызов
-                schemas1 = DatasetRegistry.discover_datasets()
-                
-                # Удаляем файл чтобы проверить кеширование
-                os.remove(self.datasets_dir / "cached_dataset.json")
-                
-                # Второй вызов должен вернуть кешированный результат
-                schemas2 = DatasetRegistry.discover_datasets()
-                
-                self.assertEqual(schemas1, schemas2)
-                self.assertIn("cached", schemas2)
+        # Первый вызов
+        schemas1 = DatasetRegistry.discover_datasets()
+        
+        # Удаляем файл чтобы проверить кеширование
+        os.remove(self.datasets_dir / "cached_dataset.json")
+        
+        # Второй вызов должен вернуть кешированный результат
+        schemas2 = DatasetRegistry.discover_datasets()
+        
+        self.assertEqual(schemas1, schemas2)
+        self.assertIn("cached", schemas2)
     
     def test_search_paths_order(self):
         """Проверка правильного порядка директорий поиска."""
         paths = DatasetRegistry._get_search_paths()
         
-        # Должно быть 2 пути
+        # Должно быть 2 пути из переменной окружения
         self.assertEqual(len(paths), 2)
         
-        # Первый путь - текущая директория
-        self.assertEqual(paths[0], Path.cwd() / "datasets")
+        # Первый путь - datasets_dir
+        self.assertEqual(paths[0], self.datasets_dir.resolve())
         
-        # Второй путь - домашняя директория
-        self.assertEqual(paths[1], Path.home() / "datasets")
+        # Второй путь - home_dir
+        self.assertEqual(paths[1], self.home_dir.resolve())
 
 
 class TestDatasetRegistryErrorHandling(unittest.TestCase):
@@ -174,8 +174,10 @@ class TestDatasetRegistryErrorHandling(unittest.TestCase):
         
         DatasetRegistry.clear_cache()
         
-        # Отключаем автоматическую загрузку tests/datasets в тестах
-        self.env_patcher = patch.dict('os.environ', {}, clear=False)
+        # Настраиваем переменную окружения для тестов
+        self.env_patcher = patch.dict('os.environ', {
+            'B3SDK_DATASET_PATHS': str(self.datasets_dir)
+        }, clear=False)
         self.env_patcher.start()
         if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ:
             del os.environ['B3SDK_USE_MOCK_TRANSPORT']
@@ -185,8 +187,8 @@ class TestDatasetRegistryErrorHandling(unittest.TestCase):
         shutil.rmtree(self.test_dir)
         self.env_patcher.stop()
     
-    def test_schema_conflict_error(self):
-        """Дубликаты dataset_code должны вызывать SchemaConflictError."""
+    def test_schema_conflict_warning(self):
+        """Дубликаты dataset_code должны логироваться, но не вызывать ошибку."""
         # Две схемы с одинаковым model/dataset_code
         schema = {
             "model": "duplicate",
@@ -203,14 +205,15 @@ class TestDatasetRegistryErrorHandling(unittest.TestCase):
         with open(self.datasets_dir / "dup2_dataset.json", 'w') as f:
             json.dump(schema, f)
         
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                with self.assertRaises(SchemaConflictError) as ctx:
-                    DatasetRegistry.discover_datasets()
-                
-                error = ctx.exception
-                self.assertEqual(error.dataset_code, "duplicate")
-                self.assertEqual(len(error.conflicting_paths), 2)
+        # Согласно ТЗ, конфликты не должны вызывать исключение
+        schemas = DatasetRegistry.discover_datasets()
+        
+        # Проверяем что схема загрузилась (используется первая найденная)
+        self.assertIn("duplicate", schemas)
+        
+        # Проверяем диагностику на наличие конфликта
+        diagnostics = DatasetRegistry.get_diagnostics()
+        self.assertIn("duplicate", diagnostics["conflicts"])
     
     def test_invalid_json_skipped(self):
         """Невалидный JSON должен логироваться и пропускаться."""
@@ -231,13 +234,11 @@ class TestDatasetRegistryErrorHandling(unittest.TestCase):
         with open(self.datasets_dir / "invalid_dataset.json", 'w') as f:
             f.write("{ invalid json }")
         
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                # Должен загрузить только валидную схему
-                schemas = DatasetRegistry.discover_datasets()
-                
-                self.assertEqual(len(schemas), 1)
-                self.assertIn("valid", schemas)
+        # Должен загрузить только валидную схему
+        schemas = DatasetRegistry.discover_datasets()
+        
+        self.assertEqual(len(schemas), 1)
+        self.assertIn("valid", schemas)
     
     def test_invalid_structure_skipped(self):
         """Схема без поля datasets должна пропускаться."""
@@ -261,11 +262,7 @@ class TestDatasetRegistryErrorHandling(unittest.TestCase):
             json.dump(valid_schema, f)
         
         with open(self.datasets_dir / "invalid_dataset.json", 'w') as f:
-            json.dump(invalid_schema, f)
-        
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schemas = DatasetRegistry.discover_datasets()
+            json.dump(invalid_schema, f)schemas = DatasetRegistry.discover_datasets()
                 
                 self.assertEqual(len(schemas), 1)
                 self.assertIn("valid", schemas)
@@ -285,10 +282,7 @@ class TestDatasetRegistryErrorHandling(unittest.TestCase):
         with open(self.datasets_dir / "test_dataset.json", 'w') as f:
             json.dump(schema, f)
         
-        # cwd существует, home - нет
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path("/nonexistent")):
-                schemas = DatasetRegistry.discover_datasets()
+        # cwd существует, home - нетschemas = DatasetRegistry.discover_datasets()
                 
                 self.assertEqual(len(schemas), 1)
                 self.assertIn("test", schemas)
@@ -305,8 +299,10 @@ class TestDatasetRegistryGetSchema(unittest.TestCase):
         
         DatasetRegistry.clear_cache()
         
-        # Отключаем автоматическую загрузку tests/datasets в тестах
-        self.env_patcher = patch.dict('os.environ', {}, clear=False)
+        # Настраиваем переменную окружения для тестов
+        self.env_patcher = patch.dict('os.environ', {
+            'B3SDK_DATASET_PATHS': str(self.datasets_dir)
+        }, clear=False)
         self.env_patcher.start()
         if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ:
             del os.environ['B3SDK_USE_MOCK_TRANSPORT']
@@ -343,19 +339,14 @@ class TestDatasetRegistryGetSchema(unittest.TestCase):
     
     def test_get_schema_found(self):
         """get_schema должен возвращать схему по dataset_code."""
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schema = DatasetRegistry.get_schema("product")
-                
-                self.assertIsNotNone(schema)
-                self.assertIsInstance(schema, DatasetSchema)
-                self.assertEqual(schema.dataset_code, "product")
+        schema = DatasetRegistry.get_schema("product")
+        
+        self.assertIsNotNone(schema)
+        self.assertIsInstance(schema, DatasetSchema)
+        self.assertEqual(schema.dataset_code, "product")
     
     def test_get_schema_not_found(self):
-        """get_schema должен возвращать None если схема не найдена."""
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schema = DatasetRegistry.get_schema("nonexistent")
+        """get_schema должен возвращать None если схема не найдена."""schema = DatasetRegistry.get_schema("nonexistent")
                 
                 self.assertIsNone(schema)
     
@@ -382,10 +373,7 @@ class TestDatasetRegistryGetSchema(unittest.TestCase):
         self.assertEqual(loaded["model"], "docitem")
     
     def test_clear_cache(self):
-        """clear_cache должен очищать кеш."""
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                # Первый вызов загружает схемы
+        """clear_cache должен очищать кеш."""# Первый вызов загружает схемы
                 schemas1 = DatasetRegistry.discover_datasets()
                 self.assertEqual(len(schemas1), 2)
                 
@@ -440,11 +428,7 @@ class TestDatasetRegistryIntegration(unittest.TestCase):
         }
         
         with open(self.datasets_dir / "test_dataset.json", 'w') as f:
-            json.dump(schema, f)
-        
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schemas = DatasetRegistry.discover_datasets()
+            json.dump(schema, f)schemas = DatasetRegistry.discover_datasets()
                 
                 test_schema = schemas["test"]
                 self.assertIsInstance(test_schema, DatasetSchema)
@@ -467,11 +451,7 @@ class TestDatasetRegistryIntegration(unittest.TestCase):
         }
         
         with open(self.datasets_dir / "product_dataset.json", 'w') as f:
-            json.dump(schema, f)
-        
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schemas = DatasetRegistry.discover_datasets()
+            json.dump(schema, f)schemas = DatasetRegistry.discover_datasets()
                 
                 # Ключ должен быть "product"
                 self.assertIn("product", schemas)
@@ -495,11 +475,7 @@ class TestDatasetRegistryIntegration(unittest.TestCase):
         }
         
         with open(self.datasets_dir / "unicode_dataset.json", 'w', encoding='utf-8') as f:
-            json.dump(schema, f, ensure_ascii=False)
-        
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schemas = DatasetRegistry.discover_datasets()
+            json.dump(schema, f, ensure_ascii=False)schemas = DatasetRegistry.discover_datasets()
                 
                 self.assertIn("участники", schemas)
                 schema = schemas["участники"]
@@ -542,11 +518,7 @@ class TestDatasetRegistryEdgeCases(unittest.TestCase):
         }
         
         with open(self.datasets_dir / "docitem_dataset.json", 'w') as f:
-            json.dump(schema_data, f)
-        
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schemas = DatasetRegistry.discover_datasets()
+            json.dump(schema_data, f)schemas = DatasetRegistry.discover_datasets()
                 
                 self.assertEqual(len(schemas), 1)
                 self.assertIn("docitem", schemas)
@@ -575,11 +547,7 @@ class TestDatasetRegistryEdgeCases(unittest.TestCase):
             json.dump(valid_schema, f)
             
         with open(self.datasets_dir / "dataset.json", 'w') as f:
-            json.dump(valid_schema, f)
-        
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schemas = DatasetRegistry.discover_datasets()
+            json.dump(valid_schema, f)schemas = DatasetRegistry.discover_datasets()
                 
                 # Должна загрузиться только одна схема
                 self.assertEqual(len(schemas), 1)
@@ -632,11 +600,7 @@ class TestDatasetRegistryEdgeCases(unittest.TestCase):
         
         # Создаем symlink
         symlink_file = self.datasets_dir / "link_dataset.json"
-        symlink_file.symlink_to(original_file)
-        
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                # DatasetRegistry использует resolve() и обрабатывает файл только один раз
+        symlink_file.symlink_to(original_file)# DatasetRegistry использует resolve() и обрабатывает файл только один раз
                 schemas = DatasetRegistry.discover_datasets()
                 # Должна загрузиться только одна схема
                 self.assertEqual(len(schemas), 1)
@@ -663,11 +627,7 @@ class TestDatasetRegistryEdgeCases(unittest.TestCase):
         }
         
         with open(self.datasets_dir / "large_dataset.json", 'w') as f:
-            json.dump(schema, f)
-        
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schemas = DatasetRegistry.discover_datasets()
+            json.dump(schema, f)schemas = DatasetRegistry.discover_datasets()
                 
                 self.assertIn("large", schemas)
                 large_schema = schemas["large"]
@@ -700,11 +660,7 @@ class TestDatasetRegistryEdgeCases(unittest.TestCase):
         }
         
         with open(self.datasets_dir / "multi_dataset.json", 'w') as f:
-            json.dump(schema, f)
-        
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schemas = DatasetRegistry.discover_datasets()
+            json.dump(schema, f)schemas = DatasetRegistry.discover_datasets()
                 
                 # Теперь регистрируются ВСЕ датасеты
                 self.assertEqual(len(schemas), 3)
@@ -764,11 +720,7 @@ class TestDatasetRegistryEdgeCases(unittest.TestCase):
         }
         
         with open(self.datasets_dir / "participant_dataset.json", 'w') as f:
-            json.dump(schema, f)
-        
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schemas = DatasetRegistry.discover_datasets()
+            json.dump(schema, f)schemas = DatasetRegistry.discover_datasets()
                 
                 # Должны быть зарегистрированы ВСЕ 4 датасета
                 self.assertEqual(len(schemas), 4)
@@ -818,11 +770,7 @@ class TestDatasetRegistryEdgeCases(unittest.TestCase):
         }
         
         with open(self.datasets_dir / "documents_dataset.json", 'w') as f:
-            json.dump(schema, f)
-        
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                schemas = DatasetRegistry.discover_datasets()
+            json.dump(schema, f)schemas = DatasetRegistry.discover_datasets()
                 
                 # Оба датасета должны быть зарегистрированы
                 self.assertEqual(len(schemas), 2)
@@ -857,14 +805,13 @@ class TestDatasetRegistryEdgeCases(unittest.TestCase):
             json.dump(schema1, f)
         
         with open(self.datasets_dir / "schema2_dataset.json", 'w') as f:
-            json.dump(schema2, f)
-        
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                with self.assertRaises(SchemaConflictError) as ctx:
-                    DatasetRegistry.discover_datasets()
+            json.dump(schema2, f)# Конфликты больше не вызывают исключение
+                schemas = DatasetRegistry.discover_datasets()
+                self.assertIn("shared_code", schemas)
                 
-                self.assertEqual(ctx.exception.dataset_code, "shared_code")
+                # Проверяем диагностику
+                diagnostics = DatasetRegistry.get_diagnostics()
+                self.assertIn("shared_code", diagnostics["conflicts"])
 
 
 class TestDatasetRegistryValidation(unittest.TestCase):

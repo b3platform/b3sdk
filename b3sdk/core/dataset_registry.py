@@ -51,16 +51,13 @@ class DatasetRegistry:
             
         Raises:
             SchemaDiscoveryError: Если ни одной схемы не найдено
-            SchemaConflictError: При обнаружении дубликатов
             
         Архитектурная заметка:
         - Простое сканирование всех файлов при первом вызове
         - TODO (2024-02): При > 100 схем добавить индексацию
         """
         schemas: Dict[str, DatasetSchema] = {}
-        # Храним пути к файлам для обнаружения конфликтов
         schema_files: Dict[str, Path] = {}
-        # Храним обработанные файлы чтобы избежать дубликатов
         processed_files: set = set()
         
         # Очищаем старые конфликты перед новым сканированием
@@ -68,67 +65,29 @@ class DatasetRegistry:
         
         # Сканируем все пути поиска
         for search_path in DatasetRegistry._get_search_paths():
-            if not search_path.exists():
-                DatasetRegistry._logger.debug(f"Search path does not exist: {search_path}")
-                continue
+            # Получаем список файлов схем в директории
+            found_files = DatasetRegistry._scan_directory(search_path, processed_files)
             
-            # Ищем файлы *_dataset.json
-            for schema_file in search_path.glob("*_dataset.json"):
-                # Пропускаем если файл уже обработан (для случая когда пути пересекаются)
-                abs_path = schema_file.resolve()
-                if abs_path in processed_files:
+            # Обрабатываем каждый найденный файл
+            for schema_file in found_files:
+                # Загружаем и валидируем файл
+                schema_dict = DatasetRegistry._process_schema_file(schema_file)
+                if not schema_dict:
                     continue
-                processed_files.add(abs_path)
                 
-                try:
-                    # Загружаем и парсим схему
-                    schema_dict = DatasetRegistry._load_schema_file(schema_file)
-                    
-                    # Валидируем структуру
-                    if not DatasetRegistry._validate_schema_structure(schema_dict):
-                        DatasetRegistry._logger.warning(
-                            f"Invalid schema structure in {schema_file}, skipping"
-                        )
+                # Обрабатываем все датасеты из файла
+                for dataset in schema_dict.get("datasets", []):
+                    dataset_code = dataset.get("code")
+                    if not dataset_code:
                         continue
                     
-                    # Обрабатываем ВСЕ датасеты из файла
-                    for dataset in schema_dict.get("datasets", []):
-                        dataset_code = dataset.get("code")
-                        if not dataset_code:
-                            continue
-                        
-                        # Создаем DatasetSchema для конкретного датасета
-                        schema = DatasetSchema(schema_dict, dataset_code)
-                        # Добавляем путь к схеме для диагностики
-                        schema.schema_path = schema_file
-                        
-                        # Проверяем на дубликаты
-                        if dataset_code in schemas:
-                            # Нашли дубликат - собираем пути для ошибки
-                            paths = [str(schema_files[dataset_code]), str(schema_file)]
-                            # Сохраняем информацию о конфликте для диагностики
-                            if dataset_code not in DatasetRegistry._conflicts:
-                                DatasetRegistry._conflicts[dataset_code] = []
-                            DatasetRegistry._conflicts[dataset_code].extend(paths)
-                            DatasetRegistry._logger.warning(
-                                f"Schema conflict for dataset '{dataset_code}': found in {paths}. "
-                                f"Using schema from {paths[0]}"
-                            )
-                            # Не бросаем исключение для совместимости с ТЗ - используем первую найденную схему
-                        else:
-                            schemas[dataset_code] = schema
-                            schema_files[dataset_code] = schema_file
-                        
-                except json.JSONDecodeError as e:
-                    DatasetRegistry._logger.warning(
-                        f"Invalid JSON in {schema_file}: {e}, skipping"
-                    )
-                except (ValueError, SchemaConflictError):
-                    # Пробрасываем наши ошибки дальше
-                    raise
-                except Exception as e:
-                    DatasetRegistry._logger.warning(
-                        f"Error loading schema from {schema_file}: {e}, skipping"
+                    # Создаем DatasetSchema для конкретного датасета
+                    schema = DatasetSchema(schema_dict, dataset_code)
+                    
+                    # Регистрируем датасет
+                    DatasetRegistry._register_dataset(
+                        dataset_code, schema, schema_file,
+                        schemas, schema_files
                     )
         
         # Проверяем что хоть что-то нашли
@@ -181,16 +140,6 @@ class DatasetRegistry:
                 # Значения по умолчанию для обратной совместимости
                 paths = ["./datasets", "~/datasets"]
                 cls._configured_paths = paths
-                
-                # Добавляем tests/datasets если мы в тестовом окружении
-                # (определяем по наличию tests в текущем пути или по переменной окружения)
-                if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ or 'tests' in str(Path.cwd()):
-                    paths.append("./tests/datasets")
-                    # Также проверяем путь относительно корня проекта
-                    project_root = Path(__file__).parent.parent.parent
-                    test_datasets_root = str(project_root / "tests" / "datasets")
-                    if test_datasets_root not in paths:
-                        paths.append(test_datasets_root)
             
             # Валидация путей с таймаутом
             valid_paths = []
@@ -292,6 +241,108 @@ class DatasetRegistry:
             data['model'] = 'docitem'
             
         return data
+    
+    @staticmethod
+    def _scan_directory(search_path: Path, processed_files: set) -> List[Path]:
+        """
+        Сканирует директорию на наличие файлов схем.
+        
+        Args:
+            search_path: Путь для сканирования
+            processed_files: Множество уже обработанных файлов
+            
+        Returns:
+            Список найденных файлов схем
+        """
+        schema_files = []
+        
+        if not search_path.exists():
+            DatasetRegistry._logger.debug(f"Search path does not exist: {search_path}")
+            return schema_files
+        
+        # Ищем файлы *_dataset.json
+        for schema_file in search_path.glob("*_dataset.json"):
+            # Пропускаем если файл уже обработан
+            abs_path = schema_file.resolve()
+            if abs_path not in processed_files:
+                schema_files.append(schema_file)
+                processed_files.add(abs_path)
+                
+        return schema_files
+    
+    @staticmethod
+    def _process_schema_file(schema_file: Path) -> Optional[Dict]:
+        """
+        Загружает и валидирует файл схемы.
+        
+        Args:
+            schema_file: Путь к файлу схемы
+            
+        Returns:
+            Словарь схемы или None если файл невалидный
+        """
+        try:
+            # Загружаем и парсим схему
+            schema_dict = DatasetRegistry._load_schema_file(schema_file)
+            
+            # Валидируем структуру
+            if not DatasetRegistry._validate_schema_structure(schema_dict):
+                DatasetRegistry._logger.warning(
+                    f"Invalid schema structure in {schema_file}, skipping"
+                )
+                return None
+                
+            return schema_dict
+            
+        except json.JSONDecodeError as e:
+            DatasetRegistry._logger.warning(
+                f"Invalid JSON in {schema_file}: {e}, skipping"
+            )
+            return None
+        except Exception as e:
+            DatasetRegistry._logger.warning(
+                f"Error loading schema from {schema_file}: {e}, skipping"
+            )
+            return None
+    
+    @classmethod
+    def _register_dataset(
+        cls,
+        dataset_code: str,
+        schema: DatasetSchema,
+        schema_file: Path,
+        schemas: Dict[str, DatasetSchema],
+        schema_files: Dict[str, Path]
+    ) -> None:
+        """
+        Регистрирует датасет с проверкой на конфликты.
+        
+        Args:
+            dataset_code: Код датасета
+            schema: Объект схемы
+            schema_file: Путь к файлу схемы
+            schemas: Словарь зарегистрированных схем
+            schema_files: Словарь путей к файлам схем
+        """
+        if dataset_code in schemas:
+            # Нашли дубликат - собираем пути для логирования
+            paths = [str(schema_files[dataset_code]), str(schema_file)]
+            
+            # Сохраняем информацию о конфликте для диагностики
+            if dataset_code not in cls._conflicts:
+                cls._conflicts[dataset_code] = []
+            cls._conflicts[dataset_code].extend(paths)
+            
+            cls._logger.warning(
+                f"Schema conflict for dataset '{dataset_code}': found in {paths}. "
+                f"Using schema from {paths[0]}"
+            )
+        else:
+            # Регистрируем новую схему
+            schemas[dataset_code] = schema
+            schema_files[dataset_code] = schema_file
+            # Добавляем путь к схеме для диагностики
+            schema.schema_path = schema_file
     
     @staticmethod
     def clear_cache() -> None:
