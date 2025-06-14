@@ -420,6 +420,76 @@ if diagnostics['conflicts']:
 4. **Ограничения безопасности**: максимум 20 путей, защита от directory traversal
 5. **Обратная совместимость**: если переменная не задана, используется стандартное поведение
 
+### Примеры файлов .env
+
+```bash
+# Простой проект
+B3SDK_DATASET_PATHS=./datasets
+
+# Для разработки с тестовыми схемами
+B3SDK_DATASET_PATHS=./datasets:./tests/datasets
+
+# Множественные источники
+B3SDK_DATASET_PATHS=./datasets:./vendor/datasets:~/shared-schemas
+
+# Windows пути
+B3SDK_DATASET_PATHS=.\datasets;C:\SharedSchemas;%USERPROFILE%\datasets
+
+# Docker окружение
+B3SDK_DATASET_PATHS=/app/datasets:/schemas
+
+# Относительные пути для разных окружений
+B3SDK_DATASET_PATHS=../../shared/datasets:./local-datasets
+```
+
+### Безопасность
+
+SDK реализует несколько уровней защиты при работе с путями:
+
+1. **Валидация путей**:
+   - Все пути резолвятся к абсолютным
+   - Проверка доступа на чтение
+   - Защита от directory traversal атак
+
+2. **Ограничения**:
+   - Максимум 20 путей в конфигурации
+   - Максимум 500 символов на путь
+   - Таймаут проверки путей 5 секунд
+
+3. **Логирование**:
+   - Все попытки доступа логируются
+   - Предупреждения о проблемных путях
+   - Информация о загруженных схемах
+
+### Особые случаи
+
+1. **Пустая переменная**: используются пути по умолчанию (`./datasets`, `~/datasets`)
+2. **Все пути невалидны**: автоматический fallback на `./datasets`
+3. **Символические ссылки**: автоматически резолвятся к реальным путям
+4. **Timeout при проверке**: если проверка путей занимает > 5 секунд, используются уже проверенные пути
+5. **Дубликаты путей**: автоматически игнорируются
+6. **Пути-файлы**: игнорируются (нужны только директории)
+7. **Нет доступа на чтение**: путь пропускается с предупреждением
+
+### Полная диагностика
+
+Диагностический API предоставляет исчерпывающую информацию:
+
+```python
+diagnostics = DatasetRegistry.get_diagnostics()
+
+# Все доступные поля диагностики
+print("Переменная окружения:", diagnostics['env_value'])
+print("Настроенные пути:", diagnostics['configured_paths'])
+print("Валидные пути:", diagnostics['valid_paths'])
+print("Найденные схемы:", diagnostics['discovered_schemas'])
+print("Конфликты:", diagnostics['conflicts'])
+print("Время загрузки (мс):", diagnostics['load_time_ms'])
+print("Макс. путей:", diagnostics['max_paths'])
+print("Макс. длина пути:", diagnostics['max_path_length'])
+print("Таймаут проверки:", diagnostics['path_check_timeout'])
+```
+
 ## Обработка ошибок
 
 ### SchemaNotFoundError

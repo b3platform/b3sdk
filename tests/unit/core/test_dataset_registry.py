@@ -51,13 +51,13 @@ class TestDatasetRegistryBasics(unittest.TestCase):
     
     def test_discover_datasets_empty_directories(self):
         """При отсутствии схем должна быть ошибка NoSchemasFoundError."""
-        with patch('b3sdk.core.dataset_registry.Path.cwd', return_value=Path(self.test_dir)):
-            with patch('b3sdk.core.dataset_registry.Path.home', return_value=Path(self.test_dir)):
-                with self.assertRaises(SchemaDiscoveryError) as ctx:
-                    DatasetRegistry.discover_datasets()
-                
-                # Проверяем что это именно no_schemas ошибка
-                self.assertIn("No dataset schemas found", str(ctx.exception))
+        # Используем переменную окружения для указания путей
+        with patch.dict('os.environ', {'B3SDK_DATASET_PATHS': str(self.datasets_dir)}):
+            with self.assertRaises(SchemaDiscoveryError) as ctx:
+                DatasetRegistry.discover_datasets()
+            
+            # Проверяем что это именно no_schemas ошибка
+            self.assertIn("No dataset schemas found", str(ctx.exception))
     
     def test_discover_datasets_single_schema(self):
         """Одна схема должна успешно загружаться."""

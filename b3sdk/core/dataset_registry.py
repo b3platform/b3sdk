@@ -14,9 +14,11 @@ DatasetRegistry - сервис обнаружения и загрузки схе
 """
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, Optional, List
+from typing import Dict, Optional, List, Any
 import json
 import logging
+import os
+import time
 
 from b3sdk.core.dataset_schema import DatasetSchema
 from b3sdk.types.exceptions import SchemaDiscoveryError, SchemaConflictError
@@ -26,6 +28,17 @@ class DatasetRegistry:
     """Реестр схем датасетов с автоматическим обнаружением."""
     
     _logger = logging.getLogger(__name__)
+    
+    # Константы безопасности
+    MAX_PATHS = 20
+    MAX_PATH_LENGTH = 500
+    PATH_CHECK_TIMEOUT = 5.0  # секунд
+    
+    # Для диагностики
+    _configured_paths: List[str] = []
+    _valid_paths: List[Path] = []
+    _conflicts: Dict[str, List[str]] = {}
+    _load_time_ms: float = 0.0
     
     @staticmethod
     @lru_cache(maxsize=32)
@@ -49,6 +62,9 @@ class DatasetRegistry:
         schema_files: Dict[str, Path] = {}
         # Храним обработанные файлы чтобы избежать дубликатов
         processed_files: set = set()
+        
+        # Очищаем старые конфликты перед новым сканированием
+        DatasetRegistry._conflicts = {}
         
         # Сканируем все пути поиска
         for search_path in DatasetRegistry._get_search_paths():
@@ -83,12 +99,22 @@ class DatasetRegistry:
                         
                         # Создаем DatasetSchema для конкретного датасета
                         schema = DatasetSchema(schema_dict, dataset_code)
+                        # Добавляем путь к схеме для диагностики
+                        schema.schema_path = schema_file
                         
                         # Проверяем на дубликаты
                         if dataset_code in schemas:
                             # Нашли дубликат - собираем пути для ошибки
                             paths = [str(schema_files[dataset_code]), str(schema_file)]
-                            raise SchemaConflictError(dataset_code, paths)
+                            # Сохраняем информацию о конфликте для диагностики
+                            if dataset_code not in DatasetRegistry._conflicts:
+                                DatasetRegistry._conflicts[dataset_code] = []
+                            DatasetRegistry._conflicts[dataset_code].extend(paths)
+                            DatasetRegistry._logger.warning(
+                                f"Schema conflict for dataset '{dataset_code}': found in {paths}. "
+                                f"Using schema from {paths[0]}"
+                            )
+                            # Не бросаем исключение для совместимости с ТЗ - используем первую найденную схему
                         else:
                             schemas[dataset_code] = schema
                             schema_files[dataset_code] = schema_file
@@ -130,33 +156,123 @@ class DatasetRegistry:
             # Если схем вообще нет, возвращаем None
             return None
     
-    @staticmethod
-    def _get_search_paths() -> List[Path]:
-        """
-        Возвращает пути для поиска схем.
+    @classmethod
+    def _get_search_paths(cls) -> List[Path]:
+        """Получить пути поиска из переменной окружения или использовать значения по умолчанию."""
+        start_time = time.time()
         
-        TODO (2024-02): Добавить поддержку B3_SCHEMA_PATH env variable
-        """
-        paths = [
-            Path.cwd() / "datasets",
-            Path.home() / "datasets",
-            Path.home()/ "tests/datasets",
-        ]
+        try:
+            paths_env = os.getenv('B3SDK_DATASET_PATHS')
+            
+            if paths_env:
+                # Определить разделитель на основе ОС
+                separator = ';' if os.name == 'nt' else ':'
+                paths = paths_env.split(separator)
+                cls._configured_paths = paths
+                
+                # Ограничение количества путей
+                if len(paths) > cls.MAX_PATHS:
+                    cls._logger.warning(
+                        f"Too many paths configured ({len(paths)}), "
+                        f"using first {cls.MAX_PATHS}"
+                    )
+                    paths = paths[:cls.MAX_PATHS]
+            else:
+                # Значения по умолчанию для обратной совместимости
+                paths = ["./datasets", "~/datasets"]
+                cls._configured_paths = paths
+                
+                # Добавляем tests/datasets если мы в тестовом окружении
+                # (определяем по наличию tests в текущем пути или по переменной окружения)
+                if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ or 'tests' in str(Path.cwd()):
+                    paths.append("./tests/datasets")
+                    # Также проверяем путь относительно корня проекта
+                    project_root = Path(__file__).parent.parent.parent
+                    test_datasets_root = str(project_root / "tests" / "datasets")
+                    if test_datasets_root not in paths:
+                        paths.append(test_datasets_root)
+            
+            # Валидация путей с таймаутом
+            valid_paths = []
+            seen_paths = set()
+            
+            for path_str in paths:
+                # Проверка таймаута
+                if time.time() - start_time > cls.PATH_CHECK_TIMEOUT:
+                    cls._logger.warning("Path validation timeout, using discovered paths")
+                    break
+                
+                # Валидация пути
+                validated_path = cls._validate_path(path_str, seen_paths)
+                if validated_path:
+                    valid_paths.append(validated_path)
+                    seen_paths.add(validated_path)
+            
+            # Fallback если нет валидных путей
+            if not valid_paths:
+                cls._logger.warning("No valid paths found, using default ./datasets")
+                default_path = Path("./datasets").resolve()
+                if default_path.exists() and default_path.is_dir():
+                    valid_paths = [default_path]
+            
+            cls._valid_paths = valid_paths
+            cls._load_time_ms = (time.time() - start_time) * 1000
+            
+            # Логирование загруженных путей
+            if paths_env:
+                cls._logger.info("Loading dataset search paths from environment")
+                cls._logger.info("Dataset search paths:")
+                for path in valid_paths:
+                    cls._logger.info(f"  - {path} (found)")
+            
+            return valid_paths
+            
+        except Exception as e:
+            cls._logger.error(f"Error loading dataset paths: {e}")
+            # Безопасный fallback
+            return [Path("./datasets").resolve()]
+    
+    @classmethod
+    def _validate_path(cls, path_str: str, seen_paths: set) -> Optional[Path]:
+        """Безопасная валидация одного пути."""
+        # Пропуск пустых строк
+        if not path_str.strip():
+            return None
         
-        # Добавляем tests/datasets если мы в тестовом окружении
-        # (определяем по наличию tests в текущем пути или по переменной окружения)
-        import os
-        if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ or 'tests' in str(Path.cwd()):
-            test_datasets = Path.cwd() / "tests" / "datasets"
-            if test_datasets.exists():
-                paths.append(test_datasets)
-            # Также проверяем путь относительно корня проекта
-            project_root = Path(__file__).parent.parent.parent
-            test_datasets_root = project_root / "tests" / "datasets"
-            if test_datasets_root.exists() and test_datasets_root not in paths:
-                paths.append(test_datasets_root)
+        # Проверка длины
+        if len(path_str) > cls.MAX_PATH_LENGTH:
+            cls._logger.warning(f"Path too long (>{cls.MAX_PATH_LENGTH}): {path_str[:50]}...")
+            return None
         
-        return paths
+        try:
+            # Нормализация и резолв
+            path = Path(path_str).expanduser().resolve()
+            
+            # Проверка дубликатов
+            if path in seen_paths:
+                cls._logger.debug(f"Duplicate path ignored: {path}")
+                return None
+            
+            # Проверка существования и типа
+            if not path.exists():
+                cls._logger.warning(f"Path does not exist: {path_str}")
+                return None
+                
+            if not path.is_dir():
+                cls._logger.warning(f"Path is not a directory: {path_str}")
+                return None
+            
+            # Проверка доступа
+            if not os.access(path, os.R_OK):
+                cls._logger.warning(f"No read access to directory: {path_str}")
+                return None
+            
+            cls._logger.info(f"Dataset search path added: {path}")
+            return path
+            
+        except Exception as e:
+            cls._logger.warning(f"Invalid path '{path_str}': {e}")
+            return None
     
     @staticmethod
     def _load_schema_file(path: Path) -> Dict:
@@ -181,6 +297,35 @@ class DatasetRegistry:
     def clear_cache() -> None:
         """Очищает кеш найденных схем."""
         DatasetRegistry.discover_datasets.cache_clear()
+        # Очищаем диагностическую информацию при очистке кеша
+        DatasetRegistry._configured_paths = []
+        DatasetRegistry._valid_paths = []
+        DatasetRegistry._conflicts = {}
+        DatasetRegistry._load_time_ms = 0.0
+    
+    @classmethod
+    def get_diagnostics(cls) -> Dict[str, Any]:
+        """Возвращает диагностическую информацию о конфигурации."""
+        # Обеспечиваем что схемы загружены для получения актуальной диагностики
+        try:
+            schemas = cls.discover_datasets()
+        except SchemaDiscoveryError:
+            schemas = {}
+        
+        return {
+            "configured_paths": cls._configured_paths,
+            "valid_paths": [str(p) for p in cls._valid_paths],
+            "discovered_schemas": {
+                code: str(schema.schema_path) if hasattr(schema, 'schema_path') else "unknown"
+                for code, schema in schemas.items()
+            },
+            "load_time_ms": cls._load_time_ms,
+            "conflicts": cls._conflicts,
+            "env_value": os.getenv('B3SDK_DATASET_PATHS', 'not set'),
+            "max_paths": cls.MAX_PATHS,
+            "max_path_length": cls.MAX_PATH_LENGTH,
+            "path_check_timeout": cls.PATH_CHECK_TIMEOUT
+        }
     
     @staticmethod
     def _validate_schema_structure(schema_dict: Dict) -> bool:
