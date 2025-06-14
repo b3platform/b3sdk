@@ -123,7 +123,7 @@ class DatasetRegistry:
         try:
             paths_env = os.getenv('B3SDK_DATASET_PATHS')
             
-            if paths_env:
+            if paths_env and paths_env.strip():  # Проверяем что не пустая строка
                 # Определить разделитель на основе ОС
                 separator = ';' if os.name == 'nt' else ':'
                 paths = paths_env.split(separator)
@@ -155,14 +155,13 @@ class DatasetRegistry:
                 validated_path = cls._validate_path(path_str, seen_paths)
                 if validated_path:
                     valid_paths.append(validated_path)
-                    seen_paths.add(validated_path)
             
             # Fallback если нет валидных путей
             if not valid_paths:
                 cls._logger.warning("No valid paths found, using default ./datasets")
                 default_path = Path("./datasets").resolve()
-                if default_path.exists() and default_path.is_dir():
-                    valid_paths = [default_path]
+                # Для тестов и совместимости возвращаем путь даже если он не существует
+                valid_paths = [default_path]
             
             cls._valid_paths = valid_paths
             cls._load_time_ms = (time.time() - start_time) * 1000
@@ -215,6 +214,9 @@ class DatasetRegistry:
             if not os.access(path, os.R_OK):
                 cls._logger.warning(f"No read access to directory: {path_str}")
                 return None
+            
+            # Добавляем в seen_paths здесь, если все проверки пройдены
+            seen_paths.add(path)
             
             cls._logger.info(f"Dataset search path added: {path}")
             return path
