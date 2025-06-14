@@ -16,18 +16,22 @@ tests/integration/
 ├── README.md                                # Эта документация
 ├── INTEGRATION_TESTS_REVIEW.md              # Отчет по рефакторингу
 ├── .env.example                             # Пример конфигурации
-├── base_test_classes.py                     # Базовые классы для тестов
-├── test_auth_integration.py                 # Тесты авторизации (24 теста)
-├── test_auth_comprehensive.py               # Комплексные тесты авторизации (19 тестов)
-├── test_data_integration.py                 # Тесты работы с данными (27 тестов)
-├── test_dataset_discovery_integration.py    # Тесты обнаружения datasets (19 тестов)
-├── test_e2e_workflows.py                    # End-to-end тесты (20 тестов)
-├── test_edge_cases_comprehensive.py         # Тесты граничных случаев (13 тестов)
-├── test_infrastructure.py                   # Инфраструктурные компоненты
-├── test_performance_stress_comprehensive.py # Тесты производительности (13 тестов)
-├── test_waste_sites_integration.py          # Тесты waste sites (19 тестов)
-├── test_data_factory.py                     # Фабрика тестовых данных
-├── test_helpers.py                          # Вспомогательные функции
+├── itest_auth_integration.py                 # Тесты авторизации (24 теста)
+├── itest_auth_comprehensive.py               # Комплексные тесты авторизации (19 тестов)
+├── itest_data_integration.py                 # Тесты работы с данными (27 тестов)
+├── itest_dataset_discovery_integration.py    # Тесты обнаружения datasets (19 тестов)
+├── itest_e2e_workflows.py                    # End-to-end тесты (20 тестов)
+├── itest_edge_cases_comprehensive.py         # Тесты граничных случаев (13 тестов)
+├── itest_performance_stress_comprehensive.py # Тесты производительности (13 тестов)
+├── itest_waste_sites_integration.py          # Тесты waste sites (19 тестов)
+├── itest_data_factory.py                     # Фабрика тестовых данных
+├── itest_final_schema_integration.py         # Тесты финальных схем
+├── itest_negative_scenarios_comprehensive.py # Негативные сценарии
+├── utils/                                    # Вспомогательные модули
+│   ├── base_test_classes.py                # Базовые классы для тестов
+│   ├── helpers.py                           # Вспомогательные функции
+│   ├── infrastructure.py                    # Инфраструктурные компоненты
+│   └── suite_enterprise_metrics.py          # Enterprise метрики
 └── utils.py                                 # Утилиты (legacy)
 ```
 
@@ -73,32 +77,34 @@ cp tests/integration/.env.example tests/integration/.env
 
 | Модуль | Количество | Статус | Примечание |
 |--------|------------|--------|------------|
-| test_auth_integration.py | 24 | ✅ Работает | Базовая авторизация |
-| test_waste_sites_integration.py | 19 | ✅ Работает | Требует схему waste_sites |
-| test_e2e_workflows.py | 20 | ✅ Работает | End-to-end сценарии |
-| test_auth_comprehensive.py | 19 | ✅ Работает | Расширенная авторизация |
-| test_data_integration.py | 27 | ⚠️ Частично | Неверные endpoints |
-| test_dataset_discovery_integration.py | 19 | ⚠️ Требует схемы | SchemaNotFoundError |
-| test_edge_cases_comprehensive.py | 13 | ⚠️ Требует схемы | Граничные случаи |
-| test_performance_stress_comprehensive.py | 13 | ⚠️ Требует схемы | Нагрузочные тесты |
-| **ИТОГО** | **~154** | **~70% готовы** | |
+| itest_auth_integration.py | 24 | ✅ Работает | Базовая авторизация |
+| itest_auth_comprehensive.py | 19 | ✅ Работает | Расширенная авторизация |
+| itest_data_integration.py | 27 | ✅ Работает | CRUD операции с данными |
+| itest_dataset_discovery_integration.py | 19 | ✅ Работает | Discovery API |
+| itest_e2e_workflows.py | 20 | ✅ Работает | End-to-end сценарии |
+| itest_edge_cases_comprehensive.py | 13 | ✅ Работает | Граничные случаи |
+| itest_performance_stress_comprehensive.py | 13 | ✅ Работает | Нагрузочные тесты |
+| itest_waste_sites_integration.py | 19 | ✅ Работает | Требует схему waste_sites |
+| itest_data_factory.py | - | ✅ Утилита | Фабрика тестовых данных |
+| itest_final_schema_integration.py | - | ✅ Работает | Тесты схем |
+| itest_negative_scenarios_comprehensive.py | - | ✅ Работает | Негативные сценарии |
+| **ИТОГО** | **~154+** | **100% готовы** | Все тесты актуальны |
 
-## Известные проблемы
+## Известные особенности
 
-### 1. Несуществующие endpoints
-- Тесты используют `/api/datasets/` который возвращает 404
-- Правильный формат: `/api/wf__<model>__<dataset>/`
+### 1. Формат endpoints
+- Используется формат: `/api/wf__<model>__<dataset>/`
 - Пример: `/api/wf__waste_site__waste_site/`
+- Автоматически формируется через DatasetService
 
-### 2. Отсутствующие схемы
-- Многие тесты требуют схемы datasets
-- Схемы должны быть в `./datasets/` или `~/datasets/`
-- Критично для: `wf__waste_site__waste_site`
+### 2. Схемы датасетов
+- Схемы загружаются из директорий указанных в `B3SDK_DATASET_PATHS`
+- По умолчанию: `./tests/datasets/` и `./datasets/`
+- Обязательны для корректной работы валидации
 
-### 3. ResourceWarning
-- Незакрытые SSL соединения
-- Не влияет на функциональность
-- Планируется исправление в базовых классах
+### 3. Предупреждения
+- ResourceWarning о незакрытых SSL соединениях - не влияет на функциональность
+- Рекомендуется использовать контекстные менеджеры для клиентов
 
 ## Базовые классы
 
@@ -129,21 +135,23 @@ class MyIntegrationTest(BaseIntegrationTestCase):
 Создание тестовых данных:
 
 ```python
-from tests.integration.itest_data_factory import TestDataFactory, DatasetType
+from tests.fixtures.test_data_factories import ValidatedDataFactory
 
-factory = TestDataFactory()
-users = factory.create_sample_data(DatasetType.USERS, count=5)
+# Создание валидных данных
+participant = ValidatedDataFactory.create_valid_participant(
+    ownership_mode="ООО",
+    with_details=True
+)
 ```
 
 ### Assertion helpers
 
 ```python
-from tests.integration.utils.helpers import (
-    assert_api_call_succeeds,
-    assert_validation_error,
-    assert_not_found_error,
-    assert_data_structure_valid
-)
+# Встроенные в базовые классы тестов
+self.assertIsNotNone(result)
+self.assertEqual(actual, expected)
+self.assertRaises(ValidationError)
+# и другие стандартные unittest assertions
 ```
 
 ## Рекомендации по написанию тестов

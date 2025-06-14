@@ -173,14 +173,7 @@ class TestValidation(BaseUnitTestCase):
 
 ### Настройка окружения
 
-Создайте файл `.env` в корне проекта:
-
-```env
-B3_TEST_URL=https://app.test.oc.big3.ru
-B3_TEST_USERNAME=admin
-B3_TEST_PASSWORD=yt45dEkQ
-SKIP_INTEGRATION_TESTS=false
-```
+Конфигурация для интеграционных тестов описана в [CLAUDE.md](../CLAUDE.md#интеграционные-тесты). Создайте файл `.env` в корне проекта с необходимыми переменными окружения.
 
 ### Базовый интеграционный тест
 
@@ -312,31 +305,22 @@ class TestCompanyRegistrationScenario(BaseScenarioTestCase):
 
 ## 🚀 Запуск тестов
 
-### Все тесты
+> **Примечание**: Команды запуска тестов с правильными путями к виртуальному окружению находятся в [CLAUDE.md](../CLAUDE.md#тестирование) в корне проекта.
 
-```bash
-# Модульные тесты (unit tests) с .env из корня проекта
-/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest discover -s tests -p "test_*.py" -t . -v
+### Паттерны запуска
 
-# Интеграционные тесты (integration tests) с .env из корня проекта
-/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest discover -s tests/integration -p "itest_*.py" -t . -v
+Для запуска конкретных тестов используйте следующие паттерны:
 
-# Сценарные тесты
-/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest discover -s tests/scenarios -p "test_*.py" -t . -v
-```
+- **Один файл**: `python -m unittest tests.unit.core.test_dataset_registry -v`
+- **Один класс**: `python -m unittest tests.unit.core.test_dataset_registry.TestDatasetRegistry -v`
+- **Один метод**: `python -m unittest tests.unit.core.test_dataset_registry.TestDatasetRegistry.test_get_schema_returns_valid_schema -v`
 
-### Конкретный тест
+### IDE интеграция
 
-```bash
-# Один файл
-/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.unit.core.test_dataset_registry -v
-
-# Один класс
-/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.unit.core.test_dataset_registry.TestDatasetRegistry -v
-
-# Один метод
-/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.unit.core.test_dataset_registry.TestDatasetRegistry.test_get_schema_returns_valid_schema -v
-```
+В PyCharm и других IDE тесты запускаются через встроенный интерфейс:
+- Правый клик на файле/классе/методе → Run 'Unittest ...'
+- Зеленая стрелка в gutter рядом с определением теста
+- Конфигурации запуска (Run Configurations) для групп тестов
 
 ## 💡 Best Practices
 
