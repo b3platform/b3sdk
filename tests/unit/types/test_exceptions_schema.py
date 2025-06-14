@@ -14,30 +14,34 @@ from b3sdk.types.exceptions import (
     DatasetFieldValidationError
 )
 
+# Импортируем константы и базовый класс
+from tests.constants import TestDatasets
+from tests.unit.base import BaseUnitTest
 
-class TestSchemaExceptions(unittest.TestCase):
+
+class TestSchemaExceptions(BaseUnitTest):
     """Тесты исключений для работы со схемами."""
     
     def test_schema_discovery_error_basic(self):
         """SchemaDiscoveryError должен хранить базовую информацию об ошибке."""
-        error = SchemaDiscoveryError("Test error", dataset_code="test_dataset")
+        error = SchemaDiscoveryError("Test error", dataset_code=TestDatasets.TEST_DATASET.value)
         self.assertEqual(str(error), "Test error")
-        self.assertEqual(error.dataset_code, "test_dataset")
+        self.assertEqual(error.dataset_code, TestDatasets.TEST_DATASET.value)
         self.assertIsInstance(error, B3SDKException)
     
     def test_schema_not_found_with_paths(self):
         """SchemaDiscoveryError должен форматировать сообщение с путями поиска."""
         paths = ["/path1", "/path2"]
-        error = SchemaDiscoveryError.not_found("test_dataset", paths)
+        error = SchemaDiscoveryError.not_found(TestDatasets.TEST_DATASET.value, paths)
         
         error_message = str(error)
-        self.assertIn("test_dataset", error_message)
+        self.assertIn(TestDatasets.TEST_DATASET.value, error_message)
         self.assertIn("/path1", error_message)
         self.assertIn("/path2", error_message)
         self.assertIn("not found", error_message.lower())
         
         # Проверяем сохранение данных
-        self.assertEqual(error.dataset_code, "test_dataset")
+        self.assertEqual(error.dataset_code, TestDatasets.TEST_DATASET.value)
         self.assertEqual(error.searched_paths, paths)
     
     def test_no_schemas_found(self):
@@ -57,16 +61,16 @@ class TestSchemaExceptions(unittest.TestCase):
     def test_schema_conflict_error(self):
         """SchemaConflictError должен показывать конфликтующие пути."""
         paths = ["/schema1.json", "/schema2.json"]
-        error = SchemaConflictError("test_dataset", paths)
+        error = SchemaConflictError(TestDatasets.TEST_DATASET.value, paths)
         
         error_message = str(error)
         self.assertIn("Multiple schemas", error_message)
-        self.assertIn("test_dataset", error_message)
+        self.assertIn(TestDatasets.TEST_DATASET.value, error_message)
         self.assertIn("/schema1.json", error_message)
         self.assertIn("/schema2.json", error_message)
         
         # Проверяем атрибуты
-        self.assertEqual(error.dataset_code, "test_dataset")
+        self.assertEqual(error.dataset_code, TestDatasets.TEST_DATASET.value)
         self.assertEqual(error.conflicting_paths, paths)
         self.assertIsInstance(error, SchemaDiscoveryError)
     

@@ -9,8 +9,12 @@
 import unittest
 from unittest.mock import Mock, patch
 
+# Импортируем константы и базовый класс
+from tests.constants import TestDatasets
+from tests.unit.base import BaseUnitTest
 
-class TestFieldExpressions(unittest.TestCase):
+
+class TestFieldExpressions(BaseUnitTest):
     """Тесты F() объектов и выражений полей."""
     
     def test_f_object_creation(self):
@@ -133,7 +137,7 @@ class TestFieldExpressions(unittest.TestCase):
         self.assertIsNot(expr1, base_expr)
 
 
-class TestBackwardCompatibility(unittest.TestCase):
+class TestBackwardCompatibility(BaseUnitTest):
     """Тесты обратной совместимости."""
     
     def setUp(self):
@@ -145,7 +149,7 @@ class TestBackwardCompatibility(unittest.TestCase):
         os.environ['B3SDK_USE_MOCK_TRANSPORT'] = 'true'
         
         self.client = B3Client("https://api.test.com", "test_token")
-        self.participants = self.client.dataset("participants")
+        self.participants = self.client.dataset(TestDatasets.PARTICIPANTS.value)
     
     def test_filter_with_kwargs(self):
         """Тест filter() с kwargs (старый стиль)."""
@@ -186,7 +190,7 @@ class TestBackwardCompatibility(unittest.TestCase):
         self.assertIsInstance(results, list)
 
 
-class TestDatasetAPI(unittest.TestCase):
+class TestDatasetAPI(BaseUnitTest):
     """Тесты для DatasetRepository API."""
     
     def setUp(self):
@@ -198,7 +202,7 @@ class TestDatasetAPI(unittest.TestCase):
         os.environ['B3SDK_USE_MOCK_TRANSPORT'] = 'true'
         
         self.client = B3Client("https://api.test.com", "test_token")
-        self.participants = self.client.dataset("participants")
+        self.participants = self.client.dataset(TestDatasets.PARTICIPANTS.value)
     
     def test_dataset_has_all_crud_methods(self):
         """Тест наличия всех CRUD методов в DatasetRepository."""
@@ -274,7 +278,7 @@ class TestDatasetAPI(unittest.TestCase):
             self.assertTrue(len(results) > 0 or 'data' in results or 'results' in results)
 
 
-class TestEventsAPI(unittest.TestCase):
+class TestEventsAPI(BaseUnitTest):
     """Тесты для декораторов событий."""
     
     def test_placeholder(self):

@@ -13,8 +13,12 @@ import sys
 from pathlib import Path
 from unittest.mock import patch, Mock
 
+# Импортируем константы и базовый класс
+from tests.constants import TestDatasets
+from tests.unit.base import BaseUnitTest
 
-class TestB3ClientBasic(unittest.TestCase):
+
+class TestB3ClientBasic(BaseUnitTest):
     """Тесты базовой функциональности B3Client."""
     
     def setUp(self):
@@ -26,8 +30,8 @@ class TestB3ClientBasic(unittest.TestCase):
         # Создаем мок схемы по умолчанию
         from b3sdk.core.dataset_schema import DatasetSchema
         self.mock_schema = Mock(spec=DatasetSchema)
-        self.mock_schema.model_code = "territories"
-        self.mock_schema.dataset_code = "territories"
+        self.mock_schema.model_code = TestDatasets.TERRITORIES.value
+        self.mock_schema.dataset_code = TestDatasets.TERRITORIES.value
         
         # По умолчанию возвращаем схему
         self.mock_registry.get_schema.return_value = self.mock_schema
@@ -55,11 +59,11 @@ class TestB3ClientBasic(unittest.TestCase):
         client = B3Client("https://api.test.com", "test_token")
         
         # Act
-        boroughs = client.dataset("boroughs")
+        boroughs = client.dataset(TestDatasets.BOROUGHS.value)
         
         # Assert
-        self.assertEqual(boroughs.dataset_code, "boroughs")
-        self.assertEqual(boroughs.full_dataset_code, "wf__boroughs__boroughs")
+        self.assertEqual(boroughs.dataset_code, TestDatasets.BOROUGHS.value)
+        self.assertEqual(boroughs.full_dataset_code, f"wf__{TestDatasets.BOROUGHS.value}__{TestDatasets.BOROUGHS.value}")
         self.assertIsNotNone(boroughs.transport)
     
     def test_dataset_repository_caching(self):
@@ -69,8 +73,8 @@ class TestB3ClientBasic(unittest.TestCase):
         client = B3Client("https://api.test.com", "test_token")
         
         # Act
-        boroughs1 = client.dataset("boroughs")
-        boroughs2 = client.dataset("boroughs")
+        boroughs1 = client.dataset(TestDatasets.BOROUGHS.value)
+        boroughs2 = client.dataset(TestDatasets.BOROUGHS.value)
         
         # Assert - должны получить тот же объект
         self.assertIs(boroughs1, boroughs2)
@@ -81,11 +85,11 @@ class TestB3ClientBasic(unittest.TestCase):
         from b3sdk import B3Client
         
         with B3Client("https://api.test.com", "test_token") as client:
-            boroughs = client.dataset("boroughs")
+            boroughs = client.dataset(TestDatasets.BOROUGHS.value)
             
             # Assert - внутри контекста все должно работать
             self.assertIsNotNone(boroughs)
-            self.assertEqual(boroughs.dataset_code, "boroughs")
+            self.assertEqual(boroughs.dataset_code, TestDatasets.BOROUGHS.value)
     
     def test_custom_transport_injection(self):
         """Тест инъекции кастомного транспорта."""
@@ -109,7 +113,7 @@ class TestB3ClientBasic(unittest.TestCase):
         
         # Assert
         self.assertIs(client.transport, mock_transport)
-        boroughs = client.dataset("boroughs")
+        boroughs = client.dataset(TestDatasets.BOROUGHS.value)
         result = boroughs.create({"name": "Test"})
         
         # Проверяем что валидация была вызвана
@@ -120,7 +124,7 @@ class TestB3ClientBasic(unittest.TestCase):
         self.assertEqual(result['id'], 1)
 
 
-class TestB3SDKExceptions(unittest.TestCase):
+class TestB3SDKExceptions(BaseUnitTest):
     """Тесты исключений B3SDK."""
     
     def test_exception_imports(self):
@@ -191,7 +195,7 @@ class TestB3SDKExceptions(unittest.TestCase):
         self.assertIn("Not Found", str(error))
 
 
-class TestHttpTransport(unittest.TestCase):
+class TestHttpTransport(BaseUnitTest):
     """Тесты HTTP транспорта."""
     
     def test_transport_initialization(self):

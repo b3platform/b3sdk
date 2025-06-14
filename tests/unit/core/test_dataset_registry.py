@@ -27,12 +27,15 @@ from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk.core.dataset_schema import DatasetSchema
 from b3sdk.types.exceptions import SchemaDiscoveryError, SchemaConflictError
 
+# Импорт констант для тестов
+from tests.constants import TestDatasets
+
 
 # Константы для тестов
 VALID_SCHEMA_DATA = {
-    "model": "test_model",
+    "model": TestDatasets.TEST_MODEL.value,
     "datasets": [{
-        "code": "test_model",
+        "code": TestDatasets.TEST_MODEL.value,
         "name": "Test Model",
         "attributes": [
             {"code": "id", "name": "ID", "type": "int"}
@@ -42,7 +45,7 @@ VALID_SCHEMA_DATA = {
 
 SCHEMA_WITHOUT_MODEL = {
     "datasets": [{
-        "code": "docitem",
+        "code": TestDatasets.DOCITEM.value,
         "name": "Documents",
         "attributes": [
             {"code": "title", "name": "Title", "type": "text"}
@@ -51,10 +54,10 @@ SCHEMA_WITHOUT_MODEL = {
 }
 
 MULTI_DATASET_SCHEMA = {
-    "model": "participant",
+    "model": TestDatasets.PARTICIPANT.value,
     "datasets": [
         {
-            "code": "participants",
+            "code": TestDatasets.PARTICIPANTS.value,
             "name": "Контрагенты",
             "attributes": [
                 {"code": "id", "name": "ID", "type": "int"},
@@ -62,7 +65,7 @@ MULTI_DATASET_SCHEMA = {
             ]
         },
         {
-            "code": "type_company",
+            "code": TestDatasets.TYPE_COMPANY.value,
             "name": "Типы компаний",
             "attributes": [
                 {"code": "id", "name": "ID", "type": "int"},
@@ -73,7 +76,11 @@ MULTI_DATASET_SCHEMA = {
 }
 
 
-class BaseDatasetRegistryTest(unittest.TestCase):
+# Импортируем базовый класс для unit тестов
+from tests.unit.base import BaseUnitTest
+
+
+class BaseDatasetRegistryTest(BaseUnitTest):
     """
     Базовый класс для тестов DatasetRegistry.
     
@@ -172,61 +179,69 @@ class TestDatasetRegistryBasicFunctionality(BaseDatasetRegistryTest):
         schemas = DatasetRegistry.discover_datasets()
         
         self.assertEqual(len(schemas), 1)
-        self.assertIn("test_model", schemas)
-        self.assertIsInstance(schemas["test_model"], DatasetSchema)
-        self.assertEqual(schemas["test_model"].dataset_code, "test_model")
+        self.assertIn(TestDatasets.TEST_MODEL.value, schemas)
+        self.assertIsInstance(schemas[TestDatasets.TEST_MODEL.value], DatasetSchema)
+        self.assertEqual(schemas[TestDatasets.TEST_MODEL.value].dataset_code, TestDatasets.TEST_MODEL.value)
     
     def test_multiple_schemas_discovery(self):
         """Несколько схем из разных файлов должны загружаться."""
-        schema1 = {
-            "model": "model1",
-            "datasets": [{"code": "model1", "name": "Model 1", "attributes": []}]
-        }
-        schema2 = {
-            "model": "model2",
-            "datasets": [{"code": "model2", "name": "Model 2", "attributes": []}]
-        }
+        # Используем параметризацию для создания схем
+        test_schemas = [
+            (TestDatasets.WASTE_SITE.value, "Waste Sites"),
+            (TestDatasets.PARTICIPANT.value, "Participants"),
+            (TestDatasets.REGIONS.value, "Regions")
+        ]
         
-        self.create_schema_file("schema1_dataset.json", schema1)
-        self.create_schema_file("schema2_dataset.json", schema2)
+        for dataset_code, dataset_name in test_schemas:
+            with self.subTest(dataset=dataset_code):
+                schema = {
+                    "model": dataset_code,
+                    "datasets": [{"code": dataset_code, "name": dataset_name, "attributes": []}]
+                }
+                self.create_schema_file(f"{dataset_code}_dataset.json", schema)
         
         schemas = DatasetRegistry.discover_datasets()
         
-        self.assertEqual(len(schemas), 2)
-        self.assertIn("model1", schemas)
-        self.assertIn("model2", schemas)
+        self.assertEqual(len(schemas), len(test_schemas))
+        for dataset_code, _ in test_schemas:
+            with self.subTest(dataset=dataset_code):
+                self.assertIn(dataset_code, schemas)
     
     def test_caching_functionality(self):
         """Повторные вызовы должны использовать кеш."""
-        self.create_schema_file("cached_dataset.json", {
-            "model": "cached",
-            "datasets": [{"code": "cached", "name": "Cached", "attributes": []}]
+        # Используем тестовый датасет для проверки кеширования
+        test_dataset = TestDatasets.TEST_DATASET.value
+        self.create_schema_file(f"{test_dataset}_dataset.json", {
+            "model": test_dataset,
+            "datasets": [{"code": test_dataset, "name": "Test Dataset", "attributes": []}]
         })
         
         # Первый вызов
         schemas1 = DatasetRegistry.discover_datasets()
         
         # Удаляем файл чтобы проверить кеширование
-        os.remove(self.datasets_dir / "cached_dataset.json")
+        os.remove(self.datasets_dir / f"{test_dataset}_dataset.json")
         
         # Второй вызов должен вернуть кешированный результат
         schemas2 = DatasetRegistry.discover_datasets()
         
         self.assertEqual(schemas1, schemas2)
-        self.assertIn("cached", schemas2)
+        self.assertIn(test_dataset, schemas2)
     
     def test_get_schema_existing(self):
         """get_schema должен возвращать схему по dataset_code."""
-        self.create_schema_file("product_dataset.json", {
-            "model": "product",
-            "datasets": [{"code": "product", "name": "Products", "attributes": []}]
+        # Используем константу для products (хотя он deprecated)
+        dataset_code = TestDatasets.PRODUCTS.value
+        self.create_schema_file(f"{dataset_code}_dataset.json", {
+            "model": dataset_code,
+            "datasets": [{"code": dataset_code, "name": "Products", "attributes": []}]
         })
         
-        schema = DatasetRegistry.get_schema("product")
+        schema = DatasetRegistry.get_schema(dataset_code)
         
         self.assertIsNotNone(schema)
         self.assertIsInstance(schema, DatasetSchema)
-        self.assertEqual(schema.dataset_code, "product")
+        self.assertEqual(schema.dataset_code, dataset_code)
     
     def test_get_schema_non_existing(self):
         """get_schema должен возвращать None если схема не найдена."""
@@ -235,7 +250,7 @@ class TestDatasetRegistryBasicFunctionality(BaseDatasetRegistryTest):
             "datasets": [{"code": "product", "name": "Products", "attributes": []}]
         })
         
-        schema = DatasetRegistry.get_schema("nonexistent")
+        schema = DatasetRegistry.get_schema(TestDatasets.NONEXISTENT.value)
         self.assertIsNone(schema)
 
 
@@ -456,7 +471,7 @@ class TestDatasetRegistryPrivateMethods(BaseDatasetRegistryTest):
         loaded = DatasetRegistry._load_schema_file(file_path)
         
         self.assertIn("model", loaded)
-        self.assertEqual(loaded["model"], "docitem")
+        self.assertEqual(loaded["model"], TestDatasets.DOCITEM.value)
     
     def test_scan_directory_finds_schema_files(self):
         """_scan_directory должен находить файлы *_dataset.json."""
@@ -489,7 +504,7 @@ class TestDatasetRegistryPrivateMethods(BaseDatasetRegistryTest):
         result = DatasetRegistry._process_schema_file(file_path)
         
         self.assertIsNotNone(result)
-        self.assertEqual(result["model"], "test_model")
+        self.assertEqual(result["model"], TestDatasets.TEST_MODEL.value)
     
     def test_process_schema_file_invalid_json(self):
         """_process_schema_file должен возвращать None для невалидного JSON."""
@@ -588,8 +603,8 @@ class TestDatasetRegistryErrorHandling(BaseDatasetRegistryTest):
     def test_schema_conflict_warning_not_error(self):
         """Дубликаты dataset_code должны логироваться, но не вызывать ошибку."""
         duplicate_schema = {
-            "model": "duplicate",
-            "datasets": [{"code": "duplicate", "name": "Duplicate", "attributes": []}]
+            "model": TestDatasets.TEST_VALIDATION.value,
+            "datasets": [{"code": TestDatasets.TEST_VALIDATION.value, "name": "Test Validation", "attributes": []}]
         }
         
         self.create_schema_file("dup1_dataset.json", duplicate_schema)
@@ -598,11 +613,11 @@ class TestDatasetRegistryErrorHandling(BaseDatasetRegistryTest):
         # Не должно быть исключения
         schemas = DatasetRegistry.discover_datasets()
         
-        self.assertIn("duplicate", schemas)
+        self.assertIn(TestDatasets.TEST_VALIDATION.value, schemas)
         
         # Проверяем диагностику
         diagnostics = DatasetRegistry.get_diagnostics()
-        self.assertIn("duplicate", diagnostics["conflicts"])
+        self.assertIn(TestDatasets.TEST_VALIDATION.value, diagnostics["conflicts"])
     
     def test_invalid_json_skipped_gracefully(self):
         """Невалидный JSON должен пропускаться без падения."""
@@ -617,7 +632,7 @@ class TestDatasetRegistryErrorHandling(BaseDatasetRegistryTest):
         schemas = DatasetRegistry.discover_datasets()
         
         self.assertEqual(len(schemas), 1)
-        self.assertIn("test_model", schemas)
+        self.assertIn(TestDatasets.TEST_MODEL.value, schemas)
     
     def test_utf8_encoding_support(self):
         """Схемы с UTF-8 символами должны корректно загружаться."""
@@ -650,10 +665,10 @@ class TestDatasetRegistryErrorHandling(BaseDatasetRegistryTest):
         ]
         
         large_schema = {
-            "model": "large",
+            "model": TestDatasets.TEST_VALIDATION.value,
             "datasets": [{
-                "code": "large",
-                "name": "Large Dataset",
+                "code": TestDatasets.TEST_VALIDATION.value,
+                "name": "Test Validation Dataset",
                 "attributes": attributes
             }]
         }
@@ -662,8 +677,8 @@ class TestDatasetRegistryErrorHandling(BaseDatasetRegistryTest):
         
         schemas = DatasetRegistry.discover_datasets()
         
-        self.assertIn("large", schemas)
-        fields = schemas["large"].get_fields()
+        self.assertIn(TestDatasets.TEST_VALIDATION.value, schemas)
+        fields = schemas[TestDatasets.TEST_VALIDATION.value].get_fields()
         self.assertEqual(len(fields), 100)
 
 
@@ -678,12 +693,12 @@ class TestDatasetRegistryMultipleDatasets(BaseDatasetRegistryTest):
         
         # Оба датасета должны быть зарегистрированы
         self.assertEqual(len(schemas), 2)
-        self.assertIn("participants", schemas)
-        self.assertIn("type_company", schemas)
+        self.assertIn(TestDatasets.PARTICIPANTS.value, schemas)
+        self.assertIn(TestDatasets.TYPE_COMPANY.value, schemas)
         
         # Проверяем что у обоих правильный model
-        self.assertEqual(schemas["participants"].model_code, "participant")
-        self.assertEqual(schemas["type_company"].model_code, "participant")
+        self.assertEqual(schemas[TestDatasets.PARTICIPANTS.value].model_code, TestDatasets.PARTICIPANT.value)
+        self.assertEqual(schemas[TestDatasets.TYPE_COMPANY.value].model_code, TestDatasets.PARTICIPANT.value)
     
     def test_dataset_code_not_matching_model(self):
         """dataset.code не обязан совпадать с model."""
@@ -737,14 +752,14 @@ class TestDatasetRegistryDiagnostics(BaseDatasetRegistryTest):
         diagnostics = DatasetRegistry.get_diagnostics()
         
         # Проверяем что схема отображается
-        self.assertIn("test_model", diagnostics["discovered_schemas"])
-        self.assertTrue(diagnostics["discovered_schemas"]["test_model"].endswith("test_dataset.json"))
+        self.assertIn(TestDatasets.TEST_MODEL.value, diagnostics["discovered_schemas"])
+        self.assertTrue(diagnostics["discovered_schemas"][TestDatasets.TEST_MODEL.value].endswith("test_dataset.json"))
     
     def test_diagnostics_shows_conflicts(self):
         """Диагностика должна показывать конфликты."""
         duplicate_schema = {
-            "model": "dup",
-            "datasets": [{"code": "dup", "name": "Duplicate", "attributes": []}]
+            "model": TestDatasets.TEST_VALIDATION.value,
+            "datasets": [{"code": TestDatasets.TEST_VALIDATION.value, "name": "Test Validation", "attributes": []}]
         }
         
         self.create_schema_file("dup1_dataset.json", duplicate_schema)
@@ -756,8 +771,8 @@ class TestDatasetRegistryDiagnostics(BaseDatasetRegistryTest):
         diagnostics = DatasetRegistry.get_diagnostics()
         
         # Проверяем отображение конфликта
-        self.assertIn("dup", diagnostics["conflicts"])
-        self.assertEqual(len(diagnostics["conflicts"]["dup"]), 2)
+        self.assertIn(TestDatasets.TEST_VALIDATION.value, diagnostics["conflicts"])
+        self.assertEqual(len(diagnostics["conflicts"][TestDatasets.TEST_VALIDATION.value]), 2)
     
     def test_diagnostics_performance_metrics(self):
         """Диагностика должна включать метрики производительности."""
@@ -812,7 +827,7 @@ class TestDatasetRegistryCacheBehavior(BaseDatasetRegistryTest):
         # (get_diagnostics вызовет discover_datasets снова)
         diag2 = DatasetRegistry.get_diagnostics()
         # Но discovered_schemas будет заполнен снова
-        self.assertIn("test_model", diag2["discovered_schemas"])
+        self.assertIn(TestDatasets.TEST_MODEL.value, diag2["discovered_schemas"])
 
 
 class TestDatasetRegistryEdgeCases(BaseDatasetRegistryTest):
@@ -834,7 +849,7 @@ class TestDatasetRegistryEdgeCases(BaseDatasetRegistryTest):
         schemas = DatasetRegistry.discover_datasets()
         
         self.assertEqual(len(schemas), 1)
-        self.assertIn("test_model", schemas)
+        self.assertIn(TestDatasets.TEST_MODEL.value, schemas)
     
     def test_glob_pattern_strict_matching(self):
         """Только файлы *_dataset.json должны обрабатываться."""
@@ -857,7 +872,7 @@ class TestDatasetRegistryEdgeCases(BaseDatasetRegistryTest):
         
         # Должна загрузиться только одна схема
         self.assertEqual(len(schemas), 1)
-        self.assertIn("test_model", schemas)
+        self.assertIn(TestDatasets.TEST_MODEL.value, schemas)
     
     def test_no_model_field_defaults_to_docitem(self):
         """ADR-012: Схема без model должна использовать docitem по умолчанию."""
@@ -866,8 +881,8 @@ class TestDatasetRegistryEdgeCases(BaseDatasetRegistryTest):
         schemas = DatasetRegistry.discover_datasets()
         
         self.assertEqual(len(schemas), 1)
-        self.assertIn("docitem", schemas)
-        self.assertEqual(schemas["docitem"].model_code, "docitem")
+        self.assertIn(TestDatasets.DOCITEM.value, schemas)
+        self.assertEqual(schemas[TestDatasets.DOCITEM.value].model_code, TestDatasets.DOCITEM.value)
     
     def test_empty_environment_variable_uses_defaults(self):
         """Пустая переменная окружения должна использовать значения по умолчанию."""

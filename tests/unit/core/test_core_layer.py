@@ -10,8 +10,12 @@
 import unittest
 from unittest.mock import Mock, patch
 
+# Импортируем константы для тестов
+from tests.constants import TestDatasets
+from tests.unit.base import BaseUnitTest
 
-class TestLogicalExpressions(unittest.TestCase):
+
+class TestLogicalExpressions(BaseUnitTest):
     """Тесты логических выражений (AND, OR)."""
     
     def test_and_expression(self):
@@ -79,7 +83,7 @@ class TestLogicalExpressions(unittest.TestCase):
         self.assertIn("data.is_active == True", filter_str)
 
 
-class TestQuerySet(unittest.TestCase):
+class TestQuerySet(BaseUnitTest):
     """Тесты QuerySet и fluent API."""
     
     def setUp(self):
@@ -87,7 +91,7 @@ class TestQuerySet(unittest.TestCase):
         from b3sdk import B3Client
         
         self.client = B3Client("https://api.test.com", "test_token")
-        self.participants = self.client.dataset("participants")
+        self.participants = self.client.dataset(TestDatasets.PARTICIPANTS.value)
     
     def test_queryset_creation(self):
         """Тест создания QuerySet."""
@@ -95,7 +99,7 @@ class TestQuerySet(unittest.TestCase):
         qs = self.participants.all()
         
         # Assert
-        self.assertEqual(qs.dataset_code, "participants")
+        self.assertEqual(qs.dataset_code, TestDatasets.PARTICIPANTS.value)
         self.assertIsNotNone(qs.transport)
         self.assertEqual(len(qs._filters), 0)
         self.assertEqual(len(qs._excludes), 0)
@@ -228,7 +232,7 @@ class TestQuerySet(unittest.TestCase):
         self.assertEqual(params['limit'], '20')
 
 
-class TestQuerySetExecution(unittest.TestCase):
+class TestQuerySetExecution(BaseUnitTest):
     """Тесты выполнения запросов QuerySet."""
     
     def setUp(self):
@@ -236,7 +240,7 @@ class TestQuerySetExecution(unittest.TestCase):
         from b3sdk import B3Client
         
         self.client = B3Client("https://api.test.com", "test_token")
-        self.participants = self.client.dataset("participants")
+        self.participants = self.client.dataset(TestDatasets.PARTICIPANTS.value)
     
     def test_execute_returns_list(self):
         """Тест что execute() возвращает список."""
@@ -273,7 +277,7 @@ class TestQuerySetExecution(unittest.TestCase):
         self.assertGreaterEqual(count, 0)
 
 
-class TestDatasetService(unittest.TestCase):
+class TestDatasetService(BaseUnitTest):
     """Тесты для DatasetService."""
     
     def test_placeholder(self):
@@ -281,7 +285,7 @@ class TestDatasetService(unittest.TestCase):
         self.assertTrue(True)
 
 
-class TestEventBus(unittest.TestCase):
+class TestEventBus(BaseUnitTest):
     """Тесты для EventBus."""
     
     def test_placeholder(self):
@@ -289,7 +293,7 @@ class TestEventBus(unittest.TestCase):
         self.assertTrue(True)
 
 
-class TestIntegrationManager(unittest.TestCase):
+class TestIntegrationManager(BaseUnitTest):
     """Тесты для IntegrationManager."""
     
     def test_placeholder(self):
@@ -297,7 +301,7 @@ class TestIntegrationManager(unittest.TestCase):
         self.assertTrue(True)
 
 
-class TestCompleteScenarios(unittest.TestCase):
+class TestCompleteScenarios(BaseUnitTest):
     """Тесты полных сценариев использования Query Builder."""
     
     def setUp(self):
@@ -305,7 +309,7 @@ class TestCompleteScenarios(unittest.TestCase):
         from b3sdk import B3Client
         
         self.client = B3Client("https://api.test.com", "test_token")
-        self.participants = self.client.dataset("participants")
+        self.participants = self.client.dataset(TestDatasets.PARTICIPANTS.value)
     
     def test_city_search_scenario(self):
         """Сценарий поиска компаний по критериям."""

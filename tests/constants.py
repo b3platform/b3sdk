@@ -42,6 +42,7 @@ class TestDatasets(str, Enum):
     TEST_MODEL = "test_model"
     TEST_DATASET = "test_dataset"
     TEST_VALIDATION = "test_validation"
+    NONEXISTENT = "nonexistent"  # для тестов с несуществующими датасетами
     
     # Legacy названия (deprecated)
     TERRITORIES = "territories"  # использовать REGIONS
