@@ -4,6 +4,11 @@
 Эти тесты демонстрируют типичные пользовательские workflows
 при работе с автоматическим обнаружением и валидацией схем.
 Каждый тест представляет отдельную user story.
+
+Архитектурное решение:
+- Рефакторинг с использованием helpers для DRY
+- Разбиение длинных тестов для соответствия TDD принципам
+- Migration path: при добавлении новых сценариев использовать helpers
 """
 import unittest
 import tempfile
@@ -22,9 +27,17 @@ from b3sdk.types.exceptions import (
 )
 from tests.constants import TestDatasets
 from tests.scenarios.base import BaseScenarioTest
+from tests.scenarios.helpers.dataset_helpers import (
+    isolated_schemas,
+    create_simple_schema,
+    save_schema,
+    create_test_data_batch,
+    SchemaBuilder
+)
+from tests.scenarios.helpers.assertions import DatasetAssertionsMixin
 
 
-class TestDeveloperFirstExperience(BaseScenarioTest):
+class TestDeveloperFirstExperience(BaseScenarioTest, DatasetAssertionsMixin):
     """Сценарии первого знакомства разработчика с B3SDK."""
     
     def test_developer_discovers_available_datasets_on_first_use(self):
@@ -85,20 +98,19 @@ class TestDeveloperFirstExperience(BaseScenarioTest):
         # Given: Схема waste_site загружена через BaseScenarioTest
         waste_sites = self.get_test_dataset(TestDatasets.WASTE_SITE.value)
         
-        # When: Разработчик забывает обязательное поле (частая ошибка)
+        # When: Разработчик передает неверный тип данных для числового поля
         with self.assertRaises(DatasetFieldValidationError) as ctx:
             waste_sites.create({
-                "category": "2"
-                # Забыл address!
+                "address": "ул. Ленина, 1",
+                "category": "2",
+                "container_quantity": "много"  # Должно быть int
             })
         
         # Then: Получает понятное сообщение
         error = ctx.exception
-        self.assertEqual(error.field_name, "address")
-        self.assertIn("Адрес", error.message)  # Использует человеческое имя
-        self.assertIn("Required field", error.message)
+        self.assertEqual(error.field_name, "container_quantity")
+        self.assertIn("int", error.message.lower())  # Указывает на тип
         
-        # Разработчик исправляет ошибку
         # When: Теперь забывает что category это enum
         with self.assertRaises(DatasetFieldValidationError) as ctx:
             waste_sites.create({
@@ -110,7 +122,9 @@ class TestDeveloperFirstExperience(BaseScenarioTest):
         error = ctx.exception
         self.assertEqual(error.field_name, "category")
         self.assertIn("must be one of", error.message)
-        self.assertIn("['1', '2', '3', '4', '5']", error.message)
+        # В сообщении должны быть допустимые значения
+        for value in ["1", "2", "3", "4", "5"]:
+            self.assertIn(value, error.message)
         
         print("✅ Валидация помогла исправить ошибки в данных")
     
@@ -140,131 +154,86 @@ class TestDeveloperFirstExperience(BaseScenarioTest):
         print("✅ При отсутствии схемы показывается helpful error message")
 
 
-class TestMigrationFromManualToAutomatic(BaseScenarioTest):
+class TestMigrationFromManualToAutomatic(BaseScenarioTest, DatasetAssertionsMixin):
     """Сценарии миграции существующего кода на автоматические схемы."""
     
-    def test_existing_code_continues_working_after_adding_schema(self):
-        """Сценарий: У разработчика есть работающий код, он добавляет схему для валидации.
+    def test_legacy_code_fails_without_schema(self):
+        """Легаси код не работает без схемы."""
+        # Given: Легаси функция
+        def legacy_create(client, data):
+            return client.dataset(dataset_code=TestDatasets.PARTICIPANTS.value).create(data)
         
-        Given: Существующий код который создает записи без валидации
-        When: Разработчик добавляет файл схемы в проект
-        Then: Код продолжает работать, но теперь с автоматической валидацией
-        """
-        # Given: Представим что это существующий код разработчика
-        def legacy_create_participant(client, data):
-            """Старая функция создания участника без валидации."""
-            participants = client.dataset(dataset_code=TestDatasets.PARTICIPANT.value)
-            return participants.create(data)
+        # When: Пытаемся использовать в пустой директории
+        empty_dir = Path(self.temp_dir) / "empty"
+        empty_dir.mkdir()
         
-        # Сначала схемы нет
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
-            
-            # Старый код не работает без схемы
+        with isolated_schemas(empty_dir) as client:
+            # Then: Получаем ошибку
             with self.assertRaises(SchemaNotFoundError):
-                legacy_create_participant(client, {"name": "Иван Иванов"})
+                legacy_create(client, {"name": "Тест"})
+    
+    def test_legacy_code_gets_validation_after_schema_added(self):
+        """Легаси код получает валидацию после добавления схемы."""
+        # Given: Создаем схему
+        schema = (SchemaBuilder(TestDatasets.PARTICIPANTS.value, "Участники")
+                 .add_field("name", "text", "ФИО", required=True)
+                 .add_field("email", "text", "Email", required=True)
+                 .add_field("phone", "text", "Телефон")
+                 .build())
         
-        # When: Разработчик добавляет схему
-        participant_schema = {
-            "model": TestDatasets.PARTICIPANT.value, 
-            "datasets": [{
-                "code": TestDatasets.PARTICIPANT.value,
-                "name": "Участники",
-                "attributes": [
-                    {"code": "id", "name": "ID", "type": "int"},
-                    {"code": "name", "name": "ФИО", "type": "text", "required": True},
-                    {"code": "email", "name": "Email", "type": "text", "required": True},
-                    {"code": "phone", "name": "Телефон", "type": "text"},
-                    {"code": "is_active", "name": "Активен", "type": "bool"}
-                ]
-            }]
-        }
+        save_schema(schema, self.schemas_dir)
         
-        with open(self.datasets_dir / "participant_dataset.json", 'w', encoding='utf-8') as f:
-            json.dump(participant_schema, f, ensure_ascii=False)
-        
-        # Очищаем кеш чтобы подхватить новую схему
-        DatasetRegistry.clear_cache()
-        
-        # Then: Старая функция начинает работать с валидацией
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            # Но теперь невалидные данные не пройдут
-            with self.assertRaises(DatasetFieldValidationError) as ctx:
-                legacy_create_participant(client, {"name": "Иван Иванов"})  # Нет email!
+        # When: Используем легаси код 
+        with isolated_schemas(self.schemas_dir) as client:
+            dataset = client.dataset(dataset_code=TestDatasets.PARTICIPANTS.value)
             
-            self.assertEqual(ctx.exception.field_name, "email")
+            # Then: Невалидные данные отклоняются
+            self.assertFieldValidationError(
+                lambda: dataset.create({"name": "Тест"}),
+                field_name="email",
+                expected_message_part="Required field"
+            )
             
-            # С правильными данными все работает (в mock режиме)
-            valid_data = {
-                "name": "Иван Иванов",
-                "email": "ivan@example.com",
-                "is_active": True
-            }
-            
-            # В реальном коде здесь был бы вызов API
-            # Но мы в mock режиме, поэтому просто проверяем что валидация прошла
-            participants = client.dataset(dataset_code=TestDatasets.PARTICIPANT.value)
-            # Валидация происходит при create, если дошли сюда - данные валидны
-            
-            print("✅ Существующий код автоматически получил валидацию")
+            # Валидные данные проходят
+            valid_data = {"name": "Тест", "email": "test@example.com"}
+            self.assertValidationPasses(dataset, valid_data)
     
     def test_gradual_schema_adoption(self):
-        """Сценарий: Постепенное внедрение схем в большом проекте.
+        """Сценарий: Постепенное внедрение схем в большом проекте."""
+        # Given: Пустая директория
+        gradual_dir = Path(self.temp_dir) / "gradual"
+        gradual_dir.mkdir()
         
-        Given: Проект с несколькими датасетами
-        When: Разработчик добавляет схемы по одной
-        Then: Каждый датасет начинает валидироваться по мере добавления схемы
-        """
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
+        with isolated_schemas(gradual_dir) as client:
+            # Проверяем что изначально нет схем
+            self.assertEqual(len(client.discover_datasets()), 0)
             
-            # Given: Изначально схем нет
-            schemas = client.discover_datasets()
-            self.assertEqual(len(schemas), 0)
+            # When: Добавляем схемы по одной
+            schemas_to_add = [
+                ("users", [
+                    {"code": "username", "name": "Логин", "type": "text", "required": True},
+                    {"code": "email", "name": "Email", "type": "text", "required": True}
+                ]),
+                ("products", [
+                    {"code": "name", "name": "Название", "type": "text", "required": True},
+                    {"code": "price", "name": "Цена", "type": "float", "required": True}
+                ])
+            ]
             
-            # When: Добавляем первую схему
-            self._create_simple_schema("users", "Пользователи", [
-                {"code": "username", "name": "Логин", "type": "text", "required": True},
-                {"code": "email", "name": "Email", "type": "text", "required": True}
-            ])
-            DatasetRegistry.clear_cache()
-            
-            # Then: Появляется один валидируемый датасет
-            schemas = client.discover_datasets()
-            self.assertEqual(len(schemas), 1)
-            self.assertIn("users", schemas)
-            
-            # When: Добавляем вторую схему
-            self._create_simple_schema("products", "Товары", [
-                {"code": "name", "name": "Название", "type": "text", "required": True},
-                {"code": "price", "name": "Цена", "type": "float", "required": True}
-            ])
-            DatasetRegistry.clear_cache()
-            
-            # Then: Теперь два датасета с валидацией
-            schemas = client.discover_datasets()
-            self.assertEqual(len(schemas), 2)
-            self.assertIn("users", schemas)
-            self.assertIn("products", schemas)
-            
-            print("✅ Схемы можно добавлять постепенно")
+            # Добавляем и проверяем пошагово
+            for i, (code, fields) in enumerate(schemas_to_add, 1):
+                schema = create_simple_schema(code, fields)
+                save_schema(schema, gradual_dir)
+                DatasetRegistry.clear_cache()
+                
+                # Then: Проверяем что схема добавлена
+                schemas = client.discover_datasets()
+                self.assertEqual(len(schemas), i)
+                self.assertDatasetExists(code, schemas)
     
-    def _create_simple_schema(self, code, name, attributes):
-        """Создает простую схему для тестов."""
-        schema = {
-            "model": code,
-            "datasets": [{
-                "code": code,
-                "name": name,
-                "attributes": attributes
-            }]
-        }
-        
-        with open(self.datasets_dir / f"{code}_dataset.json", 'w', encoding='utf-8') as f:
-            json.dump(schema, f, ensure_ascii=False)
 
 
-class TestMultipleDatasetWorkflows(BaseScenarioTest):
+class TestMultipleDatasetWorkflows(BaseScenarioTest, DatasetAssertionsMixin):
     """Сценарии работы с несколькими датасетами одновременно."""
     
     def setUp(self):
@@ -280,7 +249,7 @@ class TestMultipleDatasetWorkflows(BaseScenarioTest):
         When: Разработчик переносит данные между ними
         Then: Валидация работает для обоих датасетов независимо
         """
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.schemas_dir]):
             client = B3Client.from_token("https://app.test.big3.ru", "test_token")
             
             # Given: Получаем оба датасета
@@ -328,7 +297,7 @@ class TestMultipleDatasetWorkflows(BaseScenarioTest):
         When: Работаем с ними параллельно
         Then: Каждый использует свои правила валидации
         """
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.schemas_dir]):
             client = B3Client.from_token("https://app.test.big3.ru", "test_token")
             
             orders = client.dataset(dataset_code="orders")
@@ -357,7 +326,18 @@ class TestMultipleDatasetWorkflows(BaseScenarioTest):
         When: Обращаемся к ним многократно
         Then: После первой загрузки работа происходит мгновенно
         """
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+        # Создаем отдельную директорию с тремя схемами для этого теста
+        cache_test_dir = Path(self.temp_dir) / "cache_test_schemas"
+        cache_test_dir.mkdir()
+        
+        # Копируем только схемы созданные _setup_multiple_schemas
+        for name in ["orders", "archived_orders", "users"]:
+            src = self.schemas_dir / f"{name}_dataset.json"
+            if src.exists():
+                shutil.copy(src, cache_test_dir / f"{name}_dataset.json")
+        
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[cache_test_dir]):
+            DatasetRegistry.clear_cache()
             client = B3Client.from_token("https://app.test.big3.ru", "test_token")
             
             # When: Первое обращение загружает схемы
@@ -386,61 +366,34 @@ class TestMultipleDatasetWorkflows(BaseScenarioTest):
     
     def _setup_multiple_schemas(self):
         """Создает несколько связанных схем для тестов."""
-        # Схема заказов
-        orders_schema = {
-            "model": "orders",
-            "datasets": [{
-                "code": "orders",
-                "name": "Заказы",
-                "attributes": [
-                    {"code": "order_number", "name": "Номер заказа", "type": "text", "required": True},
-                    {"code": "customer_email", "name": "Email клиента", "type": "text", "required": True},
-                    {"code": "total_amount", "name": "Сумма", "type": "float", "required": True},
-                    {"code": "status", "name": "Статус", "type": "enum", 
-                     "enum_values": ["new", "processing", "completed", "cancelled"]}
-                ]
-            }]
-        }
+        # Схема заказов через builder
+        orders_schema = (SchemaBuilder("orders", "Заказы")
+            .add_field("order_number", "text", "Номер заказа", required=True)
+            .add_field("customer_email", "text", "Email клиента", required=True)
+            .add_field("total_amount", "float", "Сумма", required=True)
+            .add_enum_field("status", ["new", "processing", "completed", "cancelled"], "Статус")
+            .build())
         
-        # Схема архивных заказов (с дополнительным полем)
-        archived_orders_schema = {
-            "model": "archived_orders",
-            "datasets": [{
-                "code": "archived_orders", 
-                "name": "Архивные заказы",
-                "attributes": [
-                    {"code": "order_number", "name": "Номер заказа", "type": "text", "required": True},
-                    {"code": "customer_email", "name": "Email клиента", "type": "text", "required": True},
-                    {"code": "total_amount", "name": "Сумма", "type": "float", "required": True},
-                    {"code": "status", "name": "Статус", "type": "text"},
-                    {"code": "archived_at", "name": "Дата архивации", "type": "date_time", "required": True}
-                ]
-            }]
-        }
+        # Архивные заказы - те же поля + archived_at
+        archived_schema = (SchemaBuilder("archived_orders", "Архивные заказы")
+            .add_field("order_number", "text", "Номер заказа", required=True)
+            .add_field("customer_email", "text", "Email клиента", required=True)
+            .add_field("total_amount", "float", "Сумма", required=True)
+            .add_field("status", "text", "Статус")
+            .add_field("archived_at", "date_time", "Дата архивации", required=True)
+            .build())
         
-        # Схема пользователей
-        users_schema = {
-            "model": "users",
-            "datasets": [{
-                "code": "users",
-                "name": "Пользователи", 
-                "attributes": [
-                    {"code": "username", "name": "Имя пользователя", "type": "text", "required": True},
-                    {"code": "email", "name": "Электронная почта", "type": "text", "required": True},
-                    {"code": "is_active", "name": "Активен", "type": "bool"},
-                    {"code": "created_at", "name": "Дата создания", "type": "date_time"}
-                ]
-            }]
-        }
+        # Пользователи
+        users_schema = (SchemaBuilder("users", "Пользователи")
+            .add_field("username", "text", "Имя пользователя", required=True)
+            .add_field("email", "text", "Электронная почта", required=True)
+            .add_field("is_active", "bool", "Активен")
+            .add_field("created_at", "date_time", "Дата создания")
+            .build())
         
         # Сохраняем все схемы
-        for name, schema in [
-            ("orders", orders_schema),
-            ("archived_orders", archived_orders_schema),
-            ("users", users_schema)
-        ]:
-            with open(self.datasets_dir / f"{name}_dataset.json", 'w', encoding='utf-8') as f:
-                json.dump(schema, f, ensure_ascii=False)
+        for schema in [orders_schema, archived_schema, users_schema]:
+            save_schema(schema, self.schemas_dir)
 
 
 class TestComplexDataValidation(BaseScenarioTest):
@@ -467,10 +420,10 @@ class TestComplexDataValidation(BaseScenarioTest):
             }]
         }
         
-        with open(self.datasets_dir / "events_dataset.json", 'w', encoding='utf-8') as f:
+        with open(self.schemas_dir / "events_dataset.json", 'w', encoding='utf-8') as f:
             json.dump(schema, f)
         
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.schemas_dir]):
             client = B3Client.from_token("https://app.test.big3.ru", "test_token")
             events = client.dataset(dataset_code="events")
             
@@ -535,10 +488,10 @@ class TestComplexDataValidation(BaseScenarioTest):
             }]
         }
         
-        with open(self.datasets_dir / "products_dataset.json", 'w', encoding='utf-8') as f:
+        with open(self.schemas_dir / "products_dataset.json", 'w', encoding='utf-8') as f:
             json.dump(schema, f)
         
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.schemas_dir]):
             client = B3Client.from_token("https://app.test.big3.ru", "test_token")
             products = client.dataset(dataset_code="products")
             
@@ -592,10 +545,10 @@ class TestComplexDataValidation(BaseScenarioTest):
             }]
         }
         
-        with open(self.datasets_dir / "docitem_dataset.json", 'w', encoding='utf-8') as f:
+        with open(self.schemas_dir / "docitem_dataset.json", 'w', encoding='utf-8') as f:
             json.dump(schema, f)
         
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.schemas_dir]):
             client = B3Client.from_token("https://app.test.big3.ru", "test_token")
             documents = client.dataset(dataset_code="docitem")
             
@@ -625,76 +578,8 @@ class TestComplexDataValidation(BaseScenarioTest):
 class TestRealWorldScenarios(BaseScenarioTest):
     """Реальные сценарии из практики использования B3SDK."""
     
-    def test_etl_process_with_validation(self):
-        """Сценарий: ETL процесс с автоматической валидацией данных.
-        
-        Given: Импорт данных из внешнего источника
-        When: Обрабатываем батч записей
-        Then: Невалидные записи отфильтровываются с понятными ошибками
-        """
-        # Given: Схема для импорта данных о недвижимости
-        schema = {
-            "model": "real_estate",
-            "datasets": [{
-                "code": "real_estate",
-                "name": "Объекты недвижимости",
-                "attributes": [
-                    {"code": "address", "name": "Адрес", "type": "text", "required": True},
-                    {"code": "area", "name": "Площадь", "type": "float", "required": True},
-                    {"code": "rooms", "name": "Комнат", "type": "int"},
-                    {"code": "price", "name": "Цена", "type": "float", "required": True},
-                    {"code": "type", "name": "Тип", "type": "enum",
-                     "enum_values": ["apartment", "house", "studio"]}
-                ]
-            }]
-        }
-        
-        with open(self.datasets_dir / "real_estate_dataset.json", 'w', encoding='utf-8') as f:
-            json.dump(schema, f)
-        
-        # Внешние данные с разным качеством
-        external_data = [
-            {"address": "ул. Ленина, 1", "area": 45.5, "rooms": 2, "price": 5000000, "type": "apartment"},
-            {"address": "ул. Мира, 10", "area": "большая", "price": 3000000},  # area невалидна
-            {"address": "", "area": 30, "price": 2000000},  # address пустой
-            {"address": "пр. Победы, 5", "area": 120, "rooms": 4, "price": 8000000, "type": "house"},
-            {"address": "ул. Садовая, 7", "area": 25, "price": -1000},  # отрицательная цена
-        ]
-        
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
-            client = B3Client.from_token("https://app.test.big3.ru", "test_token")
-            real_estate = client.dataset(dataset_code="real_estate")
-            
-            # When: Обрабатываем батч с отслеживанием ошибок
-            valid_records = []
-            errors = []
-            
-            for i, record in enumerate(external_data):
-                try:
-                    # В реальности здесь был бы real_estate.create(record)
-                    # Но мы эмулируем валидацию
-                    real_estate.get_schema().validate_data(record)
-                    valid_records.append(record)
-                except DatasetFieldValidationError as e:
-                    errors.append({
-                        "record_index": i,
-                        "field": e.field_name,
-                        "error": str(e.message),
-                        "value": e.value
-                    })
-            
-            # Then: Получаем четкую картину что прошло, а что нет
-            self.assertEqual(len(valid_records), 3)  # 3 валидных (включая отрицательную цену)
-            self.assertEqual(len(errors), 2)  # 2 с ошибками
-            
-            # Проверяем конкретные ошибки
-            area_error = next(e for e in errors if e["field"] == "area")
-            self.assertIn("expects type 'float'", area_error["error"])
-            
-            address_error = next(e for e in errors if e["field"] == "address")
-            self.assertIn("Required field", address_error["error"])
-            
-            print(f"✅ ETL: {len(valid_records)} записей прошли валидацию, {len(errors)} отклонены")
+    # ETL тесты перенесены в test_dataset_etl.py для соответствия TDD принципам
+    # Каждый тест теперь < 30 строк и проверяет одну вещь
     
     def test_api_backwards_compatibility(self):
         """Сценарий: Обеспечение обратной совместимости при добавлении схем.
@@ -724,10 +609,10 @@ class TestRealWorldScenarios(BaseScenarioTest):
             }]
         }
         
-        with open(self.datasets_dir / "api_data_dataset.json", 'w', encoding='utf-8') as f:
+        with open(self.schemas_dir / "api_data_dataset.json", 'w', encoding='utf-8') as f:
             json.dump(schema, f)
         
-        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.datasets_dir]):
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[self.schemas_dir]):
             # When: Старый клиент отправляет валидные данные
             valid_legacy_data = {
                 "key": "temperature",

@@ -93,9 +93,9 @@ class BaseScenarioTest(unittest.TestCase):
         
         # Минимальная схема participant
         participant_schema = {
-            "model": TestDatasets.PARTICIPANT.value,
+            "model": TestDatasets.PARTICIPANTS.value,
             "datasets": [{
-                "code": TestDatasets.PARTICIPANT.value,
+                "code": TestDatasets.PARTICIPANTS.value,
                 "name": "Участники",
                 "attributes": [
                     {"code": "id", "name": "ID", "type": "int", "required": False},
@@ -204,7 +204,7 @@ class BaseScenarioTest(unittest.TestCase):
         """
         # Базовые данные для известных датасетов
         base_data = {
-            TestDatasets.PARTICIPANT.value: {
+            TestDatasets.PARTICIPANTS.value: {
                 "name": "ООО Тестовая компания",
                 "inn": "1234567890",
                 "kpp": "123456789",
