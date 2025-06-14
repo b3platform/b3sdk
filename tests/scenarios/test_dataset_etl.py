@@ -4,53 +4,88 @@
 Архитектурное решение:
 - Выделено из test_dataset_discovery.py для разделения ответственности
 - Каждый тест < 30 строк для соответствия TDD
-- Использует helpers для устранения дублирования
+- Минималистичный подход: все helpers встроены локально
 """
 import json
 from pathlib import Path
+from contextlib import contextmanager
+from unittest.mock import patch
+from typing import List, Dict, Any
 
 from tests.scenarios.base import BaseScenarioTest
-from tests.scenarios.helpers.dataset_helpers import (
-    isolated_schemas,
-    create_test_data_batch,
-    SchemaBuilder
-)
-from tests.scenarios.helpers.assertions import DatasetAssertionsMixin
 from b3sdk.types.exceptions import DatasetFieldValidationError
+from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk import B3Client
 
 
-class TestETLDataValidation(BaseScenarioTest, DatasetAssertionsMixin):
+class TestETLDataValidation(BaseScenarioTest):
     """Тесты валидации данных в ETL процессах."""
+    
+    @contextmanager
+    def _isolated_schemas(self, schema_dir):
+        """Простой helper для изоляции схем в тестах."""
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[schema_dir]):
+            DatasetRegistry.clear_cache()
+            yield B3Client.from_token("https://app.test.big3.ru", "test_token")
     
     def setUp(self):
         """Подготовка схемы real_estate для ETL тестов."""
         super().setUp()
         
-        # Создаем схему через builder
-        self.real_estate_schema = (SchemaBuilder("real_estate", "Объекты недвижимости")
-            .add_field("address", "text", "Адрес", required=True)
-            .add_field("area", "float", "Площадь", required=True)
-            .add_field("rooms", "int", "Комнат")
-            .add_field("price", "float", "Цена", required=True)
-            .add_enum_field("type", ["apartment", "house", "studio"], "Тип")
-            .build()
-        )
+        # Создаем схему напрямую через dict
+        self.real_estate_schema = {
+            "model": "real_estate",
+            "datasets": [{
+                "code": "real_estate",
+                "name": "Объекты недвижимости",
+                "attributes": [
+                    {"code": "address", "name": "Адрес", "type": "text", "required": True},
+                    {"code": "area", "name": "Площадь", "type": "float", "required": True},
+                    {"code": "rooms", "name": "Комнат", "type": "int"},
+                    {"code": "price", "name": "Цена", "type": "float", "required": True},
+                    {"code": "type", "name": "Тип", "type": "enum", 
+                     "enum_values": ["apartment", "house", "studio"]}
+                ]
+            }]
+        }
         
         # Сохраняем схему
         with open(self.schemas_dir / "real_estate_dataset.json", 'w', encoding='utf-8') as f:
             json.dump(self.real_estate_schema, f)
     
+    def _create_test_data_batch(self, valid_count=3, invalid_count=2):
+        """Создать батч тестовых данных для real estate."""
+        data = []
+        
+        # Валидные записи
+        for i in range(valid_count):
+            data.append({
+                "address": f"ул. Тестовая, д. {i+1}",
+                "area": 40.0 + i * 10,
+                "rooms": i + 1,
+                "price": 3000000 + i * 1000000,
+                "type": ["apartment", "house", "studio"][i % 3]
+            })
+        
+        # Невалидные записи
+        invalid_variants = [
+            {"address": "ул. Невалидная", "area": "большая", "price": 1000000},  # wrong type
+            {"address": "", "area": 30, "price": 2000000},  # empty required field
+            {"address": "ул. Типовая", "area": 50, "type": "unknown"},  # invalid enum + missing price
+        ]
+        
+        for i in range(invalid_count):
+            data.append(invalid_variants[i % len(invalid_variants)])
+        
+        return data
+    
     def test_etl_validates_each_record(self):
         """ETL процесс валидирует каждую запись отдельно."""
         # Given: Батч данных разного качества
-        test_data = create_test_data_batch(
-            valid_count=3,
-            invalid_count=2,
-            dataset_type="real_estate"
-        )
+        test_data = self._create_test_data_batch(valid_count=3, invalid_count=2)
         
         # When: Валидируем каждую запись
-        with isolated_schemas(self.schemas_dir) as client:
+        with self._isolated_schemas(self.schemas_dir) as client:
             real_estate = client.dataset(dataset_code="real_estate")
             schema = real_estate.get_schema()
             
@@ -71,7 +106,7 @@ class TestETLDataValidation(BaseScenarioTest, DatasetAssertionsMixin):
         ]
         
         # When: Обрабатываем с отслеживанием ошибок
-        with isolated_schemas(self.schemas_dir) as client:
+        with self._isolated_schemas(self.schemas_dir) as client:
             real_estate = client.dataset(dataset_code="real_estate")
             errors = self._collect_validation_errors(real_estate, invalid_data)
         
@@ -89,7 +124,7 @@ class TestETLDataValidation(BaseScenarioTest, DatasetAssertionsMixin):
         ]
         
         # When: Собираем ошибки
-        with isolated_schemas(self.schemas_dir) as client:
+        with self._isolated_schemas(self.schemas_dir) as client:
             real_estate = client.dataset(dataset_code="real_estate")
             errors = self._collect_validation_errors(real_estate, test_data)
         
@@ -108,14 +143,14 @@ class TestETLDataValidation(BaseScenarioTest, DatasetAssertionsMixin):
         }
         
         # When/Then: Проверяем сообщение об ошибке
-        with isolated_schemas(self.schemas_dir) as client:
+        with self._isolated_schemas(self.schemas_dir) as client:
             real_estate = client.dataset(dataset_code="real_estate")
             
-            self.assertFieldValidationError(
-                lambda: real_estate.create(invalid_record),
-                field_name="type",
-                expected_message_part="must be one of"
-            )
+            with self.assertRaises(DatasetFieldValidationError) as ctx:
+                real_estate.create(invalid_record)
+            
+            self.assertEqual(ctx.exception.field_name, "type")
+            self.assertIn("must be one of", ctx.exception.message)
     
     def test_etl_handles_empty_batches(self):
         """ETL корректно обрабатывает пустые батчи."""
@@ -123,7 +158,7 @@ class TestETLDataValidation(BaseScenarioTest, DatasetAssertionsMixin):
         empty_batch = []
         
         # When: Обрабатываем
-        with isolated_schemas(self.schemas_dir) as client:
+        with self._isolated_schemas(self.schemas_dir) as client:
             real_estate = client.dataset(dataset_code="real_estate")
             errors = self._collect_validation_errors(real_estate, empty_batch)
         

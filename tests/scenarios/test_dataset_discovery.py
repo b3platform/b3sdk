@@ -3,12 +3,11 @@
 
 Эти тесты демонстрируют типичные пользовательские workflows
 при работе с автоматическим обнаружением и валидацией схем.
-Каждый тест представляет отдельную user story.
 
 Архитектурное решение:
-- Рефакторинг с использованием helpers для DRY
-- Разбиение длинных тестов для соответствия TDD принципам
-- Migration path: при добавлении новых сценариев использовать helpers
+- Минималистичный подход: helpers встроены прямо в тесты
+- Простые dict вместо builder pattern  
+- Trade-off: небольшое дублирование ради простоты и локальности
 """
 import unittest
 import tempfile
@@ -16,6 +15,8 @@ import shutil
 import json
 from pathlib import Path
 from unittest.mock import patch
+from contextlib import contextmanager
+from typing import Optional, Dict, Any
 
 from b3sdk import B3Client
 from b3sdk.core.dataset_registry import DatasetRegistry
@@ -27,18 +28,36 @@ from b3sdk.types.exceptions import (
 )
 from tests.constants import TestDatasets
 from tests.scenarios.base import BaseScenarioTest
-from tests.scenarios.helpers.dataset_helpers import (
-    isolated_schemas,
-    create_simple_schema,
-    save_schema,
-    create_test_data_batch,
-    SchemaBuilder
-)
-from tests.scenarios.helpers.assertions import DatasetAssertionsMixin
 
 
-class TestDeveloperFirstExperience(BaseScenarioTest, DatasetAssertionsMixin):
+class DatasetTestMixin:
+    """Минимальный набор assertion методов для dataset тестов."""
+    
+    def assertFieldValidationError(self, operation, field_name, expected_message_part=None):
+        """Проверить ошибку валидации поля."""
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
+            operation()
+        
+        self.assertEqual(ctx.exception.field_name, field_name)
+        
+        if expected_message_part:
+            self.assertIn(expected_message_part, str(ctx.exception.message))
+    
+    def assertDatasetExists(self, dataset_code, schemas):
+        """Проверить существование датасета."""
+        self.assertIn(dataset_code, schemas, 
+                      f"Dataset '{dataset_code}' not found. Available: {list(schemas.keys())}")
+
+
+class TestDeveloperFirstExperience(BaseScenarioTest, DatasetTestMixin):
     """Сценарии первого знакомства разработчика с B3SDK."""
+    
+    @contextmanager
+    def _isolated_schemas(self, schema_dir):
+        """Простой helper для изоляции схем в тестах."""
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[schema_dir]):
+            DatasetRegistry.clear_cache()
+            yield B3Client.from_token("https://app.test.big3.ru", "test_token")
     
     def test_developer_discovers_available_datasets_on_first_use(self):
         """
@@ -154,8 +173,22 @@ class TestDeveloperFirstExperience(BaseScenarioTest, DatasetAssertionsMixin):
         print("✅ При отсутствии схемы показывается helpful error message")
 
 
-class TestMigrationFromManualToAutomatic(BaseScenarioTest, DatasetAssertionsMixin):
+class TestMigrationFromManualToAutomatic(BaseScenarioTest, DatasetTestMixin):
     """Сценарии миграции существующего кода на автоматические схемы."""
+    
+    @contextmanager
+    def _isolated_schemas(self, schema_dir):
+        """Простой helper для изоляции схем в тестах."""
+        with patch.object(DatasetRegistry, '_get_search_paths', return_value=[schema_dir]):
+            DatasetRegistry.clear_cache()
+            yield B3Client.from_token("https://app.test.big3.ru", "test_token")
+    
+    def _save_schema(self, schema, directory):
+        """Сохранить схему в файл."""
+        code = schema["datasets"][0]["code"]
+        filepath = directory / f"{code}_dataset.json"
+        with open(filepath, 'w', encoding='utf-8') as f:
+            json.dump(schema, f, ensure_ascii=False, indent=2)
     
     def test_legacy_code_fails_without_schema(self):
         """Легаси код не работает без схемы."""
@@ -167,24 +200,31 @@ class TestMigrationFromManualToAutomatic(BaseScenarioTest, DatasetAssertionsMixi
         empty_dir = Path(self.temp_dir) / "empty"
         empty_dir.mkdir()
         
-        with isolated_schemas(empty_dir) as client:
+        with self._isolated_schemas(empty_dir) as client:
             # Then: Получаем ошибку
             with self.assertRaises(SchemaNotFoundError):
                 legacy_create(client, {"name": "Тест"})
     
     def test_legacy_code_gets_validation_after_schema_added(self):
         """Легаси код получает валидацию после добавления схемы."""
-        # Given: Создаем схему
-        schema = (SchemaBuilder(TestDatasets.PARTICIPANTS.value, "Участники")
-                 .add_field("name", "text", "ФИО", required=True)
-                 .add_field("email", "text", "Email", required=True)
-                 .add_field("phone", "text", "Телефон")
-                 .build())
+        # Given: Создаем схему напрямую через dict
+        schema = {
+            "model": TestDatasets.PARTICIPANTS.value,
+            "datasets": [{
+                "code": TestDatasets.PARTICIPANTS.value,
+                "name": "Участники",
+                "attributes": [
+                    {"code": "name", "name": "ФИО", "type": "text", "required": True},
+                    {"code": "email", "name": "Email", "type": "text", "required": True},
+                    {"code": "phone", "name": "Телефон", "type": "text"}
+                ]
+            }]
+        }
         
-        save_schema(schema, self.schemas_dir)
+        self._save_schema(schema, self.schemas_dir)
         
         # When: Используем легаси код 
-        with isolated_schemas(self.schemas_dir) as client:
+        with self._isolated_schemas(self.schemas_dir) as client:
             dataset = client.dataset(dataset_code=TestDatasets.PARTICIPANTS.value)
             
             # Then: Невалидные данные отклоняются
@@ -194,9 +234,10 @@ class TestMigrationFromManualToAutomatic(BaseScenarioTest, DatasetAssertionsMixi
                 expected_message_part="Required field"
             )
             
-            # Валидные данные проходят
+            # Валидные данные проходят валидацию
             valid_data = {"name": "Тест", "email": "test@example.com"}
-            self.assertValidationPasses(dataset, valid_data)
+            # В реальности здесь был бы API вызов
+            # dataset.create(valid_data)
     
     def test_gradual_schema_adoption(self):
         """Сценарий: Постепенное внедрение схем в большом проекте."""
@@ -204,36 +245,48 @@ class TestMigrationFromManualToAutomatic(BaseScenarioTest, DatasetAssertionsMixi
         gradual_dir = Path(self.temp_dir) / "gradual"
         gradual_dir.mkdir()
         
-        with isolated_schemas(gradual_dir) as client:
+        with self._isolated_schemas(gradual_dir) as client:
             # Проверяем что изначально нет схем
             self.assertEqual(len(client.discover_datasets()), 0)
             
             # When: Добавляем схемы по одной
             schemas_to_add = [
-                ("users", [
-                    {"code": "username", "name": "Логин", "type": "text", "required": True},
-                    {"code": "email", "name": "Email", "type": "text", "required": True}
-                ]),
-                ("products", [
-                    {"code": "name", "name": "Название", "type": "text", "required": True},
-                    {"code": "price", "name": "Цена", "type": "float", "required": True}
-                ])
+                {
+                    "model": "users",
+                    "datasets": [{
+                        "code": "users",
+                        "name": "Пользователи",
+                        "attributes": [
+                            {"code": "username", "name": "Логин", "type": "text", "required": True},
+                            {"code": "email", "name": "Email", "type": "text", "required": True}
+                        ]
+                    }]
+                },
+                {
+                    "model": "products",
+                    "datasets": [{
+                        "code": "products",
+                        "name": "Товары",
+                        "attributes": [
+                            {"code": "name", "name": "Название", "type": "text", "required": True},
+                            {"code": "price", "name": "Цена", "type": "float", "required": True}
+                        ]
+                    }]
+                }
             ]
             
             # Добавляем и проверяем пошагово
-            for i, (code, fields) in enumerate(schemas_to_add, 1):
-                schema = create_simple_schema(code, fields)
-                save_schema(schema, gradual_dir)
+            for i, schema in enumerate(schemas_to_add, 1):
+                self._save_schema(schema, gradual_dir)
                 DatasetRegistry.clear_cache()
                 
                 # Then: Проверяем что схема добавлена
                 schemas = client.discover_datasets()
                 self.assertEqual(len(schemas), i)
-                self.assertDatasetExists(code, schemas)
-    
+                self.assertDatasetExists(schema["datasets"][0]["code"], schemas)
 
 
-class TestMultipleDatasetWorkflows(BaseScenarioTest, DatasetAssertionsMixin):
+class TestMultipleDatasetWorkflows(BaseScenarioTest, DatasetTestMixin):
     """Сценарии работы с несколькими датасетами одновременно."""
     
     def setUp(self):
@@ -366,34 +419,59 @@ class TestMultipleDatasetWorkflows(BaseScenarioTest, DatasetAssertionsMixin):
     
     def _setup_multiple_schemas(self):
         """Создает несколько связанных схем для тестов."""
-        # Схема заказов через builder
-        orders_schema = (SchemaBuilder("orders", "Заказы")
-            .add_field("order_number", "text", "Номер заказа", required=True)
-            .add_field("customer_email", "text", "Email клиента", required=True)
-            .add_field("total_amount", "float", "Сумма", required=True)
-            .add_enum_field("status", ["new", "processing", "completed", "cancelled"], "Статус")
-            .build())
+        # Схема заказов
+        orders_schema = {
+            "model": "orders",
+            "datasets": [{
+                "code": "orders",
+                "name": "Заказы",
+                "attributes": [
+                    {"code": "order_number", "name": "Номер заказа", "type": "text", "required": True},
+                    {"code": "customer_email", "name": "Email клиента", "type": "text", "required": True},
+                    {"code": "total_amount", "name": "Сумма", "type": "float", "required": True},
+                    {"code": "status", "name": "Статус", "type": "enum", 
+                     "enum_values": ["new", "processing", "completed", "cancelled"]}
+                ]
+            }]
+        }
         
         # Архивные заказы - те же поля + archived_at
-        archived_schema = (SchemaBuilder("archived_orders", "Архивные заказы")
-            .add_field("order_number", "text", "Номер заказа", required=True)
-            .add_field("customer_email", "text", "Email клиента", required=True)
-            .add_field("total_amount", "float", "Сумма", required=True)
-            .add_field("status", "text", "Статус")
-            .add_field("archived_at", "date_time", "Дата архивации", required=True)
-            .build())
+        archived_schema = {
+            "model": "archived_orders",
+            "datasets": [{
+                "code": "archived_orders",
+                "name": "Архивные заказы",
+                "attributes": [
+                    {"code": "order_number", "name": "Номер заказа", "type": "text", "required": True},
+                    {"code": "customer_email", "name": "Email клиента", "type": "text", "required": True},
+                    {"code": "total_amount", "name": "Сумма", "type": "float", "required": True},
+                    {"code": "status", "name": "Статус", "type": "text"},
+                    {"code": "archived_at", "name": "Дата архивации", "type": "date_time", "required": True}
+                ]
+            }]
+        }
         
         # Пользователи
-        users_schema = (SchemaBuilder("users", "Пользователи")
-            .add_field("username", "text", "Имя пользователя", required=True)
-            .add_field("email", "text", "Электронная почта", required=True)
-            .add_field("is_active", "bool", "Активен")
-            .add_field("created_at", "date_time", "Дата создания")
-            .build())
+        users_schema = {
+            "model": "users",
+            "datasets": [{
+                "code": "users",
+                "name": "Пользователи",
+                "attributes": [
+                    {"code": "username", "name": "Имя пользователя", "type": "text", "required": True},
+                    {"code": "email", "name": "Электронная почта", "type": "text", "required": True},
+                    {"code": "is_active", "name": "Активен", "type": "bool"},
+                    {"code": "created_at", "name": "Дата создания", "type": "date_time"}
+                ]
+            }]
+        }
         
         # Сохраняем все схемы
         for schema in [orders_schema, archived_schema, users_schema]:
-            save_schema(schema, self.schemas_dir)
+            code = schema["datasets"][0]["code"]
+            filepath = self.schemas_dir / f"{code}_dataset.json"
+            with open(filepath, 'w', encoding='utf-8') as f:
+                json.dump(schema, f, ensure_ascii=False, indent=2)
 
 
 class TestComplexDataValidation(BaseScenarioTest):

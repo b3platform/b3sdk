@@ -35,7 +35,8 @@ tests/
 │   ├── test_events.py                 # UC003: События
 │   ├── test_bulk_ops.py               # UC004: Массовые операции
 │   ├── test_advanced.py               # UC005-007: Расширенные сценарии
-│   └── test_dataset_discovery.py      # Discovery API тесты
+│   ├── test_dataset_discovery.py      # Discovery API тесты
+│   └── test_dataset_etl.py            # ETL сценарии валидации данных
 ├── integration/                       # Интеграционные тесты
 │   ├── test_auth_comprehensive.py     # Полный набор тестов авторизации
 │   ├── test_auth_integration.py       # Интеграция авторизации
@@ -114,6 +115,9 @@ tests/
 - **test_bulk_ops.py** - UC004: массовые операции
 - **test_advanced.py** - UC005-007: продвинутые сценарии
 - **test_dataset_discovery.py** - тесты обнаружения датасетов
+- **test_dataset_etl.py** - ETL сценарии валидации данных
+
+Архитектурное решение: helpers встроены прямо в тесты для простоты и локальности кода.
 
 ### Integration тесты
 Находятся в `integration/` и требуют реальный сервер Big3.
@@ -185,8 +189,46 @@ def test_should_create_user_with_valid_data(self):
 
 ## 📚 Дополнительно
 
+### Best practices
+
 - Тесты служат документацией к API
 - Каждый публичный метод должен иметь тест
 - Тесты должны быть быстрыми (< 0.1s для unit)
 - Избегайте сложной логики в тестах
 - Используйте фикстуры из `fixtures/` для тестовых данных
+
+### Модульность и переиспользование
+
+1. **Минималистичный подход**:
+   - Простые helper методы встроены прямо в тестовые классы
+   - Небольшое дублирование допустимо ради простоты и локальности кода
+   - Используйте приватные методы (`_method_name`) для локальных helpers
+
+2. **Разделяйте длинные тесты**:
+   - Тесты > 50 строк должны быть разбиты на отдельные методы
+   - Выносите специализированные сценарии в отдельные модули (например, ETL тесты)
+
+3. **Используйте простые структуры данных**:
+   ```python
+   # Вместо builder pattern используйте простые dict
+   schema = {
+       "model": "orders",
+       "datasets": [{
+           "code": "orders",
+           "name": "Заказы",
+           "attributes": [
+               {"code": "number", "name": "Номер", "type": "text", "required": True},
+               {"code": "status", "name": "Статус", "type": "enum", 
+                "enum_values": ["new", "paid", "shipped"]}
+           ]
+       }]
+   }
+   ```
+
+4. **Локальные mixin'ы для расширения функциональности**:
+   ```python
+   # Определяйте простые mixin'ы прямо в файле теста
+   class DatasetTestMixin:
+       def assertFieldValidationError(self, operation, field_name):
+           # Минимальная реализация для нужд теста
+   ```
