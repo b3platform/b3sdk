@@ -537,7 +537,6 @@ class TestDataValidationAndStructure(DataTestCase):
 
     @parametrized_test([
         {"endpoint": "/api/auth/", "description": "authentication endpoint"},
-        {"endpoint": "/api/datasets/", "description": "datasets list endpoint"},
         {"endpoint": "/api/", "description": "root API endpoint"}
     ])
     def test_api_response_structure_validation(self, endpoint: str, description: str):

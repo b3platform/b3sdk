@@ -100,7 +100,7 @@ class TestWasteSitesDatasetAccess(BaseIntegrationTestCase):
     def test_get_waste_sites_dataset_repository(self):
         """Получение repository для waste_sites успешно."""
         # Act
-        waste_sites = self.client.dataset("waste_site", model_name="waste_site")
+        waste_sites = self.client.dataset("waste_site")
 
         # Assert
         self.assertIsNotNone(waste_sites)
@@ -110,7 +110,7 @@ class TestWasteSitesDatasetAccess(BaseIntegrationTestCase):
     def test_dataset_repository_has_query_methods(self):
         """Dataset repository имеет методы для построения запросов."""
         # Arrange
-        waste_sites = self.client.dataset("waste_site", model_name="waste_site")
+        waste_sites = self.client.dataset("waste_site")
 
         # Assert
         self.assertTrue(hasattr(waste_sites, 'limit'))
@@ -131,7 +131,7 @@ class TestWasteSitesBasicQueries(BaseIntegrationTestCase):
             use_mock=False,
             timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
-        self.waste_sites = self.client.dataset("waste_site", model_name="waste_site")
+        self.waste_sites = self.client.dataset("waste_site")
 
     def tearDown(self):
         """Очистка после теста."""
@@ -195,7 +195,7 @@ class TestWasteSitesDataStructure(BaseIntegrationTestCase):
             use_mock=False,
             timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
-        self.waste_sites = self.client.dataset("waste_site", model_name="waste_site")
+        self.waste_sites = self.client.dataset("waste_site")
 
     def tearDown(self):
         """Очистка после теста."""
@@ -259,7 +259,7 @@ class TestWasteSitesFiltering(BaseIntegrationTestCase):
             use_mock=False,
             timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
-        self.waste_sites = self.client.dataset("waste_site", model_name="waste_site")
+        self.waste_sites = self.client.dataset("waste_site")
 
     def tearDown(self):
         """Очистка после теста."""
@@ -351,7 +351,7 @@ class TestWasteSitesErrorHandling(BaseIntegrationTestCase):
     def test_invalid_filter_field_raises_error(self):
         """Фильтр по несуществующему полю вызывает ошибку."""
         # Arrange
-        waste_sites = self.client.dataset("waste_site", model_name="waste_site")
+        waste_sites = self.client.dataset("waste_site")
 
         # Act & Assert
         try:
@@ -392,7 +392,7 @@ class TestWasteSitesPerformance(BaseIntegrationTestCase):
             use_mock=False,
             timeout=float(self.test_config.get('B3_TEST_TIMEOUT', '30.0'))
         )
-        self.waste_sites = self.client.dataset("waste_site", model_name="waste_site")
+        self.waste_sites = self.client.dataset("waste_site")
 
     def tearDown(self):
         """Очистка после теста."""

@@ -18,12 +18,15 @@ BaseIntegrationTestCase -> AuthTestCase, DataTestCase, QueryTestCase
 
 import unittest
 import time
+import warnings
 from typing import Dict, Any, List, Optional, Union, Callable
 from unittest.mock import patch, Mock
 from contextlib import contextmanager
 from dataclasses import asdict
 
 from b3sdk import B3Client, F
+from b3sdk.core.dataset_schema import DatasetSchema
+from b3sdk.core.dataset_service import DatasetRepository
 from b3sdk.types.exceptions import (
     AuthenticationError,
     NetworkError,
@@ -563,26 +566,139 @@ class DataTestCase(BaseIntegrationTestCase):
     
     def create_test_dataset_repository(
         self,
+        dataset_code: str,
+        schema: DatasetSchema,
+        show_deprecation_warning: bool = True
+    ) -> DatasetRepository:
+        """
+        Создает тестовый репозиторий с обязательной схемой.
+        
+        Args:
+            dataset_code: Код набора данных
+            schema: Схема набора данных (обязательна!)
+            show_deprecation_warning: Показывать ли предупреждение о миграции
+            
+        Returns:
+            DatasetRepository с настроенной схемой
+            
+        Raises:
+            ValueError: Если schema is None
+            
+        Migration note:
+            Параметр model_name удален. Используйте dataset_code.
+            Схема теперь обязательна - получите её через DatasetRegistry.
+            
+        Example:
+            from b3sdk.core.dataset_registry import DatasetRegistry
+            
+            schema = DatasetRegistry.get_schema("waste_site")
+            repo = self.create_test_dataset_repository("waste_site", schema)
+        """
+        if schema is None:
+            raise ValueError(
+                "Schema is required for DatasetRepository. "
+                "Use DatasetRegistry.get_schema(dataset_code) to get schema."
+            )
+        
+        # Проверяем deprecated datasets
+        DEPRECATED_DATASETS = {
+            "territories": "Используйте 'regions' вместо 'territories'",
+            "products": "Dataset 'products' не существует в реальных схемах",
+            "docitem": "Используйте явное указание dataset_code вместо значения по умолчанию"
+        }
+        
+        if show_deprecation_warning and dataset_code in DEPRECATED_DATASETS:
+            warnings.warn(
+                DEPRECATED_DATASETS[dataset_code],
+                DeprecationWarning,
+                stacklevel=2
+            )
+        
+        client = self.get_data_client()
+        
+        return DatasetRepository(
+            dataset_code=dataset_code,
+            transport=client.transport,
+            schema=schema
+        )
+    
+    def create_test_dataset_repository_legacy(
+        self,
         dataset_type: DatasetType,
         **kwargs
     ):
         """
-        Создает repository для тестового dataset.
+        DEPRECATED: Легаси метод для обратной совместимости.
+        
+        Используйте create_test_dataset_repository с явной схемой.
         
         Args:
             dataset_type: Тип dataset
             **kwargs: Дополнительные параметры
             
         Returns:
-            Dataset repository
+            Dataset repository через client.dataset()
         """
+        warnings.warn(
+            "create_test_dataset_repository_legacy is deprecated. "
+            "Use create_test_dataset_repository with explicit schema.",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        
         client = self.get_data_client()
         dataset_info = self.create_test_dataset_info(dataset_type, **kwargs)
         
-        return client.dataset(
-            dataset_info.name,
-            model_name=dataset_info.model_name
-        )
+        # Используем старый API через client для совместимости
+        return client.dataset(dataset_info.name)
+    
+    def get_test_schema(self, dataset_code: str) -> DatasetSchema:
+        """
+        Получить схему для тестирования из реестра.
+        
+        Args:
+            dataset_code: Код датасета
+            
+        Returns:
+            DatasetSchema для использования в тестах
+            
+        Raises:
+            ValueError: Если схема не найдена
+            
+        Example:
+            schema = self.get_test_schema("waste_site")
+            repo = self.create_test_dataset_repository("waste_site", schema)
+        """
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        
+        schema = DatasetRegistry.get_schema(dataset_code)
+        if schema is None:
+            available = DatasetRegistry.list_datasets()
+            raise ValueError(
+                f"Schema not found for dataset '{dataset_code}'. "
+                f"Available datasets: {', '.join(available)}"
+            )
+        
+        return schema
+    
+    def create_dataset_with_schema(self, dataset_code: str) -> DatasetRepository:
+        """
+        Создает репозиторий с автоматическим получением схемы.
+        
+        Удобный метод для быстрого создания репозитория.
+        
+        Args:
+            dataset_code: Код датасета
+            
+        Returns:
+            DatasetRepository готовый к использованию
+            
+        Example:
+            repo = self.create_dataset_with_schema("waste_site")
+            data = repo.filter(name__icontains="test").execute()
+        """
+        schema = self.get_test_schema(dataset_code)
+        return self.create_test_dataset_repository(dataset_code, schema)
     
     def assertDatasetExists(
         self,

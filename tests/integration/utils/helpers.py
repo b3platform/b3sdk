@@ -22,8 +22,11 @@ from contextlib import contextmanager
 from functools import wraps
 import json
 import re
+from pathlib import Path
 
 from b3sdk import B3Client, F
+from b3sdk.core.dataset_schema import DatasetSchema
+from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk.types.exceptions import (
     AuthenticationError,
     NetworkError,
@@ -734,3 +737,90 @@ def expected_failure_with_message(message: str):
                 pass
         return wrapper
     return decorator
+
+
+# === Schema and Modern API Helpers ===
+
+def get_test_schema(dataset_code: str) -> 'DatasetSchema':
+    """
+    Получить схему для тестирования.
+    
+    Args:
+        dataset_code: Код датасета из TestDatasets
+        
+    Returns:
+        DatasetSchema для использования в тестах
+        
+    Example:
+        schema = get_test_schema(TestDatasets.WASTE_SITE)
+        repo = DatasetRepository("waste_site", transport, schema)
+    """
+    from b3sdk.core.dataset_registry import DatasetRegistry
+    from b3sdk.core.dataset_schema import DatasetSchema
+    
+    # Сначала пробуем получить из реестра
+    schema = DatasetRegistry.get_schema(dataset_code)
+    if schema:
+        return schema
+        
+    # Если не нашли, загружаем из файла для тестов
+    # Определяем пути к схемам и альтернативные названия
+    SCHEMA_MAPPING = {
+        "participant": "tests/datasets/participant_dataset.json",
+        "participants": "tests/datasets/participant_dataset.json",
+        "waste_site": "tests/datasets/waste_sites_dataset.json",
+        "waste_sites": "tests/datasets/waste_sites_dataset.json",
+    }
+    
+    # Нормализуем код датасета
+    normalized_code = dataset_code.lower()
+    
+    if normalized_code in SCHEMA_MAPPING:
+        path = SCHEMA_MAPPING[normalized_code]
+        # Загрузка схемы из файла
+        base_path = Path(__file__).parent.parent.parent.parent  # Переход к корню проекта
+        full_path = base_path / path
+        
+        if full_path.exists():
+            with open(full_path, 'r', encoding='utf-8') as f:
+                schema_data = json.load(f)
+                
+            # Находим нужный dataset в схеме
+            # Пробуем найти по точному совпадению или альтернативным названиям
+            for dataset in schema_data.get('datasets', []):
+                dataset_code_in_schema = dataset.get('code', '')
+                if dataset_code_in_schema.lower() == normalized_code:
+                    return DatasetSchema(schema_data, dataset_code_in_schema)
+            
+            # Если не нашли точное совпадение, берем первый датасет из файла
+            if schema_data.get('datasets'):
+                first_dataset = schema_data['datasets'][0]
+                return DatasetSchema(schema_data, first_dataset['code'])
+    
+    raise ValueError(f"Test schema not found for {dataset_code}")
+
+
+def assert_using_modern_api(test_code: str) -> None:
+    """
+    Проверить что код использует современный API.
+    
+    Args:
+        test_code: Строка с кодом для проверки
+        
+    Raises:
+        AssertionError: Если найден устаревший API
+        
+    Example:
+        with open('test_file.py') as f:
+            assert_using_modern_api(f.read())
+    """
+    deprecated_patterns = [
+        ('model_name=', 'Использование model_name запрещено'),
+        ('dataset("territories")', 'Используйте TestDatasets.REGIONS'),
+        ('dataset("products")', 'Dataset products не существует'),
+        ('/api/datasets/', 'Endpoint /api/datasets/ не существует'),
+    ]
+    
+    for pattern, message in deprecated_patterns:
+        if pattern in test_code:
+            raise AssertionError(f"{message}. Найдено: {pattern}")
