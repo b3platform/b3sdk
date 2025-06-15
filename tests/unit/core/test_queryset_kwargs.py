@@ -9,13 +9,15 @@
 """
 import unittest
 import warnings
+from tests.unit.base import BaseUnitTest
 
 
-class TestQuerySetKwargsFilter(unittest.TestCase):
+class TestQuerySetKwargsFilter(BaseUnitTest):
     """Тесты kwargs-стиля фильтрации в QuerySet."""
     
     def setUp(self):
         """Подготовка тестового окружения."""
+        super().setUp()  # Вызываем базовую настройку моков
         from b3sdk import B3Client
         
         self.client = B3Client("https://api.test.com", "test_token")
@@ -292,11 +294,12 @@ class TestQuerySetKwargsFilter(unittest.TestCase):
         self.assertEqual(params['status'], "✅")
 
 
-class TestQuerySetKwargsIntegration(unittest.TestCase):
+class TestQuerySetKwargsIntegration(BaseUnitTest):
     """Интеграционные тесты kwargs в QuerySet."""
     
     def setUp(self):
         """Подготовка тестового окружения."""
+        super().setUp()  # Вызываем базовую настройку моков
         from b3sdk import B3Client
         
         self.client = B3Client("https://api.test.com", "test_token")

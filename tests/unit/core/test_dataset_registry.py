@@ -93,6 +93,13 @@ class BaseDatasetRegistryTest(BaseUnitTest):
     
     def setUp(self):
         """Создание временного окружения для тестов."""
+        super().setUp()  # Вызываем базовую настройку моков
+        
+        # Останавливаем патчинг DatasetRegistry из базового класса,
+        # так как мы тестируем сам DatasetRegistry
+        if hasattr(self, 'registry_patcher'):
+            self.registry_patcher.stop()
+        
         # Создаем временную директорию
         self.test_dir = tempfile.mkdtemp()
         self.datasets_dir = Path(self.test_dir) / "datasets"

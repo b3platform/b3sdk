@@ -3,13 +3,15 @@
 """
 import unittest
 from b3sdk import B3Client, F
+from tests.unit.base import BaseUnitTest
 
 
-class TestRefactoringIntegration(unittest.TestCase):
+class TestRefactoringIntegration(BaseUnitTest):
     """Тесты для проверки что рефакторинг не сломал основную функциональность."""
     
     def setUp(self):
         """Подготовка тестового окружения."""
+        super().setUp()  # Вызываем базовую настройку моков
         self.client = B3Client("https://api.test.com", "test_token")
         self.dataset = self.client.dataset("regions")
     

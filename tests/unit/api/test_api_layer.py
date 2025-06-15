@@ -142,6 +142,8 @@ class TestBackwardCompatibility(BaseUnitTest):
     
     def setUp(self):
         """Подготовка тестового окружения."""
+        super().setUp()  # Вызываем базовую настройку моков
+        
         import os
         from b3sdk import B3Client
         
@@ -195,6 +197,8 @@ class TestDatasetAPI(BaseUnitTest):
     
     def setUp(self):
         """Подготовка тестового окружения."""
+        super().setUp()  # Вызываем базовую настройку моков
+        
         import os
         from b3sdk import B3Client
         
