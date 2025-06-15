@@ -53,13 +53,13 @@ class BaseUnitTest(unittest.TestCase):
         """Очистка после тестов."""
         self.registry_patcher.stop()
         
-    def create_test_schema(
+    def create_test_schema_mock(
         self,
         dataset_code: TestDatasets,
         attributes: Optional[List[Dict[str, Any]]] = None
     ) -> DatasetSchema:
         """
-        Создать тестовую схему.
+        Создать mock тестовой схемы.
         
         Args:
             dataset_code: Код датасета из констант
@@ -69,7 +69,7 @@ class BaseUnitTest(unittest.TestCase):
             Mock объект DatasetSchema
             
         Example:
-            schema = self.create_test_schema(
+            schema = self.create_test_schema_mock(
                 TestDatasets.WASTE_SITE,
                 attributes=[
                     {'code': 'name', 'type': 'text', 'required': True},
@@ -117,7 +117,7 @@ class BaseUnitTest(unittest.TestCase):
         # Возвращаем схему только для известных датасетов
         valid_datasets = [ds.value for ds in TestDatasets]
         if dataset_code in valid_datasets:
-            return self.create_test_schema(TestDatasets(dataset_code))
+            return self.create_test_schema_mock(TestDatasets(dataset_code))
         return None
         
     def assert_no_hardcoded_datasets(self, source_code: str):
@@ -209,3 +209,35 @@ class BaseUnitTest(unittest.TestCase):
         source = inspect.getsource(test_method)
         self.assert_no_hardcoded_datasets(source)
         return test_method
+    
+    def create_test_schema(self, fields_dict: Dict[str, Dict[str, Any]]) -> 'DatasetSchema':
+        """
+        Создать тестовую схему из словаря полей.
+        
+        Args:
+            fields_dict: Словарь с описанием полей
+            
+        Returns:
+            DatasetSchema объект
+            
+        Example:
+            schema = self.create_test_schema({
+                "id": {"type": "number", "required": True},
+                "name": {"type": "string", "required": True}
+            })
+        """
+        from b3sdk.core import DatasetSchema
+        
+        schema_dict = {
+            "model": TestDatasets.TEST_DATASET.value,
+            "datasets": [{
+                "code": TestDatasets.TEST_DATASET.value,
+                "name": "Test Dataset",
+                "attributes": [
+                    {"code": field_name, **field_config}
+                    for field_name, field_config in fields_dict.items()
+                ]
+            }]
+        }
+        
+        return DatasetSchema(schema_dict, TestDatasets.TEST_DATASET.value)
