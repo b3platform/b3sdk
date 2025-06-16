@@ -217,7 +217,7 @@ class DatasetRepository:
         from b3sdk.core.query_builder import QuerySet
         
         # Создаем QuerySet
-        qs = QuerySet(self.dataset_code, self.transport)
+        qs = QuerySet(self.full_dataset_code, self.transport)
         
         # Обрабатываем F() объекты
         if args:
@@ -252,7 +252,7 @@ class DatasetRepository:
         from b3sdk.core.query_builder import QuerySet
         
         # Создаем QuerySet и передаем параметры напрямую
-        qs = QuerySet(self.dataset_code, self.transport)
+        qs = QuerySet(self.full_dataset_code, self.transport)
         return qs.exclude(*args, **kwargs)
     
     def search(self, query: str) -> 'QuerySet':
@@ -271,7 +271,7 @@ class DatasetRepository:
         """
         from b3sdk.core.query_builder import QuerySet
         
-        qs = QuerySet(self.dataset_code, self.transport)
+        qs = QuerySet(self.full_dataset_code, self.transport)
         return qs.search(query)
     
     def all(self) -> 'QuerySet':
@@ -293,7 +293,7 @@ class DatasetRepository:
         """
         from b3sdk.core.query_builder import QuerySet
         
-        return QuerySet(self.dataset_code, self.transport)
+        return QuerySet(self.full_dataset_code, self.transport)
     
     def simple_filter(self, **conditions) -> List[Dict[str, Any]]:
         """

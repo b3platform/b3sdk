@@ -212,7 +212,13 @@ class TestQuerySet(BaseUnitTest):
         qs = self.participants.all()
         
         # Assert
-        self.assertEqual(qs.dataset_code, TestDatasets.PARTICIPANTS.value)
+        # Проверяем что QuerySet получил правильный full_dataset_code
+        # Проверяем только тип и наличие атрибута
+        from b3sdk.core import QuerySet
+        self.assertIsInstance(qs, QuerySet)
+        self.assertTrue(hasattr(qs, 'full_dataset_code'))
+        # Проверяем что код содержит правильный dataset_code
+        self.assertIn(TestDatasets.PARTICIPANTS.value, qs.full_dataset_code)
         self.assertIsNotNone(qs.transport)
         # Не проверяем внутреннюю реализацию, только публичное API
         from b3sdk.core import QuerySet
@@ -671,7 +677,9 @@ class TestDatasetRepository(BaseUnitTest):
         
         # Assert
         self.assertIsInstance(qs, QuerySet)
-        self.assertEqual(qs.dataset_code, self.mock_schema.dataset_code)
+        # Проверяем что QuerySet получил правильный full_dataset_code
+        expected_full_code = f"wf__{self.mock_schema.model_code}__{self.mock_schema.dataset_code}"
+        self.assertEqual(qs.full_dataset_code, expected_full_code)
     
     def test_filter_returns_queryset(self):
         """Тест что filter() возвращает QuerySet с фильтрами."""

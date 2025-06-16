@@ -14,7 +14,7 @@ class TestExcludeEdgeCases(unittest.TestCase):
     def setUp(self):
         """Подготовка тестового окружения."""
         self.transport = Mock()
-        self.qs = QuerySet("test_dataset", self.transport)
+        self.qs = QuerySet("wf__test_model__test_dataset", self.transport)
     
     def test_exclude_empty_kwargs(self):
         """exclude() без аргументов не должен менять queryset."""

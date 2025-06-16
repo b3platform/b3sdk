@@ -387,15 +387,15 @@ class LogicalExpression(FilterExpression):
 class QuerySet:
     """Immutable QuerySet для построения запросов с fluent API."""
     
-    def __init__(self, dataset_code: str, transport: 'Transport'):
+    def __init__(self, full_dataset_code: str, transport: 'Transport'):
         """
         Инициализация QuerySet.
         
         Args:
-            dataset_code: Код датасета (без префикса wf__)
+            full_dataset_code: Полный код датасета (включая префикс и model_name)
             transport: Транспорт для выполнения запросов
         """
-        self.dataset_code = dataset_code
+        self.full_dataset_code = full_dataset_code
         self.transport = transport
         self._filters: List[FilterExpression] = []
         self._excludes: List[FilterExpression] = []
@@ -430,7 +430,7 @@ class QuerySet:
             # Смешанный стиль
             qs.filter(F("price") > 100, name__icontains="test", status="active")
         """
-        new_qs = QuerySet(self.dataset_code, self.transport)
+        new_qs = QuerySet(self.full_dataset_code, self.transport)
         new_qs._filters = self._filters.copy()
         new_qs._excludes = self._excludes.copy()
         new_qs._only_fields = self._only_fields
@@ -522,7 +522,7 @@ class QuerySet:
                 "Используйте filter() с __not или __not_in lookups."
             )
         
-        new_qs = QuerySet(self.dataset_code, self.transport)
+        new_qs = QuerySet(self.full_dataset_code, self.transport)
         new_qs._filters = self._filters.copy()
         new_qs._excludes = self._excludes.copy()
         new_qs._only_fields = self._only_fields
@@ -569,7 +569,7 @@ class QuerySet:
         Returns:
             Новый QuerySet с ограниченными полями
         """
-        new_qs = QuerySet(self.dataset_code, self.transport)
+        new_qs = QuerySet(self.full_dataset_code, self.transport)
         new_qs._filters = self._filters.copy()
         new_qs._excludes = self._excludes.copy()
         new_qs._only_fields = list(fields)
@@ -590,7 +590,7 @@ class QuerySet:
         Returns:
             Новый QuerySet с установленной сортировкой
         """
-        new_qs = QuerySet(self.dataset_code, self.transport)
+        new_qs = QuerySet(self.full_dataset_code, self.transport)
         new_qs._filters = self._filters.copy()
         new_qs._excludes = self._excludes.copy()
         new_qs._only_fields = self._only_fields
@@ -611,7 +611,7 @@ class QuerySet:
         Returns:
             Новый QuerySet с установленным лимитом
         """
-        new_qs = QuerySet(self.dataset_code, self.transport)
+        new_qs = QuerySet(self.full_dataset_code, self.transport)
         new_qs._filters = self._filters.copy()
         new_qs._excludes = self._excludes.copy()
         new_qs._only_fields = self._only_fields
@@ -632,7 +632,7 @@ class QuerySet:
         Returns:
             Новый QuerySet с установленным смещением
         """
-        new_qs = QuerySet(self.dataset_code, self.transport)
+        new_qs = QuerySet(self.full_dataset_code, self.transport)
         new_qs._filters = self._filters.copy()
         new_qs._excludes = self._excludes.copy()
         new_qs._only_fields = self._only_fields
@@ -653,7 +653,7 @@ class QuerySet:
         Returns:
             Новый QuerySet с установленным поиском
         """
-        new_qs = QuerySet(self.dataset_code, self.transport)
+        new_qs = QuerySet(self.full_dataset_code, self.transport)
         new_qs._filters = self._filters.copy()
         new_qs._excludes = self._excludes.copy()
         new_qs._only_fields = self._only_fields
@@ -742,7 +742,7 @@ class QuerySet:
         
         response = self.transport.request(
             'GET',
-            f'/api/wf__{self.dataset_code}/',
+            f'/api/{self.full_dataset_code}/',
             params=params
         )
         
@@ -788,7 +788,7 @@ class QuerySet:
         
         response = self.transport.request(
             'GET',
-            f'/api/wf__{self.dataset_code}/',
+            f'/api/{self.full_dataset_code}/',
             params=params
         )
         
@@ -819,7 +819,7 @@ class QuerySet:
         
         response = self.transport.request(
             'GET',
-            f'/api/wf__{self.dataset_code}/',
+            f'/api/{self.full_dataset_code}/',
             params=params
         )
         

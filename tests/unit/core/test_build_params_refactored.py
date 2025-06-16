@@ -14,7 +14,7 @@ class TestBuildParamsRefactored(unittest.TestCase):
     def setUp(self):
         """Подготовка тестового окружения."""
         self.transport = Mock()
-        self.qs = QuerySet("test_dataset", self.transport)
+        self.qs = QuerySet("wf__test_model__test_dataset", self.transport)
     
     def test_simple_filter_generates_url_params(self):
         """Простые фильтры должны генерировать отдельные URL параметры."""
