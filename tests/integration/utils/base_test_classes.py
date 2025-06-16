@@ -427,10 +427,6 @@ class BaseIntegrationTestCase(unittest.TestCase):
         if not is_network_available(self.test_config['B3_TEST_URL']):
             self.skipTest(f"Тестовый сервер недоступен: {self.test_config['B3_TEST_URL']}")
     
-    def skip_if_integration_disabled(self):
-        """Пропускает тест если интеграционные тесты отключены."""
-        if self.test_config.get('SKIP_INTEGRATION_TESTS', 'false').lower() == 'true':
-            self.skipTest("Интеграционные тесты отключены")
     
     # === Приватные методы ===
     
@@ -442,7 +438,6 @@ class BaseIntegrationTestCase(unittest.TestCase):
             'B3_TEST_USERNAME': 'admin',
             'B3_TEST_PASSWORD': 'yt45dEkQ',
             'B3_TEST_JWT_PRIVATE_KEY': '',
-            'SKIP_INTEGRATION_TESTS': 'false',
             'B3_TEST_TIMEOUT': '30.0',
             'B3_TEST_API_VERSION': 'v1'
         }
@@ -454,10 +449,6 @@ class BaseIntegrationTestCase(unittest.TestCase):
         """Проверяет что тестовое окружение настроено корректно."""
         if not validate_test_config(cls.test_config):
             raise unittest.SkipTest("Невалидная конфигурация тестов")
-        
-        # Проверяем флаг пропуска тестов
-        if cls.test_config.get('SKIP_INTEGRATION_TESTS', 'false').lower() == 'true':
-            raise unittest.SkipTest("Интеграционные тесты отключены")
     
     @classmethod
     def _init_class_resources(cls):

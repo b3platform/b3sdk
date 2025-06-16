@@ -44,7 +44,6 @@ class TestCredentialsAuthentication(BaseIntegrationTestCase):
     def setUpClass(cls):
         """Настройка класса тестов."""
         super().setUpClass()
-        # BaseIntegrationTest уже проверяет SKIP_INTEGRATION_TESTS
 
     def setUp(self):
         """Подготовка каждого теста."""
@@ -462,57 +461,3 @@ class TestAuthenticationPerformance(BaseIntegrationTestCase):
             "Cached requests should be at least 10x faster"
         )
 
-
-# Вспомогательные функции
-
-def _should_run_integration_tests():
-    """Проверяет, должны ли запускаться интеграционные тесты."""
-    skip_tests = os.environ.get('SKIP_INTEGRATION_TESTS', 'false').lower() == 'true'
-    return not skip_tests
-
-
-def run_integration_tests():
-    """Запускает интеграционные тесты."""
-    if not _should_run_integration_tests():
-        print("Integration tests are disabled (SKIP_INTEGRATION_TESTS=true)")
-        return True
-
-    # Создаем test suite
-    loader = unittest.TestLoader()
-    suite = unittest.TestSuite()
-
-    # Добавляем все тестовые классы
-    test_classes = [
-        TestCredentialsAuthentication,
-        TestJWTAuthentication,
-        TestTokenManagement,
-        TestNetworkErrorHandling,
-        TestMockMode,
-        TestDeprecationWarnings,
-        TestAuthenticationPerformance
-    ]
-
-    for test_class in test_classes:
-        tests = loader.loadTestsFromTestCase(test_class)
-        suite.addTests(tests)
-
-    # Запускаем
-    runner = unittest.TextTestRunner(verbosity=2)
-    result = runner.run(suite)
-
-    return result.wasSuccessful()
-
-
-if __name__ == '__main__':
-    # Информация об окружении
-    print("=" * 70)
-    print("B3SDK Authentication Integration Tests")
-    print("=" * 70)
-    print(f"Dependencies: httpx={'✓' if httpx else '✗'}, jwt={'✓' if jwt else '✗'}")
-    print("=" * 70)
-
-    # Запускаем тесты
-    success = run_integration_tests()
-
-    if not success:
-        exit(1)
