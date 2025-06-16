@@ -181,12 +181,17 @@ class DatasetSchema:
         """
         type_mapping = {
             "int": int,
+            "number": float,  # Общий числовой тип
             "text": str,
+            "string": str,  # Алиас для text
             "date_time": str,  # TODO (2024-02): использовать datetime
+            "date": str,  # Алиас для date_time
             "bool": bool,
+            "boolean": bool,  # Алиас для bool
             "float": float,
             "json": dict,
             "object": dict,
+            "array": list,  # Массивы
             "enum": str
         }
         return type_mapping.get(type_string, str)  # По умолчанию str

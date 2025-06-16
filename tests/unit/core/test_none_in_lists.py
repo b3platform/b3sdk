@@ -87,26 +87,33 @@ class TestNoneInLists(unittest.TestCase):
         """Интеграционный тест с QuerySet."""
         from b3sdk import B3Client, F
         
+        # Загружаем переменные окружения и очищаем кэш
+        import os
+        os.environ['B3SDK_DATASET_PATHS'] = './tests/datasets'
+        
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        DatasetRegistry.discover_datasets.cache_clear()
+        
         client = B3Client("https://api.test.com", "test_token")
-        dataset = client.dataset("regions")
+        dataset = client.dataset("participants")
         
         # Через kwargs
-        qs1 = dataset.filter(status__in=[None, "active", "pending"])
+        qs1 = dataset.filter(ownership_mode__in=[None, "ООО", "ПАО"])
         params1 = qs1._build_params()
         
-        self.assertEqual(params1["status__in"], "null,active,pending")
+        self.assertEqual(params1["ownership_mode__in"], "null,ООО,ПАО")
         
         # Через F выражение
-        qs2 = dataset.filter(F("status__in") == [None, "active", "pending"])
+        qs2 = dataset.filter(F("ownership_mode__in") == [None, "ООО", "ПАО"])
         params2 = qs2._build_params()
         
-        self.assertEqual(params2["status__in"], "null,active,pending")
+        self.assertEqual(params2["ownership_mode__in"], "null,ООО,ПАО")
         
         # exclude с None
-        qs3 = dataset.exclude(role__in=["admin", None])
+        qs3 = dataset.exclude(kpp__in=["123456789", None])
         params3 = qs3._build_params()
         
-        self.assertEqual(params3["role__not_in"], "admin,null")
+        self.assertEqual(params3["kpp__not_in"], "123456789,null")
     
     def test_none_boolean_confusion(self):
         """None не должен путаться с False."""

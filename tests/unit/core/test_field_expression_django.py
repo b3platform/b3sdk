@@ -223,14 +223,21 @@ class TestFieldExpressionIntegration(unittest.TestCase):
         """Тест интеграции с QuerySet."""
         from b3sdk import B3Client, F
         
+        # Загружаем переменные окружения и очищаем кэш
+        import os
+        os.environ['B3SDK_DATASET_PATHS'] = './tests/datasets'
+        
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        DatasetRegistry.discover_datasets.cache_clear()
+        
         client = B3Client("https://api.test.com", "test_token")
-        dataset = client.dataset("regions")
+        dataset = client.dataset("participants")
         
         # Должно работать в filter()
         qs = dataset.filter(
             F("name__icontains") == "test",
-            F("status__in") == ["active", "pending"],
-            F("price__range") == [100, 500]
+            F("ownership_mode__in") == ["ООО", "ПАО", "АО"],
+            F("inn__startswith") == "77"
         )
         
         # Проверяем что фильтры добавлены

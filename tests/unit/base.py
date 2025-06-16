@@ -234,7 +234,7 @@ class BaseUnitTest(unittest.TestCase):
                 "code": TestDatasets.TEST_DATASET.value,
                 "name": "Test Dataset",
                 "attributes": [
-                    {"code": field_name, **field_config}
+                    {"code": field_name, "name": field_name.replace("_", " ").title(), **field_config}
                     for field_name, field_config in fields_dict.items()
                 ]
             }]

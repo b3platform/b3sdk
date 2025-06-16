@@ -4,7 +4,7 @@
 Проверяет что оба механизма дают одинаковые результаты для одинаковых фильтров.
 """
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from b3sdk import F, B3Client
 from b3sdk.core.query_builder import FilterCondition, QuerySet
 
@@ -14,8 +14,16 @@ class TestFieldFilterConsistency(unittest.TestCase):
     
     def setUp(self):
         """Подготовка тестового окружения."""
+        # Загружаем переменные окружения для тестов
+        import os
+        os.environ['B3SDK_DATASET_PATHS'] = './tests/datasets'
+        
+        # Очищаем кэш DatasetRegistry
+        from b3sdk.core.dataset_registry import DatasetRegistry
+        DatasetRegistry.discover_datasets.cache_clear()
+        
         self.client = B3Client("https://api.test.com", "test_token")
-        self.dataset = self.client.dataset("regions")
+        self.dataset = self.client.dataset("participants")
     
     def test_simple_equality_consistency(self):
         """F выражение и kwargs должны давать одинаковые параметры."""
@@ -36,9 +44,9 @@ class TestFieldFilterConsistency(unittest.TestCase):
         test_cases = [
             # F выражение vs kwargs
             (F("name__icontains") == "test", {"name__icontains": "test"}),
-            (F("price__gte") == 100, {"price__gte": 100}),
-            (F("tags__in") == ["a", "b"], {"tags__in": ["a", "b"]}),
-            (F("deleted__isnull") == True, {"deleted__isnull": True}),
+            (F("inn__startswith") == "77", {"inn__startswith": "77"}),
+            (F("ownership_mode__in") == ["ООО", "ПАО"], {"ownership_mode__in": ["ООО", "ПАО"]}),
+            (F("kpp__isnull") == True, {"kpp__isnull": True}),
         ]
         
         for f_expr, kwargs in test_cases:
@@ -57,14 +65,14 @@ class TestFieldFilterConsistency(unittest.TestCase):
     def test_value_transformation_consistency(self):
         """Преобразование значений должно быть одинаковым."""
         # Булевы значения
-        qs1 = self.dataset.filter(F("active") == True)
-        qs2 = self.dataset.filter(active=True)
+        qs1 = self.dataset.filter(F("is_active") == True)
+        qs2 = self.dataset.filter(is_active=True)
         
         params1 = qs1._build_params()
         params2 = qs2._build_params()
         
-        self.assertEqual(params1["active"], params2["active"])
-        self.assertEqual(params1["active"], "true")
+        self.assertEqual(params1["is_active"], params2["is_active"])
+        self.assertEqual(params1["is_active"], "true")
         
         # Списки для __in
         qs3 = self.dataset.filter(F("id__in") == [1, 2, 3])
@@ -79,41 +87,41 @@ class TestFieldFilterConsistency(unittest.TestCase):
     def test_nested_field_consistency(self):
         """Вложенные поля должны работать одинаково."""
         # F выражение с вложенным полем
-        qs1 = self.dataset.filter(F("profile__city__icontains") == "moscow")
+        qs1 = self.dataset.filter(F("legal_address__city__icontains") == "moscow")
         # kwargs с вложенным полем
-        qs2 = self.dataset.filter(profile__city__icontains="moscow")
+        qs2 = self.dataset.filter(legal_address__city__icontains="moscow")
         
         params1 = qs1._build_params()
         params2 = qs2._build_params()
         
         self.assertEqual(params1, params2)
-        self.assertEqual(params1["profile__city__icontains"], "moscow")
+        self.assertEqual(params1["legal_address__city__icontains"], "moscow")
     
     def test_mixed_filters_consistency(self):
         """Смешанные F и kwargs должны работать корректно."""
         qs = self.dataset.filter(
-            F("price") > 100,
-            F("status").in_(["active", "pending"]),
+            F("inn__startswith") == "77",
+            F("ownership_mode__in") == ["ООО", "ПАО"],
             name__icontains="test",
-            is_verified=True
+            is_active=True
         )
         
         params = qs._build_params()
         
         # Все параметры должны присутствовать
-        self.assertEqual(params["price__gt"], 100)
+        self.assertEqual(params["inn__startswith"], "77")
         self.assertEqual(params["name__icontains"], "test")
-        self.assertEqual(params["status__in"], "active,pending")
-        self.assertEqual(params["is_verified"], "true")
+        self.assertEqual(params["ownership_mode__in"], "ООО,ПАО")
+        self.assertEqual(params["is_active"], "true")
     
     def test_operator_mapping_consistency(self):
         """Операторы должны правильно мапиться на lookups."""
         # Старый стиль с операторами
         test_cases = [
-            (F("price") > 100, "price__gt", 100),
-            (F("price") >= 100, "price__gte", 100),
-            (F("price") < 100, "price__lt", 100),
-            (F("price") <= 100, "price__lte", 100),
+            (F("okpo") > "10000000", "okpo__gt", "10000000"),
+            (F("okpo") >= "10000000", "okpo__gte", "10000000"),
+            (F("okpo") < "10000000", "okpo__lt", "10000000"),
+            (F("okpo") <= "10000000", "okpo__lte", "10000000"),
         ]
         
         for f_expr, expected_param, expected_value in test_cases:
@@ -127,15 +135,15 @@ class TestFieldFilterConsistency(unittest.TestCase):
     def test_none_handling_consistency(self):
         """None должен обрабатываться одинаково."""
         # None через F
-        qs1 = self.dataset.filter(F("field") == None)
+        qs1 = self.dataset.filter(F("kpp") == None)
         # None через kwargs
-        qs2 = self.dataset.filter(field=None)
+        qs2 = self.dataset.filter(kpp=None)
         
         params1 = qs1._build_params()
         params2 = qs2._build_params()
         
         self.assertEqual(params1, params2)
-        self.assertEqual(params1["field"], None)
+        self.assertEqual(params1["kpp"], None)
     
     def test_filter_condition_direct_usage(self):
         """Прямое использование FilterCondition для проверки."""
@@ -154,25 +162,25 @@ class TestFieldFilterConsistency(unittest.TestCase):
     
     def test_special_lookups_consistency(self):
         """Специальные lookups должны работать одинаково."""
-        # range lookup
-        qs1 = self.dataset.filter(F("age__range") == [18, 65])
-        qs2 = self.dataset.filter(age__range=[18, 65])
+        # range lookup с ОКПО
+        qs1 = self.dataset.filter(F("okpo__range") == ["10000000", "99999999"])
+        qs2 = self.dataset.filter(okpo__range=["10000000", "99999999"])
         
         params1 = qs1._build_params()
         params2 = qs2._build_params()
         
-        self.assertEqual(params1["age__range"], params2["age__range"])
-        self.assertEqual(params1["age__range"], "18,65")
+        self.assertEqual(params1["okpo__range"], params2["okpo__range"])
+        self.assertEqual(params1["okpo__range"], "10000000,99999999")
         
         # date lookup
-        qs3 = self.dataset.filter(F("created__date") == "2024-01-15")
-        qs4 = self.dataset.filter(created__date="2024-01-15")
+        qs3 = self.dataset.filter(F("registration_date__date") == "2024-01-15")
+        qs4 = self.dataset.filter(registration_date__date="2024-01-15")
         
         params3 = qs3._build_params()
         params4 = qs4._build_params()
         
-        self.assertEqual(params3["created__date"], params4["created__date"])
-        self.assertEqual(params3["created__date"], "2024-01-15")
+        self.assertEqual(params3["registration_date__date"], params4["registration_date__date"])
+        self.assertEqual(params3["registration_date__date"], "2024-01-15")
 
 
 if __name__ == '__main__':

@@ -68,8 +68,14 @@ class Field:
     
     def _check_type(self, value: Any) -> bool:
         """Проверяет соответствие типа с учетом особенностей Big3."""
-        if self.type_string in ["int", "float"] and isinstance(value, (int, float)):
+        if self.type_string in ["int", "float", "number"] and isinstance(value, (int, float)):
             return True  # Числа взаимозаменяемы в Big3
         if self.type_string in ["json", "object"] and isinstance(value, (dict, list)):
             return True  # JSON может быть и dict, и list
+        if self.type_string == "array" and isinstance(value, list):
+            return True  # Массивы
+        if self.type_string in ["string", "text"] and isinstance(value, str):
+            return True  # Строковые типы
+        if self.type_string in ["bool", "boolean"] and isinstance(value, bool):
+            return True  # Булевы типы
         return isinstance(value, self.field_type)
