@@ -19,11 +19,6 @@ pip install b3sdk
 B3SDK_DATASET_PATHS=./datasets:./tests/datasets
 ```
 
-Или скопируйте пример конфигурации:
-```bash
-cp .env.example .env
-```
-
 ### 2. Создайте схему датасета
 
 **datasets/territories_dataset.json**
