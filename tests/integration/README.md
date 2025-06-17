@@ -9,11 +9,6 @@
 
 ## ⚙️ Настройка
 
-### Создай .env файл
-```bash
-cp tests/integration/.env.example tests/integration/.env
-```
-
 ### Обязательные переменные
 ```env
 B3_TEST_URL=https://app.test.oc.big3.ru
@@ -21,7 +16,7 @@ B3_TEST_USERNAME=admin
 B3_TEST_PASSWORD=yt45dEkQ
 ```
 
-Полный список переменных и команды запуска: [→ quick-reference.md](../quick-reference.md#интеграционные-тесты)
+Полная документация: [→ wd/ai-context/testing/technical-guide.md](../../wd/ai-context/testing/technical-guide.md)
 
 ## 📊 Статус тестов
 
@@ -38,16 +33,16 @@ B3_TEST_PASSWORD=yt45dEkQ
 
 ## 🔧 Базовые классы
 
-### BaseIntegrationTest
+### BaseIntegrationTestCase
 ```python
-from tests.integration.utils.base_test_classes import BaseIntegrationTest
+from tests.integration.utils.base_test_classes import BaseIntegrationTestCase
 
-class TestMyIntegration(BaseIntegrationTest):
+class TestMyIntegration(BaseIntegrationTestCase):
     """Наследуй от этого класса для интеграционных тестов."""
     
     def test_real_api_call(self):
         # self.client уже настроен с реальными credentials
-        result = self.client.dataset("participants").list()
+        result = self.client.datasets("participants").list()
         self.assertIsNotNone(result)
 ```
 
@@ -88,8 +83,8 @@ def test_jwt_auth_flow(self):
     token = self.client.auth.get_jwt_token()
     
     # 2. Использовать токен
-    auth_client = Client(token=token)
-    result = auth_client.dataset("participants").list()
+    auth_client = B3Client.from_token(self.base_url, token)
+    result = auth_client.datasets("participants").list()
     
     # 3. Проверить результат
     self.assertIn('results', result)
@@ -102,7 +97,7 @@ def test_bulk_create_performance(self):
     items = [self.factory.build_participant() for _ in range(100)]
     
     start_time = time.time()
-    self.client.dataset("participants").bulk_create(items)
+    self.client.datasets("participants").bulk_create(items)
     duration = time.time() - start_time
     
     self.assertLess(duration, 5.0, "Bulk create должен выполняться < 5 сек")
@@ -113,14 +108,14 @@ def test_bulk_create_performance(self):
 def test_pagination_limits(self):
     """Проверка максимальных лимитов пагинации."""
     # API должен ограничивать максимальный limit
-    result = self.client.dataset("participants").list(limit=10000)
+    result = self.client.datasets("participants").list(limit=10000)
     self.assertLessEqual(len(result['results']), 1000)
 ```
 
 ## 🐛 Частые проблемы
 
-См. [troubleshooting.md](../troubleshooting.md#интеграционные-тесты) для решения проблем с:
-- Таймаутами
-- Аутентификацией  
-- Rate limiting
-- Сетевыми ошибками
+Решение проблем с:
+- **Таймаутами** - увеличьте B3SDK_TIMEOUT в .env
+- **Аутентификацией** - проверьте B3_TEST_USERNAME/PASSWORD
+- **Rate limiting** - добавьте задержки между запросами
+- **Сетевыми ошибками** - проверьте доступность B3_TEST_URL
