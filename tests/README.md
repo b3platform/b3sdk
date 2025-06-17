@@ -8,7 +8,8 @@
 
 ## ⚡ Быстрые ссылки
 
-- **[Контекст для ИИ](../wd/ai-context/testing/README.md)** - система TDaC
+- **[Контекст для ИИ](../wd/ai-context/testing/README.md)** - оптимизированный контекст (< 50 строк)
+- **[Полная документация](../wd/ai-context/testing/README-full.md)** - расширенная версия
 - **[Техническое руководство](../wd/ai-context/testing/technical-guide.md)** - команды и отладка
 - **[B3SDK паттерны](../wd/ai-context/testing/patterns.md)** - специфичные паттерны
 
