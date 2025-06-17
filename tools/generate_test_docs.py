@@ -6,6 +6,7 @@ Generates AI-optimized documentation from test annotations.
 Part of TDaC (Test Documentation as Code) implementation.
 """
 import json
+import yaml
 import sys
 from pathlib import Path
 from datetime import datetime
@@ -119,7 +120,7 @@ class TestDocumentationGenerator:
     
     def _generate_ai_context(self, registry: Dict):
         """Generate AI-optimized context file."""
-        print("🤖 Generating ai_context.json...")
+        print("🤖 Generating ai_context.yaml...")
         
         # Build AI context structure
         ai_context = {
@@ -182,10 +183,10 @@ class TestDocumentationGenerator:
             if context['ai_hints']:
                 ai_context["test_lifecycle_hints"][test_key] = context['ai_hints']
         
-        # Save as JSON
-        output_path = self.output_dir / "ai_context.json"
+        # Save as YAML
+        output_path = self.output_dir / "ai_context.yaml"
         with open(output_path, 'w', encoding='utf-8') as f:
-            json.dump(ai_context, f, indent=2, ensure_ascii=False)
+            yaml.dump(ai_context, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
         
         print(f"  ✓ Saved to {output_path}")
     
