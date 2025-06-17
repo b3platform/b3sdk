@@ -20,8 +20,27 @@ from typing import Dict, Any, List
 # Импортируем константы для тестов
 from tests.constants import TestDatasets
 from tests.unit.base import BaseUnitTest
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует F-объекты для создания выражений полей и Django lookups в QueryBuilder",
+    covers=[
+        "b3sdk.core.field.F",
+        "b3sdk.core.field.FieldExpression", 
+        "b3sdk.core.field.FieldExpression.to_filter_expression"
+    ],
+    depends_on=[
+        "b3sdk.core.field",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "django-compatibility", "builder-pattern", "expression-building"],
+    ai_hints={
+        "when_to_modify": "При изменении синтаксиса F-объектов, добавлении новых Django lookups или изменении формата filter expressions",
+        "when_to_delete": "Если F-объекты заменены другим механизмом построения выражений или удалены из SDK",
+        "when_to_add": "При добавлении новых операторов сравнения, поддержке новых типов lookups или edge cases в выражениях"
+    }
+)
 class TestFieldExpressions(BaseUnitTest):
     """Тесты F-объектов и FieldExpression."""
     
@@ -105,6 +124,25 @@ class TestFieldExpressions(BaseUnitTest):
         self.assertEqual(expr_ne.conditions[0]['value'], "deleted")
 
 
+@test_context(
+    purpose="Тестирует логические операции (AND, OR, NOT) между условиями в QueryBuilder",
+    covers=[
+        "b3sdk.core.field.LogicalExpression",
+        "b3sdk.core.field.FieldExpression.__and__",
+        "b3sdk.core.field.FieldExpression.__or__",
+        "b3sdk.core.field.LogicalExpression.to_filter_expression"
+    ],
+    depends_on=[
+        "b3sdk.core.field",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "django-compatibility", "logical-operators", "expression-composition"],
+    ai_hints={
+        "when_to_modify": "При изменении логики комбинирования условий, приоритетов операций или формата SQL-подобных выражений",
+        "when_to_delete": "Если логические операции перенесены на сервер или заменены другим механизмом",
+        "when_to_add": "При добавлении новых логических операторов (XOR, NOT), поддержке вложенных групп или сложных приоритетов"
+    }
+)
 class TestLogicalExpressions(BaseUnitTest):
     """Тесты логических выражений (AND, OR, NOT)."""
     
@@ -184,6 +222,32 @@ class TestLogicalExpressions(BaseUnitTest):
         self.assertIn("null", filter_str.lower())
 
 
+@test_context(
+    purpose="Тестирует QuerySet API и fluent интерфейс для построения запросов в Django-стиле",
+    covers=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.core.query_builder.QuerySet.filter",
+        "b3sdk.core.query_builder.QuerySet.exclude",
+        "b3sdk.core.query_builder.QuerySet.order_by",
+        "b3sdk.core.query_builder.QuerySet.limit",
+        "b3sdk.core.query_builder.QuerySet.offset",
+        "b3sdk.core.query_builder.QuerySet.only",
+        "b3sdk.core.query_builder.QuerySet.search",
+        "b3sdk.core.query_builder.QuerySet._build_params"
+    ],
+    depends_on=[
+        "b3sdk.core.query_builder",
+        "b3sdk.client.B3Client",
+        "tests.constants.TestDatasets",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "django-compatibility", "fluent-api", "query-building", "immutability"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых методов QuerySet, изменении API или параметров запросов",
+        "when_to_delete": "Если QuerySet заменен другой абстракцией или удален из SDK",
+        "when_to_add": "При добавлении новых методов фильтрации, агрегации или трансформации данных"
+    }
+)
 class TestQuerySet(BaseUnitTest):
     """Тесты QuerySet и fluent API."""
     
@@ -358,6 +422,27 @@ class TestQuerySet(BaseUnitTest):
         self.assertEqual(params["offset"], "100")
 
 
+@test_context(
+    purpose="Тестирует выполнение запросов QuerySet - execute(), exists(), count()",
+    covers=[
+        "b3sdk.core.query_builder.QuerySet.execute",
+        "b3sdk.core.query_builder.QuerySet.exists",
+        "b3sdk.core.query_builder.QuerySet.count"
+    ],
+    depends_on=[
+        "b3sdk.core.query_builder",
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.base",
+        "tests.constants.TestDatasets",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "django-compatibility", "query-execution", "lazy-evaluation"],
+    ai_hints={
+        "when_to_modify": "При изменении логики выполнения запросов, формата ответов API или методов терминальных операций",
+        "when_to_delete": "Если выполнение запросов перенесено в другой компонент или изменен подход к работе с данными",
+        "when_to_add": "При добавлении новых терминальных операций (first(), last(), aggregate()) или оптимизаций выполнения"
+    }
+)
 class TestQuerySetExecution(BaseUnitTest):
     """Тесты выполнения запросов QuerySet."""
     
@@ -480,6 +565,36 @@ class TestQuerySetExecution(BaseUnitTest):
     
 
 
+@test_context(
+    purpose="Тестирует паттерн Repository для CRUD операций над датасетами с валидацией схемы",
+    covers=[
+        "b3sdk.core.dataset_service.DatasetRepository",
+        "b3sdk.core.dataset_service.DatasetRepository.create",
+        "b3sdk.core.dataset_service.DatasetRepository.get",
+        "b3sdk.core.dataset_service.DatasetRepository.update",
+        "b3sdk.core.dataset_service.DatasetRepository.delete",
+        "b3sdk.core.dataset_service.DatasetRepository.list",
+        "b3sdk.core.dataset_service.DatasetRepository.all",
+        "b3sdk.core.dataset_service.DatasetRepository.filter",
+        "b3sdk.core.dataset_service.DatasetRepository.search"
+    ],
+    depends_on=[
+        "b3sdk.core.dataset_service",
+        "b3sdk.core.dataset_schema",
+        "b3sdk.core.query_builder",
+        "b3sdk.transport.base",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.constants.TestDatasets",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "repository-pattern", "crud-operations", "error-handling", "data-validation"],
+    ai_hints={
+        "when_to_modify": "При изменении API репозитория, добавлении новых методов доступа к данным, изменении валидации или обработки ошибок",
+        "when_to_delete": "Если паттерн Repository заменен другой абстракцией (например, Active Record) или прямым доступом к API",
+        "when_to_add": "При добавлении новых операций (bulk operations, transactions), новых типов валидации или специфичных методов поиска"
+    }
+)
 class TestDatasetRepository(BaseUnitTest):
     """Тесты для DatasetRepository (ранее DatasetService)."""
     
@@ -701,6 +816,28 @@ class TestDatasetRepository(BaseUnitTest):
         self.assertEqual(params["search"], "test query")
 
 
+@test_context(
+    purpose="Тестирует схему датасета для валидации структуры и типов данных",
+    covers=[
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.core.dataset_schema.DatasetSchema.__init__",
+        "b3sdk.core.dataset_schema.DatasetSchema.validate_data",
+        "b3sdk.core.dataset_schema.DatasetSchema.get_fields"
+    ],
+    depends_on=[
+        "b3sdk.core.dataset_schema",
+        "b3sdk.core.field",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.constants.TestDatasets",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "schema-validation", "type-safety", "data-modeling", "structural-validation"],
+    ai_hints={
+        "when_to_modify": "При изменении формата схемы, добавлении новых типов полей, изменении правил валидации или поддержке новых атрибутов полей",
+        "when_to_delete": "Если схемы заменены другим механизмом валидации (например, JSON Schema, Pydantic) или валидация перенесена на сервер",
+        "when_to_add": "При добавлении новых типов валидации (regex, min/max), кастомных валидаторов, поддержке вложенных структур или массивов объектов"
+    }
+)
 class TestDatasetSchema(BaseUnitTest):
     """Тесты для DatasetSchema."""
     
@@ -838,6 +975,28 @@ class TestDatasetSchema(BaseUnitTest):
         self.assertFalse(schema.has_field("non_existent"))
 
 
+@test_context(
+    purpose="Тестирует реестр схем датасетов для динамического обнаружения и кеширования схем",
+    covers=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.core.dataset_registry.DatasetRegistry.get_schema",
+        "b3sdk.core.dataset_registry.DatasetRegistry.discover_datasets",
+        "b3sdk.core.dataset_registry.DatasetRegistry.clear_cache"
+    ],
+    depends_on=[
+        "b3sdk.core.dataset_registry",
+        "b3sdk.core.dataset_schema",
+        "tests.constants.TestDatasets",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "registry-pattern", "service-locator", "caching", "schema-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении механизма обнаружения схем, формата файлов схем, стратегии кеширования или добавлении новых источников схем",
+        "when_to_delete": "Если схемы больше не обнаруживаются динамически, а жестко заданы в коде или загружаются с сервера",
+        "when_to_add": "При добавлении новых способов загрузки схем (из БД, API), поддержке версионирования схем или lazy loading",
+        "technical_debt": "Тесты пропущены из-за использования статических методов с lru_cache - требуется рефакторинг архитектуры для тестируемости"
+    }
+)
 class TestDatasetRegistry(BaseUnitTest):
     """Тесты для DatasetRegistry."""
     
@@ -933,6 +1092,25 @@ class TestDatasetRegistry(BaseUnitTest):
             self.assertIsNone(schema)
 
 
+@test_context(
+    purpose="Тестирует класс Field для определения и валидации полей датасета с типизацией",
+    covers=[
+        "b3sdk.core.field.Field",
+        "b3sdk.core.field.Field.__init__",
+        "b3sdk.core.field.Field.validate"
+    ],
+    depends_on=[
+        "b3sdk.core.field",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "field-validation", "type-safety", "data-modeling", "value-validation"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых типов данных, изменении правил валидации, поддержке новых атрибутов полей (min/max, regex, enum)",
+        "when_to_delete": "Если валидация полей перенесена в схему или заменена другой библиотекой валидации (Pydantic, Marshmallow)",
+        "when_to_add": "При добавлении новых типов (UUID, URL, Email), кастомных валидаторов, поддержке составных типов или условной валидации"
+    }
+)
 class TestField(BaseUnitTest):
     """Тесты для Field класса."""
     
@@ -1104,6 +1282,23 @@ class TestField(BaseUnitTest):
         field.validate(None)
 
 
+@test_context(
+    purpose="Заглушка для будущих тестов EventBus - компонента event-driven архитектуры",
+    covers=[
+        "b3sdk.core.event_bus.EventBus"
+    ],
+    depends_on=[
+        "b3sdk.core.event_bus",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "event-driven", "pub-sub", "placeholder"],
+    ai_hints={
+        "when_to_modify": "При реализации EventBus добавить тесты для: подписки/отписки, публикации событий, фильтрации, приоритетов, асинхронной обработки",
+        "when_to_delete": "Если концепция event-driven архитектуры отвергнута или заменена другим подходом (например, webhooks, polling)",
+        "when_to_add": "При начале реализации EventBus - тесты для всех методов публичного API, обработки ошибок, производительности",
+        "implementation_notes": "EventBus планируется для: синхронизации изменений, уведомлений, интеграций, аудита. Рассмотреть паттерны: Observer, Mediator, Message Queue"
+    }
+)
 class TestEventBus(BaseUnitTest):
     """Тесты для EventBus (заглушка, так как не реализован)."""
     
@@ -1113,6 +1308,23 @@ class TestEventBus(BaseUnitTest):
         self.assertTrue(True)
 
 
+@test_context(
+    purpose="Заглушка для будущих тестов IntegrationManager - управления внешними интеграциями",
+    covers=[
+        "b3sdk.core.integration.IntegrationManager"
+    ],
+    depends_on=[
+        "b3sdk.core.integration",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "integration-management", "adapter-pattern", "placeholder"],
+    ai_hints={
+        "when_to_modify": "При реализации IntegrationManager добавить тесты для: регистрации адаптеров, конфигурации, retry логики, мониторинга, health checks",
+        "when_to_delete": "Если интеграции реализованы иначе (прямые вызовы, микросервисы) или функционал перенесен в другой компонент",
+        "when_to_add": "При начале реализации - тесты для управления жизненным циклом интеграций, обработки сбоев, масштабирования, версионирования API",
+        "implementation_notes": "IntegrationManager планируется для: управления внешними API, трансформации данных, маппинга схем, оркестрации. Паттерны: Adapter, Facade, Circuit Breaker"
+    }
+)
 class TestIntegrationManager(BaseUnitTest):
     """Тесты для IntegrationManager (заглушка, так как не реализован)."""
     
@@ -1122,6 +1334,29 @@ class TestIntegrationManager(BaseUnitTest):
         self.assertTrue(True)
 
 
+@test_context(
+    purpose="Тестирует комплексные сценарии использования QueryBuilder в реальных кейсах",
+    covers=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.core.dataset_service.DatasetRepository",
+        "b3sdk.core.field.F",
+        "b3sdk.client.B3Client.dataset"
+    ],
+    depends_on=[
+        "b3sdk.core.query_builder",
+        "b3sdk.core.dataset_service",
+        "b3sdk.core.field",
+        "b3sdk.client",
+        "tests.constants.TestDatasets",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "django-compatibility", "integration-scenarios", "end-to-end"],
+    ai_hints={
+        "when_to_modify": "При изменении бизнес-логики, добавлении новых use cases или изменении взаимодействия компонентов",
+        "when_to_delete": "Если сценарии устарели или больше не отражают реальное использование SDK",
+        "when_to_add": "При добавлении новых бизнес-сценариев, сложных комбинаций операций или паттернов использования"
+    }
+)
 class TestCompleteScenarios(BaseUnitTest):
     """Комплексные сценарные тесты использования core слоя."""
     
