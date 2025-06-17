@@ -34,11 +34,13 @@ from tests import test_context
         "b3sdk.core.field",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "django-compatibility", "builder-pattern", "expression-building"],
+    patterns=["unit"],
     ai_hints={
         "when_to_modify": "При изменении синтаксиса F-объектов, добавлении новых Django lookups или изменении формата filter expressions",
         "when_to_delete": "Если F-объекты заменены другим механизмом построения выражений или удалены из SDK",
-        "when_to_add": "При добавлении новых операторов сравнения, поддержке новых типов lookups или edge cases в выражениях"
+        "when_to_add": "При добавлении новых операторов сравнения, поддержке новых типов lookups или edge cases в выражениях",
+        "edge_cases": "Вложенные поля (attrs_vals.city), специальные символы в значениях, null значения",
+        "common_failures": "Неправильный синтаксис lookups (field_lookup вместо field__lookup), несуществующие lookups"
     }
 )
 class TestFieldExpressions(BaseUnitTest):
@@ -136,11 +138,13 @@ class TestFieldExpressions(BaseUnitTest):
         "b3sdk.core.field",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "django-compatibility", "logical-operators", "expression-composition"],
+    patterns=["unit"],
     ai_hints={
         "when_to_modify": "При изменении логики комбинирования условий, приоритетов операций или формата SQL-подобных выражений",
         "when_to_delete": "Если логические операции перенесены на сервер или заменены другим механизмом",
-        "when_to_add": "При добавлении новых логических операторов (XOR, NOT), поддержке вложенных групп или сложных приоритетов"
+        "when_to_add": "При добавлении новых логических операторов (XOR, NOT), поддержке вложенных групп или сложных приоритетов",
+        "edge_cases": "Комбинирование AND и OR без скобок, пустые условия, цепочки из 3+ условий",
+        "common_failures": "Неправильный приоритет операций, потеря скобок при сериализации"
     }
 )
 class TestLogicalExpressions(BaseUnitTest):
@@ -237,11 +241,12 @@ class TestLogicalExpressions(BaseUnitTest):
     ],
     depends_on=[
         "b3sdk.core.query_builder",
-        "b3sdk.client.B3Client",
+        "b3sdk.client",
+        "unittest.mock",
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "django-compatibility", "fluent-api", "query-building", "immutability"],
+    patterns=["unit", "mock"],
     ai_hints={
         "when_to_modify": "При добавлении новых методов QuerySet, изменении API или параметров запросов",
         "when_to_delete": "Если QuerySet заменен другой абстракцией или удален из SDK",
@@ -431,12 +436,13 @@ class TestQuerySet(BaseUnitTest):
     ],
     depends_on=[
         "b3sdk.core.query_builder",
-        "b3sdk.client.B3Client",
+        "b3sdk.client",
         "b3sdk.transport.base",
+        "unittest.mock",
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "django-compatibility", "query-execution", "lazy-evaluation"],
+    patterns=["unit", "mock"],
     ai_hints={
         "when_to_modify": "При изменении логики выполнения запросов, формата ответов API или методов терминальных операций",
         "when_to_delete": "Если выполнение запросов перенесено в другой компонент или изменен подход к работе с данными",
@@ -568,27 +574,19 @@ class TestQuerySetExecution(BaseUnitTest):
 @test_context(
     purpose="Тестирует паттерн Repository для CRUD операций над датасетами с валидацией схемы",
     covers=[
-        "b3sdk.core.dataset_service.DatasetRepository",
-        "b3sdk.core.dataset_service.DatasetRepository.create",
-        "b3sdk.core.dataset_service.DatasetRepository.get",
-        "b3sdk.core.dataset_service.DatasetRepository.update",
-        "b3sdk.core.dataset_service.DatasetRepository.delete",
-        "b3sdk.core.dataset_service.DatasetRepository.list",
-        "b3sdk.core.dataset_service.DatasetRepository.all",
-        "b3sdk.core.dataset_service.DatasetRepository.filter",
-        "b3sdk.core.dataset_service.DatasetRepository.search"
+        "b3sdk.core.dataset_service.DatasetRepository"
     ],
     depends_on=[
         "b3sdk.core.dataset_service",
         "b3sdk.core.dataset_schema",
         "b3sdk.core.query_builder",
         "b3sdk.transport.base",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions",
+        "unittest.mock",
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "repository-pattern", "crud-operations", "error-handling", "data-validation"],
+    patterns=["unit", "mock", "validation"],
     ai_hints={
         "when_to_modify": "При изменении API репозитория, добавлении новых методов доступа к данным, изменении валидации или обработки ошибок",
         "when_to_delete": "Если паттерн Repository заменен другой абстракцией (например, Active Record) или прямым доступом к API",
@@ -827,11 +825,11 @@ class TestDatasetRepository(BaseUnitTest):
     depends_on=[
         "b3sdk.core.dataset_schema",
         "b3sdk.core.field",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk.types.exceptions",
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "schema-validation", "type-safety", "data-modeling", "structural-validation"],
+    patterns=["unit", "validation"],
     ai_hints={
         "when_to_modify": "При изменении формата схемы, добавлении новых типов полей, изменении правил валидации или поддержке новых атрибутов полей",
         "when_to_delete": "Если схемы заменены другим механизмом валидации (например, JSON Schema, Pydantic) или валидация перенесена на сервер",
@@ -989,7 +987,7 @@ class TestDatasetSchema(BaseUnitTest):
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "registry-pattern", "service-locator", "caching", "schema-discovery"],
+    patterns=["unit", "mock"],
     ai_hints={
         "when_to_modify": "При изменении механизма обнаружения схем, формата файлов схем, стратегии кеширования или добавлении новых источников схем",
         "when_to_delete": "Если схемы больше не обнаруживаются динамически, а жестко заданы в коде или загружаются с сервера",
@@ -1101,10 +1099,10 @@ class TestDatasetRegistry(BaseUnitTest):
     ],
     depends_on=[
         "b3sdk.core.field",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk.types.exceptions",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "field-validation", "type-safety", "data-modeling", "value-validation"],
+    patterns=["unit", "validation"],
     ai_hints={
         "when_to_modify": "При добавлении новых типов данных, изменении правил валидации, поддержке новых атрибутов полей (min/max, regex, enum)",
         "when_to_delete": "Если валидация полей перенесена в схему или заменена другой библиотекой валидации (Pydantic, Marshmallow)",
@@ -1291,7 +1289,7 @@ class TestField(BaseUnitTest):
         "b3sdk.core.event_bus",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "event-driven", "pub-sub", "placeholder"],
+    patterns=["unit"],
     ai_hints={
         "when_to_modify": "При реализации EventBus добавить тесты для: подписки/отписки, публикации событий, фильтрации, приоритетов, асинхронной обработки",
         "when_to_delete": "Если концепция event-driven архитектуры отвергнута или заменена другим подходом (например, webhooks, polling)",
@@ -1317,7 +1315,7 @@ class TestEventBus(BaseUnitTest):
         "b3sdk.core.integration",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "integration-management", "adapter-pattern", "placeholder"],
+    patterns=["unit"],
     ai_hints={
         "when_to_modify": "При реализации IntegrationManager добавить тесты для: регистрации адаптеров, конфигурации, retry логики, мониторинга, health checks",
         "when_to_delete": "Если интеграции реализованы иначе (прямые вызовы, микросервисы) или функционал перенесен в другой компонент",
@@ -1339,18 +1337,18 @@ class TestIntegrationManager(BaseUnitTest):
     covers=[
         "b3sdk.core.query_builder.QuerySet",
         "b3sdk.core.dataset_service.DatasetRepository",
-        "b3sdk.core.field.F",
-        "b3sdk.client.B3Client.dataset"
+        "b3sdk.core.field.F"
     ],
     depends_on=[
         "b3sdk.core.query_builder",
         "b3sdk.core.dataset_service",
         "b3sdk.core.field",
         "b3sdk.client",
+        "unittest.mock",
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "django-compatibility", "integration-scenarios", "end-to-end"],
+    patterns=["unit", "mock"],
     ai_hints={
         "when_to_modify": "При изменении бизнес-логики, добавлении новых use cases или изменении взаимодействия компонентов",
         "when_to_delete": "Если сценарии устарели или больше не отражают реальное использование SDK",
