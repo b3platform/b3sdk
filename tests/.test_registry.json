@@ -90,16 +90,14 @@
     "purpose": "Тестирует F-объекты для создания выражений полей и Django lookups в QueryBuilder",
     "covers": [
       "b3sdk.core.field.F",
-      "b3sdk.core.field.FieldExpression",
-      "b3sdk.core.field.FieldExpression.to_filter_expression"
+      "b3sdk.core.field.FieldExpression"
     ],
     "depends_on": [
       "b3sdk.core.field",
       "tests.unit.base.BaseUnitTest"
     ],
     "patterns": [
-      "unit",
-      "django-compatibility"
+      "unit"
     ],
     "ai_hints": {
       "when_to_modify": "При изменении синтаксиса F-объектов, добавлении новых Django lookups или изменении формата filter expressions",
@@ -130,23 +128,20 @@
         "docstring": "Тест операции равенства F-объекта."
       }
     ],
-    "last_updated": "2025-06-17T19:46:45.523866"
+    "last_updated": "2025-06-17T20:01:58.183525"
   },
   "tests.unit.core.test_core_layer.TestLogicalExpressions": {
     "purpose": "Тестирует логические операции (AND, OR, NOT) между условиями в QueryBuilder",
     "covers": [
       "b3sdk.core.field.LogicalExpression",
-      "b3sdk.core.field.FieldExpression.__and__",
-      "b3sdk.core.field.FieldExpression.__or__",
-      "b3sdk.core.field.LogicalExpression.to_filter_expression"
+      "b3sdk.core.field.FieldExpression"
     ],
     "depends_on": [
       "b3sdk.core.field",
       "tests.unit.base.BaseUnitTest"
     ],
     "patterns": [
-      "unit",
-      "django-compatibility"
+      "unit"
     ],
     "ai_hints": {
       "when_to_modify": "При изменении логики комбинирования условий, приоритетов операций или формата SQL-подобных выражений",
@@ -181,20 +176,12 @@
         "docstring": "Тест логического OR между двумя условиями."
       }
     ],
-    "last_updated": "2025-06-17T19:46:45.525492"
+    "last_updated": "2025-06-17T20:01:58.185443"
   },
   "tests.unit.core.test_core_layer.TestQuerySet": {
     "purpose": "Тестирует QuerySet API и fluent интерфейс для построения запросов в Django-стиле",
     "covers": [
-      "b3sdk.core.query_builder.QuerySet",
-      "b3sdk.core.query_builder.QuerySet.filter",
-      "b3sdk.core.query_builder.QuerySet.exclude",
-      "b3sdk.core.query_builder.QuerySet.order_by",
-      "b3sdk.core.query_builder.QuerySet.limit",
-      "b3sdk.core.query_builder.QuerySet.offset",
-      "b3sdk.core.query_builder.QuerySet.only",
-      "b3sdk.core.query_builder.QuerySet.search",
-      "b3sdk.core.query_builder.QuerySet._build_params"
+      "b3sdk.core.query_builder.QuerySet"
     ],
     "depends_on": [
       "b3sdk.core.query_builder",
@@ -205,7 +192,6 @@
     ],
     "patterns": [
       "unit",
-      "django-compatibility",
       "mock"
     ],
     "ai_hints": {
@@ -259,14 +245,12 @@
         "docstring": "Тест полнотекстового поиска через search()."
       }
     ],
-    "last_updated": "2025-06-17T19:46:45.527163"
+    "last_updated": "2025-06-17T20:01:58.187536"
   },
   "tests.unit.core.test_core_layer.TestQuerySetExecution": {
     "purpose": "Тестирует выполнение запросов QuerySet - execute(), exists(), count()",
     "covers": [
-      "b3sdk.core.query_builder.QuerySet.execute",
-      "b3sdk.core.query_builder.QuerySet.exists",
-      "b3sdk.core.query_builder.QuerySet.count"
+      "b3sdk.core.query_builder.QuerySet"
     ],
     "depends_on": [
       "b3sdk.core.query_builder",
@@ -278,7 +262,6 @@
     ],
     "patterns": [
       "unit",
-      "django-compatibility",
       "mock"
     ],
     "ai_hints": {
@@ -316,7 +299,7 @@
         "docstring": "Тест что exists() возвращает True когда есть записи."
       }
     ],
-    "last_updated": "2025-06-17T19:46:45.529155"
+    "last_updated": "2025-06-17T20:01:58.188952"
   },
   "tests.unit.core.test_core_layer.TestCompleteScenarios": {
     "purpose": "Тестирует комплексные сценарии использования QueryBuilder в реальных кейсах",
@@ -336,7 +319,6 @@
     ],
     "patterns": [
       "unit",
-      "django-compatibility",
       "mock"
     ],
     "ai_hints": {
@@ -366,7 +348,7 @@
         "docstring": "Сценарий: поиск московских компаний-резидентов."
       }
     ],
-    "last_updated": "2025-06-17T19:46:45.539279"
+    "last_updated": "2025-06-17T20:01:58.198221"
   },
   "tests.unit.core.test_core_layer.TestDatasetRepository": {
     "purpose": "Тестирует паттерн Repository для CRUD операций над датасетами с валидацией схемы",
@@ -443,15 +425,12 @@
         "docstring": "Тест обновления записи."
       }
     ],
-    "last_updated": "2025-06-17T19:46:45.530802"
+    "last_updated": "2025-06-17T20:01:58.190358"
   },
   "tests.unit.core.test_core_layer.TestDatasetSchema": {
     "purpose": "Тестирует схему датасета для валидации структуры и типов данных",
     "covers": [
-      "b3sdk.core.dataset_schema.DatasetSchema",
-      "b3sdk.core.dataset_schema.DatasetSchema.__init__",
-      "b3sdk.core.dataset_schema.DatasetSchema.validate_data",
-      "b3sdk.core.dataset_schema.DatasetSchema.get_fields"
+      "b3sdk.core.dataset_schema.DatasetSchema"
     ],
     "depends_on": [
       "b3sdk.core.dataset_schema",
@@ -503,15 +482,12 @@
         "docstring": "Тест валидации при неправильном типе данных."
       }
     ],
-    "last_updated": "2025-06-17T19:46:45.532124"
+    "last_updated": "2025-06-17T20:01:58.191610"
   },
   "tests.unit.core.test_core_layer.TestDatasetRegistry": {
     "purpose": "Тестирует реестр схем датасетов для динамического обнаружения и кеширования схем",
     "covers": [
-      "b3sdk.core.dataset_registry.DatasetRegistry",
-      "b3sdk.core.dataset_registry.DatasetRegistry.get_schema",
-      "b3sdk.core.dataset_registry.DatasetRegistry.discover_datasets",
-      "b3sdk.core.dataset_registry.DatasetRegistry.clear_cache"
+      "b3sdk.core.dataset_registry.DatasetRegistry"
     ],
     "depends_on": [
       "b3sdk.core.dataset_registry",
@@ -551,14 +527,12 @@
         "docstring": "Тест получения несуществующей схемы возвращает None."
       }
     ],
-    "last_updated": "2025-06-17T19:46:45.533429"
+    "last_updated": "2025-06-17T20:01:58.192894"
   },
   "tests.unit.core.test_core_layer.TestField": {
     "purpose": "Тестирует класс Field для определения и валидации полей датасета с типизацией",
     "covers": [
-      "b3sdk.core.field.Field",
-      "b3sdk.core.field.Field.__init__",
-      "b3sdk.core.field.Field.validate"
+      "b3sdk.core.field.Field"
     ],
     "depends_on": [
       "b3sdk.core.field",
@@ -608,7 +582,7 @@
         "docstring": "Тест валидации строкового поля."
       }
     ],
-    "last_updated": "2025-06-17T19:46:45.534770"
+    "last_updated": "2025-06-17T20:01:58.194151"
   },
   "tests.unit.core.test_core_layer.TestEventBus": {
     "purpose": "Заглушка для будущих тестов EventBus - компонента event-driven архитектуры",
@@ -638,7 +612,7 @@
         "docstring": "Временный тест-заглушка для EventBus."
       }
     ],
-    "last_updated": "2025-06-17T19:46:45.536054"
+    "last_updated": "2025-06-17T20:01:58.195458"
   },
   "tests.unit.core.test_core_layer.TestIntegrationManager": {
     "purpose": "Заглушка для будущих тестов IntegrationManager - управления внешними интеграциями",
@@ -668,6 +642,6 @@
         "docstring": "Временный тест-заглушка для IntegrationManager."
       }
     ],
-    "last_updated": "2025-06-17T19:46:45.537840"
+    "last_updated": "2025-06-17T20:01:58.196685"
   }
 }
