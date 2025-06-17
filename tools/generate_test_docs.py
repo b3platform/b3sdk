@@ -1,0 +1,497 @@
+#!/usr/bin/env python3
+"""
+Test Documentation Generator for B3SDK
+
+Generates AI-optimized documentation from test annotations.
+Part of TDaC (Test Documentation as Code) implementation.
+"""
+import json
+import sys
+from pathlib import Path
+from datetime import datetime
+from typing import Dict, List, Set, Tuple
+import argparse
+
+
+class TestDocumentationGenerator:
+    """Generates documentation from test context annotations."""
+    
+    def __init__(self, project_root: Path = None):
+        """Initialize generator with project root."""
+        self.project_root = project_root or Path.cwd()
+        self.registry_path = self.project_root / "tests" / ".test_registry.json"
+        self.output_dir = self.project_root / "wd" / "ai-context" / "testing"
+        self.generated_dir = self.output_dir / ".generated"
+        
+    def generate_all(self):
+        """Generate all documentation artifacts."""
+        print("🚀 Starting test documentation generation...")
+        
+        # Load registry
+        registry = self._load_registry()
+        if not registry:
+            print("❌ No test registry found. Run annotated tests first.")
+            return False
+        
+        print(f"📊 Found {len(registry)} annotated tests")
+        
+        # Create output directories
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        self.generated_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Generate artifacts
+        self._generate_coverage_markdown(registry)
+        self._generate_ai_context(registry)
+        self._generate_dependency_graph(registry)
+        self._generate_coverage_report(registry)
+        self._generate_duplication_report(registry)
+        
+        print("✅ Documentation generation complete!")
+        return True
+    
+    def _load_registry(self) -> Dict:
+        """Load test registry from file."""
+        if not self.registry_path.exists():
+            return {}
+        
+        try:
+            with open(self.registry_path, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except (json.JSONDecodeError, IOError) as e:
+            print(f"❌ Error loading registry: {e}")
+            return {}
+    
+    def _generate_coverage_markdown(self, registry: Dict):
+        """Generate human-readable coverage documentation."""
+        print("📝 Generating test_coverage.md...")
+        
+        lines = [
+            "# 📋 Test Coverage Documentation for B3SDK",
+            f"\n*Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*",
+            f"\n**Total Annotated Tests:** {len(registry)}",
+            "\n## 📊 Coverage by Module\n"
+        ]
+        
+        # Build coverage map
+        coverage_map = self._build_coverage_map(registry)
+        
+        # Sort modules and generate documentation
+        for module in sorted(coverage_map.keys()):
+            tests = coverage_map[module]
+            lines.append(f"### `{module}`")
+            lines.append(f"**Covered by {len(tests)} test(s)**\n")
+            
+            for test_info in tests:
+                test_key = test_info['test_key']
+                context = test_info['context']
+                lines.append(f"#### {test_key}")
+                lines.append(f"- **Purpose:** {context['purpose']}")
+                lines.append(f"- **File:** `{context['test_file']}`")
+                lines.append(f"- **Patterns:** {', '.join(context['patterns']) or 'none'}")
+                
+                if context['ai_hints']:
+                    lines.append("- **AI Hints:**")
+                    for hint_key, hint_value in context['ai_hints'].items():
+                        lines.append(f"  - **{hint_key}:** {hint_value}")
+                
+                lines.append("")  # Empty line between tests
+        
+        # Add pattern index
+        lines.extend([
+            "\n## 🎯 Tests by Pattern\n"
+        ])
+        
+        pattern_map = self._build_pattern_map(registry)
+        for pattern in sorted(pattern_map.keys()):
+            tests = pattern_map[pattern]
+            lines.append(f"### {pattern}")
+            lines.append(f"**{len(tests)} test(s)**\n")
+            for test in sorted(tests):
+                lines.append(f"- {test}")
+            lines.append("")
+        
+        # Save file
+        output_path = self.output_dir / "test_coverage.md"
+        with open(output_path, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(lines))
+        
+        print(f"  ✓ Saved to {output_path}")
+    
+    def _generate_ai_context(self, registry: Dict):
+        """Generate AI-optimized context file."""
+        print("🤖 Generating ai_context.json...")
+        
+        # Build AI context structure
+        ai_context = {
+            "version": "1.0",
+            "generated": datetime.now().isoformat(),
+            "total_tests": len(registry),
+            "coverage_index": {},
+            "module_dependencies": {},
+            "quick_navigation": {
+                "by_pattern": {},
+                "by_module": {}
+            },
+            "test_lifecycle_hints": {}
+        }
+        
+        # Build coverage index
+        coverage_map = self._build_coverage_map(registry)
+        for module, tests in coverage_map.items():
+            ai_context["coverage_index"][module] = {
+                "tests": [
+                    {
+                        "id": test['test_key'],
+                        "purpose": test['context']['purpose'],
+                        "patterns": test['context']['patterns']
+                    }
+                    for test in tests
+                ]
+            }
+        
+        # Build module dependencies
+        for test_key, context in registry.items():
+            for covered in context['covers']:
+                if covered not in ai_context["module_dependencies"]:
+                    ai_context["module_dependencies"][covered] = {
+                        "depends_on": set(),
+                        "tested_by": []
+                    }
+                
+                ai_context["module_dependencies"][covered]["tested_by"].append(test_key)
+                ai_context["module_dependencies"][covered]["depends_on"].update(context['depends_on'])
+        
+        # Convert sets to lists for JSON serialization
+        for module in ai_context["module_dependencies"]:
+            deps = ai_context["module_dependencies"][module]["depends_on"]
+            ai_context["module_dependencies"][module]["depends_on"] = list(deps)
+        
+        # Build quick navigation
+        pattern_map = self._build_pattern_map(registry)
+        ai_context["quick_navigation"]["by_pattern"] = {
+            pattern: list(tests) for pattern, tests in pattern_map.items()
+        }
+        
+        ai_context["quick_navigation"]["by_module"] = {
+            module: [test['test_key'] for test in tests]
+            for module, tests in coverage_map.items()
+        }
+        
+        # Extract lifecycle hints
+        for test_key, context in registry.items():
+            if context['ai_hints']:
+                ai_context["test_lifecycle_hints"][test_key] = context['ai_hints']
+        
+        # Save as JSON
+        output_path = self.output_dir / "ai_context.json"
+        with open(output_path, 'w', encoding='utf-8') as f:
+            json.dump(ai_context, f, indent=2, ensure_ascii=False)
+        
+        print(f"  ✓ Saved to {output_path}")
+    
+    def _generate_dependency_graph(self, registry: Dict):
+        """Generate semantic test graph."""
+        print("🕸️ Generating dependency graph...")
+        
+        graph = {
+            "nodes": {},
+            "edges": [],
+            "metadata": {
+                "generated": datetime.now().isoformat(),
+                "total_nodes": 0,
+                "total_edges": 0
+            }
+        }
+        
+        # Create nodes for tests
+        for test_key, context in registry.items():
+            graph["nodes"][test_key] = {
+                "type": "test",
+                "covers": context["covers"],
+                "depends_on": context["depends_on"],
+                "patterns": context["patterns"],
+                "purpose": context["purpose"],
+                "file": context["test_file"]
+            }
+        
+        # Create nodes for covered modules
+        covered_modules = set()
+        for context in registry.values():
+            covered_modules.update(context["covers"])
+            covered_modules.update(context["depends_on"])
+        
+        for module in covered_modules:
+            if module not in graph["nodes"]:
+                graph["nodes"][module] = {
+                    "type": "module",
+                    "tested_by": [],
+                    "depended_by": []
+                }
+        
+        # Create edges
+        edge_id = 0
+        for test_key, context in registry.items():
+            # Test covers module edges
+            for covered in context["covers"]:
+                graph["edges"].append({
+                    "id": edge_id,
+                    "from": test_key,
+                    "to": covered,
+                    "type": "covers"
+                })
+                edge_id += 1
+                
+                if covered in graph["nodes"]:
+                    graph["nodes"][covered]["tested_by"].append(test_key)
+            
+            # Test depends on module edges
+            for dependency in context["depends_on"]:
+                graph["edges"].append({
+                    "id": edge_id,
+                    "from": test_key,
+                    "to": dependency,
+                    "type": "depends_on"
+                })
+                edge_id += 1
+                
+                if dependency in graph["nodes"]:
+                    graph["nodes"][dependency]["depended_by"].append(test_key)
+        
+        # Update metadata
+        graph["metadata"]["total_nodes"] = len(graph["nodes"])
+        graph["metadata"]["total_edges"] = len(graph["edges"])
+        
+        # Save JSON
+        output_path = self.generated_dir / "test_graph.json"
+        with open(output_path, 'w', encoding='utf-8') as f:
+            json.dump(graph, f, indent=2)
+        
+        print(f"  ✓ Saved to {output_path}")
+        
+        # Generate Mermaid visualization
+        self._generate_mermaid_graph(graph)
+    
+    def _generate_mermaid_graph(self, graph: Dict):
+        """Generate Mermaid visualization of the graph."""
+        print("🎨 Generating Mermaid visualization...")
+        
+        lines = [
+            "```mermaid",
+            "graph TD",
+            "    %% Test nodes",
+        ]
+        
+        # Add test nodes
+        for node_id, node_data in graph["nodes"].items():
+            if node_data["type"] == "test":
+                # Escape special characters for Mermaid
+                safe_id = node_id.replace(".", "_")
+                label = f"{node_id}\\n{node_data['purpose'][:30]}..."
+                lines.append(f'    {safe_id}["{label}"]')
+        
+        lines.append("    %% Module nodes")
+        
+        # Add module nodes
+        for node_id, node_data in graph["nodes"].items():
+            if node_data["type"] == "module":
+                safe_id = node_id.replace(".", "_")
+                lines.append(f'    {safe_id}{{{node_id}}}')
+        
+        lines.append("    %% Edges")
+        
+        # Add edges
+        for edge in graph["edges"][:50]:  # Limit to 50 edges for readability
+            from_id = edge["from"].replace(".", "_")
+            to_id = edge["to"].replace(".", "_")
+            
+            if edge["type"] == "covers":
+                lines.append(f'    {from_id} -->|covers| {to_id}')
+            else:
+                lines.append(f'    {from_id} -.->|depends| {to_id}')
+        
+        if len(graph["edges"]) > 50:
+            lines.append(f"    %% ... and {len(graph['edges']) - 50} more edges")
+        
+        lines.append("```")
+        
+        # Save file
+        output_path = self.generated_dir / "test_graph.mermaid"
+        with open(output_path, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(lines))
+        
+        print(f"  ✓ Saved to {output_path}")
+    
+    def _generate_coverage_report(self, registry: Dict):
+        """Generate coverage analysis report."""
+        print("📈 Generating coverage report...")
+        
+        report = {
+            "summary": {
+                "total_tests": len(registry),
+                "total_modules_covered": 0,
+                "total_patterns": 0,
+                "generated": datetime.now().isoformat()
+            },
+            "modules": {},
+            "patterns": {},
+            "uncovered_modules": []
+        }
+        
+        # Analyze coverage
+        coverage_map = self._build_coverage_map(registry)
+        report["summary"]["total_modules_covered"] = len(coverage_map)
+        
+        for module, tests in coverage_map.items():
+            report["modules"][module] = {
+                "test_count": len(tests),
+                "test_names": [t["test_key"] for t in tests]
+            }
+        
+        # Analyze patterns
+        pattern_map = self._build_pattern_map(registry)
+        report["summary"]["total_patterns"] = len(pattern_map)
+        
+        for pattern, tests in pattern_map.items():
+            report["patterns"][pattern] = {
+                "test_count": len(tests),
+                "test_names": list(tests)
+            }
+        
+        # Save report
+        output_path = self.generated_dir / "coverage_report.json"
+        with open(output_path, 'w', encoding='utf-8') as f:
+            json.dump(report, f, indent=2)
+        
+        print(f"  ✓ Saved to {output_path}")
+    
+    def _generate_duplication_report(self, registry: Dict):
+        """Generate test duplication analysis report."""
+        print("🔍 Generating duplication report...")
+        
+        duplicates = []
+        
+        # Compare all test pairs
+        test_keys = list(registry.keys())
+        for i in range(len(test_keys)):
+            for j in range(i + 1, len(test_keys)):
+                test1_key = test_keys[i]
+                test2_key = test_keys[j]
+                
+                context1 = registry[test1_key]
+                context2 = registry[test2_key]
+                
+                # Calculate similarity
+                similarity = self._calculate_similarity(context1, context2)
+                
+                if similarity > 0.8:  # 80% threshold
+                    duplicates.append({
+                        "test1": test1_key,
+                        "test2": test2_key,
+                        "similarity": similarity,
+                        "shared_covers": list(
+                            set(context1["covers"]) & set(context2["covers"])
+                        ),
+                        "shared_patterns": list(
+                            set(context1["patterns"]) & set(context2["patterns"])
+                        )
+                    })
+        
+        # Create report
+        report = {
+            "summary": {
+                "total_duplicates": len(duplicates),
+                "generated": datetime.now().isoformat()
+            },
+            "duplicates": duplicates
+        }
+        
+        # Save report
+        output_path = self.generated_dir / "duplication_report.json"
+        with open(output_path, 'w', encoding='utf-8') as f:
+            json.dump(report, f, indent=2)
+        
+        print(f"  ✓ Found {len(duplicates)} potential duplicates")
+        print(f"  ✓ Saved to {output_path}")
+    
+    def _build_coverage_map(self, registry: Dict) -> Dict[str, List]:
+        """Build map of modules to tests that cover them."""
+        coverage_map = {}
+        
+        for test_key, context in registry.items():
+            for covered_module in context["covers"]:
+                if covered_module not in coverage_map:
+                    coverage_map[covered_module] = []
+                
+                coverage_map[covered_module].append({
+                    "test_key": test_key,
+                    "context": context
+                })
+        
+        return coverage_map
+    
+    def _build_pattern_map(self, registry: Dict) -> Dict[str, Set[str]]:
+        """Build map of patterns to tests that use them."""
+        pattern_map = {}
+        
+        for test_key, context in registry.items():
+            for pattern in context["patterns"]:
+                if pattern not in pattern_map:
+                    pattern_map[pattern] = set()
+                
+                pattern_map[pattern].add(test_key)
+        
+        return pattern_map
+    
+    def _calculate_similarity(self, context1: Dict, context2: Dict) -> float:
+        """Calculate similarity between two test contexts."""
+        # Compare covers
+        covers1 = set(context1["covers"])
+        covers2 = set(context2["covers"])
+        
+        if not covers1 or not covers2:
+            return 0.0
+        
+        covers_similarity = len(covers1 & covers2) / len(covers1 | covers2)
+        
+        # Compare patterns
+        patterns1 = set(context1["patterns"])
+        patterns2 = set(context2["patterns"])
+        
+        if patterns1 and patterns2:
+            patterns_similarity = len(patterns1 & patterns2) / len(patterns1 | patterns2)
+        else:
+            patterns_similarity = 0.0
+        
+        # Weighted average (covers are more important)
+        return 0.7 * covers_similarity + 0.3 * patterns_similarity
+
+
+def main():
+    """Main entry point."""
+    parser = argparse.ArgumentParser(
+        description="Generate test documentation for B3SDK"
+    )
+    parser.add_argument(
+        "--project-root",
+        type=Path,
+        help="Project root directory (default: current directory)"
+    )
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help="Force full regeneration"
+    )
+    
+    args = parser.parse_args()
+    
+    # Create generator
+    generator = TestDocumentationGenerator(args.project_root)
+    
+    # Generate documentation
+    success = generator.generate_all()
+    
+    return 0 if success else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

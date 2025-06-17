@@ -11,9 +11,30 @@ import unittest
 import warnings
 from typing import Any, Optional
 
+from tests import test_context
+
 # Тестовые классы будем писать перед реализацией (TDD)
 
 
+@test_context(
+    purpose="Валидация Django-style lookup операторов для Query API",
+    covers=[
+        "b3sdk.core.validators.is_valid_lookup",
+        "b3sdk.core.validators.validate_lookup"
+    ],
+    depends_on=[
+        "b3sdk.types.exceptions",
+        "warnings"
+    ],
+    patterns=["validation", "django-compatibility", "unit"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых lookup операторов или изменении правил валидации",
+        "when_to_delete": "Если Query API переходит на другой синтаксис (не Django-style)",
+        "when_to_add": "При добавлении новых Django lookups или кастомных операторов",
+        "key_assumptions": "Поддерживаются 18 стандартных Django lookups",
+        "common_failures": "Case sensitivity - lookups должны быть в lowercase"
+    }
+)
 class TestLookupValidation(unittest.TestCase):
     """Тесты валидации лукапов."""
     
@@ -71,6 +92,24 @@ class TestLookupValidation(unittest.TestCase):
             self.assertIn("field", str(w[0].message))
 
 
+@test_context(
+    purpose="Парсинг field__lookup синтаксиса Django Query API",
+    covers=[
+        "b3sdk.core.validators.parse_field_lookup",
+        "b3sdk.core.validators.split_lookup"
+    ],
+    depends_on=[
+        "b3sdk.core.validators.SUPPORTED_LOOKUPS"
+    ],
+    patterns=["parsing", "django-compatibility", "unit"],
+    ai_hints={
+        "when_to_modify": "При изменении правил парсинга или поддержке новых форматов",
+        "when_to_delete": "Если отказываемся от double underscore синтаксиса",
+        "when_to_add": "При добавлении поддержки вложенных полей или новых разделителей",
+        "key_assumptions": "Разделитель __ (double underscore) как в Django ORM",
+        "edge_cases": "Вложенные поля типа attrs_vals.city__exact"
+    }
+)
 class TestFieldLookupParsing(unittest.TestCase):
     """Тесты парсинга field__lookup синтаксиса."""
     

@@ -1,0 +1,89 @@
+{
+  "tests.unit.core.test_validators.TestLookupValidation": {
+    "purpose": "Валидация Django-style lookup операторов для Query API",
+    "covers": [
+      "b3sdk.core.validators.is_valid_lookup",
+      "b3sdk.core.validators.validate_lookup"
+    ],
+    "depends_on": [
+      "b3sdk.types.exceptions",
+      "warnings"
+    ],
+    "patterns": [
+      "validation",
+      "django-compatibility",
+      "unit"
+    ],
+    "ai_hints": {
+      "when_to_modify": "При добавлении новых lookup операторов или изменении правил валидации",
+      "when_to_delete": "Если Query API переходит на другой синтаксис (не Django-style)",
+      "when_to_add": "При добавлении новых Django lookups или кастомных операторов",
+      "key_assumptions": "Поддерживаются 18 стандартных Django lookups",
+      "common_failures": "Case sensitivity - lookups должны быть в lowercase"
+    },
+    "test_file": "tests/unit/core/test_validators.py",
+    "test_class": "TestLookupValidation",
+    "module": "tests.unit.core.test_validators",
+    "docstring": "Тесты валидации лукапов.",
+    "methods": [
+      {
+        "name": "test_invalid_lookups_rejected",
+        "docstring": "Тест отклонения невалидных лукапов."
+      },
+      {
+        "name": "test_lookup_warning_for_unknown",
+        "docstring": "Тест генерации предупреждения для неизвестных лукапов."
+      },
+      {
+        "name": "test_valid_lookups_recognized",
+        "docstring": "Тест распознавания валидных лукапов."
+      }
+    ],
+    "last_updated": "2025-06-17T14:41:47.898690"
+  },
+  "tests.unit.core.test_validators.TestFieldLookupParsing": {
+    "purpose": "Парсинг field__lookup синтаксиса Django Query API",
+    "covers": [
+      "b3sdk.core.validators.parse_field_lookup",
+      "b3sdk.core.validators.split_lookup"
+    ],
+    "depends_on": [
+      "b3sdk.core.validators.SUPPORTED_LOOKUPS"
+    ],
+    "patterns": [
+      "parsing",
+      "django-compatibility",
+      "unit"
+    ],
+    "ai_hints": {
+      "when_to_modify": "При изменении правил парсинга или поддержке новых форматов",
+      "when_to_delete": "Если отказываемся от double underscore синтаксиса",
+      "when_to_add": "При добавлении поддержки вложенных полей или новых разделителей",
+      "key_assumptions": "Разделитель __ (double underscore) как в Django ORM",
+      "edge_cases": "Вложенные поля типа attrs_vals.city__exact"
+    },
+    "test_file": "tests/unit/core/test_validators.py",
+    "test_class": "TestFieldLookupParsing",
+    "module": "tests.unit.core.test_validators",
+    "docstring": "Тесты парсинга field__lookup синтаксиса.",
+    "methods": [
+      {
+        "name": "test_parse_edge_cases",
+        "docstring": "Тест граничных случаев парсинга."
+      },
+      {
+        "name": "test_parse_field_without_lookup",
+        "docstring": "Тест парсинга поля без лукапа (по умолчанию exact)."
+      },
+      {
+        "name": "test_parse_nested_field_lookup",
+        "docstring": "Тест парсинга вложенных полей с лукапами."
+      },
+      {
+        "name": "test_parse_simple_field_lookup",
+        "docstring": "Тест парсинга простого field__lookup."
+      }
+    ],
+    "last_updated": "2025-06-17T14:41:47.899766"
+  }
+}

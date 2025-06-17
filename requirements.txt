@@ -3,5 +3,5 @@ requests>=2.25.0
 httpx>=0.23.0
 PyJWT>=2.6.0
 python-dotenv[cli]>=1.0.0
-
+deepeval==3.1.3
 
