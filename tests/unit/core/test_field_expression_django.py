@@ -1,9 +1,9 @@
 """
-Тесты для FieldExpression с поддержкой Django-style лукапов.
+Тесты для FieldExpression в Fluent Query API.
 
 Проверяет:
-- Парсинг field__lookup синтаксиса
-- Поддержку всех 18 Django лукапов
+- Парсинг field__lookup синтаксиса (Django-style lookups)
+- Поддержку всех 18 стандартных lookups
 - Валидацию и преобразование значений
 - Генерацию правильных фильтр выражений
 """
@@ -12,7 +12,7 @@ import warnings
 
 
 class TestFieldExpressionDjangoLookups(unittest.TestCase):
-    """Тесты Django-style лукапов в FieldExpression."""
+    """Тесты Django-style lookups в Fluent Query API."""
     
     def test_field_expression_with_simple_lookup(self):
         """Тест создания F выражения с простым лукапом."""

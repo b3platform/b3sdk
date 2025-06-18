@@ -1,6 +1,6 @@
 # Query API Reference
 
-Query API предоставляет Django-подобный интерфейс для построения сложных запросов к datasets. Основные компоненты: `QuerySet` для построения запросов и `F` для создания выражений фильтрации.
+Fluent Query API предоставляет удобный интерфейс для построения сложных запросов к datasets с использованием Django-friendly синтаксиса. Основные компоненты: `QuerySet` для построения запросов и `F` для создания выражений фильтрации.
 
 ## QuerySet
 
@@ -34,7 +34,7 @@ def filter(self, *args, **kwargs) -> QuerySet
 
 **Параметры:**
 - `*args` — F выражения для сложных условий
-- `**kwargs` — Django-style field lookups
+- `**kwargs` — Field lookups в стиле field__lookup (Django-friendly синтаксис)
 
 **Примеры:**
 
@@ -283,9 +283,9 @@ companies = dataset.filter(
 )
 ```
 
-## Django Lookups
+## Field Lookups
 
-b3sdk поддерживает 18 Django-совместимых lookups для фильтрации данных.
+b3sdk поддерживает 18 стандартных lookups для фильтрации данных (Django-style синтаксис).
 
 ### Таблица всех lookups
 
@@ -455,7 +455,7 @@ recent_important_orders = orders.filter(
     # F выражения для сложной логики
     (F("priority") == "high") | (F("amount") > 100000),
     
-    # Django lookups
+    # Field lookups
     status__in=["confirmed", "processing"],
     created_at__gte=(date.today() - timedelta(days=7)).isoformat(),
     

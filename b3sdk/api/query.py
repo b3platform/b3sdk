@@ -1,5 +1,8 @@
 """
-Публичный API для построения запросов с Query Builder.
+Fluent Query API для B3SDK.
+
+Предоставляет публичный интерфейс для построения запросов с использованием
+fluent interface и Django-friendly синтаксиса.
 
 Включает:
 - F() функцию для создания field expressions
@@ -74,9 +77,10 @@ class QueryError(B3SDKException):
 # Публичный экспорт F() функции
 def F(field_name: str) -> FieldExpression:
     """
-    Функция создания Field Expression (F-объект) для построения фильтров.
+    Создаёт Field Expression для Fluent Query API.
     
-    Это публичная точка входа для Query Builder API.
+    F-объекты являются ключевым элементом Fluent Query API, позволяя создавать
+    динамические выражения с полями, используя Django-friendly синтаксис.
     
     Args:
         field_name: Имя поля для создания выражения

@@ -385,7 +385,15 @@ class LogicalExpression(FilterExpression):
 
 
 class QuerySet:
-    """Immutable QuerySet для построения запросов с fluent API."""
+    """
+    Fluent Query API для Big3 Platform.
+    
+    Предоставляет fluent interface с Django-friendly синтаксисом для построения
+    запросов к платформе. Каждый метод возвращает новый экземпляр QuerySet,
+    обеспечивая иммутабельность и возможность переиспользования запросов.
+    
+    Паттерн: Fluent API с поддержкой Django-style lookups.
+    """
     
     def __init__(self, full_dataset_code: str, transport: 'Transport'):
         """
@@ -407,25 +415,25 @@ class QuerySet:
     
     def filter(self, *args, **kwargs) -> 'QuerySet':
         """
-        Django-compatible фильтрация с поддержкой нескольких стилей.
+        Добавляет условия фильтрации с использованием Fluent Query API.
+        
+        Поддерживает несколько стилей синтаксиса для удобства разработчиков,
+        включая Django-friendly field lookups.
         
         Args:
             *args: F выражения, Q объекты или FilterExpression объекты
-            **kwargs: Django-style field lookups (field__lookup=value)
+            **kwargs: Field lookups в стиле field__lookup=value
             
         Returns:
-            Новый QuerySet с добавленными фильтрами
+            Новый QuerySet с добавленными фильтрами (иммутабельность)
             
         Examples:
-            # Kwargs стиль
+            # Kwargs стиль (Django-friendly)
             qs.filter(name__icontains="test", status="active")
             
-            # F выражения
+            # F выражения для сложных условий
             qs.filter(F("price") > 100)
             qs.filter(F("price__gt") == 100)
-            
-            # Q объекты
-            qs.filter(Q(name="A") | Q(name="B"))
             
             # Смешанный стиль
             qs.filter(F("price") > 100, name__icontains="test", status="active")
@@ -830,10 +838,13 @@ class QuerySet:
 
 def F(field_path: str) -> FieldExpression:
     """
-    Функция создания Django-compatible Field Expression (F-объект).
+    Создаёт Field Expression для Fluent Query API.
+    
+    F-объекты позволяют создавать динамические выражения с полями,
+    используя Django-friendly синтаксис для lookups.
     
     Args:
-        field_path: Путь к полю с опциональным Django lookup
+        field_path: Путь к полю с опциональным lookup (field или field__lookup)
         
     Returns:
         FieldExpression объект для построения фильтров

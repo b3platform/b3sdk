@@ -1,10 +1,10 @@
 """
-Тесты для QuerySet с поддержкой Django-style kwargs фильтрации.
+Тесты для QuerySet с поддержкой kwargs фильтрации в Fluent Query API.
 
 Проверяет:
-- Kwargs-стиль фильтрации
-- Поддержку всех Django lookups через kwargs
-- Комбинирование с F и Q объектами
+- Kwargs-стиль фильтрации (Django-friendly синтаксис)
+- Поддержку всех стандартных lookups через kwargs
+- Комбинирование с F объектами
 - Обратную совместимость
 """
 import unittest
@@ -45,7 +45,7 @@ class TestQuerySetKwargsFilter(BaseUnitTest):
         self.assertNotIn('filter_expression', params)
     
     def test_kwargs_with_lookups(self):
-        """Тест kwargs с Django lookups."""
+        """Тест kwargs с field lookups (Django-style)."""
         qs = self.dataset.filter(
             name__icontains="test",
             price__gte=100,

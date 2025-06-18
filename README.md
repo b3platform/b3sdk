@@ -56,7 +56,7 @@ territory = territories.create({
     "population": 12500000  # Проверяется тип
 })
 
-# Фильтрация с Django-style lookups
+# Фильтрация с Fluent Query API
 cities = territories.filter(
     type="city",
     population__gte=1000000
@@ -68,7 +68,7 @@ cities = territories.filter(
 - 🚀 Простая инициализация с различными методами авторизации
 - 📋 Автоматическое обнаружение схем датасетов (Dataset Discovery)
 - ✅ Валидация данных перед отправкой на сервер
-- 🔍 Django-совместимый Query API с поддержкой 18 lookups
+- 🔍 Fluent Query API с Django-friendly синтаксисом (18 lookups)
 - 📦 CRUD операции для всех datasets
 - 🛡️ Автоматическая обработка ошибок и авторизации
 - 🧪 Mock режим для тестирования
