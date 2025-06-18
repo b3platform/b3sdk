@@ -8,6 +8,7 @@ CredentialsAuthProvider - провайдер авторизации через �
 """
 import time
 import logging
+import threading
 from typing import Dict, Optional
 import httpx
 from .base import AuthProvider
@@ -58,10 +59,17 @@ class CredentialsAuthProvider(AuthProvider):
         # HTTP клиент для auth запросов
         self._http_client = httpx.Client(timeout=30.0)
         
+        # Синхронизация для защиты от конкурентных refresh
+        self._refresh_lock = threading.Lock()
+        self._refreshing = False
+        
     def get_auth_headers(self) -> Dict[str, str]:
         """Возвращает заголовки авторизации с текущим токеном."""
         if not self._current_token:
             self._obtain_initial_token()
+        else:
+            # Проверяем необходимость обновления токена
+            self.refresh_if_needed()
             
         return {"Authorization": f"Bearer {self._current_token}"}
         
@@ -71,10 +79,14 @@ class CredentialsAuthProvider(AuthProvider):
             return  # Токен будет получен в get_auth_headers()
             
         if self._is_token_expiring():
-            try:
-                self._refresh_token_using_refresh()
-            except Exception as e:
-                logger.warning(f"Не удалось обновить токен: {e}")
+            # Используем lock для защиты от конкурентных refresh
+            with self._refresh_lock:
+                # Проверяем еще раз под lock - возможно другой поток уже обновил
+                if self._is_token_expiring():
+                    try:
+                        self._refresh_token_using_refresh()
+                    except Exception as e:
+                        logger.warning(f"Не удалось обновить токен: {e}")
                 
     def force_refresh(self) -> None:
         """Принудительно обновляет токен."""
@@ -115,7 +127,7 @@ class CredentialsAuthProvider(AuthProvider):
         if not self._refresh_token:
             raise AuthenticationError("Отсутствует refresh token")
             
-        url = f"{self._base_url}/api/token-refresh/"
+        url = f"{self._base_url}/api/token/refresh/"
         headers = {"Authorization": f"Bearer {self._current_token}"}
         data = {"refresh": self._refresh_token}
         

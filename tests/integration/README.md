@@ -26,6 +26,20 @@
   - `TestEdgeCases` - граничные случаи
 - **Покрытие**: 17 тестовых сценариев
 
+### UC-002: Автоматическое обновление токена
+- **Файл**: `itest_uc_002_token_refresh.py`
+- **Классы**:
+  - `TestAutomaticTokenRefresh` - автоматическое обновление при истечении
+  - `TestRefreshFallbackScenarios` - fallback на полную авторизацию
+  - `TestTokenStateManagement` - управление состоянием токена
+  - `TestConcurrentTokenRefresh` - конкурентные запросы
+  - `TestRefreshErrorHandling` - обработка ошибок refresh
+- **Покрытие**: 10 тестовых сценариев
+- **Особенности**: 
+  - Контроль времени через mock для предсказуемых тестов
+  - Thread-safe обновление токенов
+  - Fallback на reauth при ошибке refresh
+
 ## Запуск тестов
 
 ```bash
@@ -34,6 +48,9 @@
 
 # Конкретная история
 /big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.integration.itest_uc_001_credentials_auth -v
+
+# UC-002 тесты
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.integration.itest_uc_002_token_refresh -v
 
 # Конкретный класс тестов
 /big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.integration.itest_uc_001_credentials_auth.TestCredentialsAuthSuccess -v
@@ -62,6 +79,7 @@
 
 - Среднее время выполнения: 1-2 секунды на тест
 - Общее время для UC-001: ~20 секунд
+- Общее время для UC-002: ~20 секунд
 - Используется connection pooling для оптимизации
 
 ## Известные проблемы
