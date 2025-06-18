@@ -11,8 +11,26 @@
 import unittest
 from unittest.mock import Mock, patch, MagicMock
 from typing import Dict, Any, List
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует конфигурацию интеграций и управление их жизненным циклом",
+    covers=["b3sdk.core.integration.Integration"],
+    depends_on=[
+        "b3sdk.core.integration.Integration",
+        "b3sdk.core.field.F",
+        "unittest.mock.Mock",
+        "unittest.mock.MagicMock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "configuration", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении API интеграций или их конфигурации",
+        "when_to_delete": "Если функционал интеграций переносится в отдельный модуль",
+        "when_to_add": "При добавлении новых типов интеграций или настроек"
+    }
+)
 class TestIntegrationConfig(unittest.TestCase):
     """UC005: Тесты конфигурации интеграций."""
     
@@ -98,6 +116,24 @@ class TestIntegrationConfig(unittest.TestCase):
         self.assertTrue(all(i["status"] == "active" for i in active_integrations))
 
 
+@test_context(
+    purpose="Тестирует построитель порталов с иерархией страниц и контролем доступа",
+    covers=["b3sdk.core.portal.Portal", "b3sdk.core.portal.PortalPage"],
+    depends_on=[
+        "b3sdk.core.portal.Portal",
+        "b3sdk.core.portal.PortalPage",
+        "b3sdk.core.field.F",
+        "unittest.mock.Mock",
+        "unittest.mock.MagicMock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "crud", "auth"],
+    ai_hints={
+        "when_to_modify": "При изменении архитектуры порталов или системы доступа",
+        "when_to_delete": "Если построитель порталов заменяется внешним решением",
+        "when_to_add": "При добавлении новых типов страниц или правил доступа"
+    }
+)
 class TestPortalBuilder(unittest.TestCase):
     """UC006: Тесты построителя порталов."""
     
@@ -222,6 +258,23 @@ class TestPortalBuilder(unittest.TestCase):
         self.assertEqual(result.get("access_rules"), access_rules)
 
 
+@test_context(
+    purpose="Тестирует EAV модель и операции с JSON полями в атрибутах датасетов",
+    covers=["b3sdk.api.datasets.DatasetRepository", "b3sdk.core.dataset_service.DatasetService"],
+    depends_on=[
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.dataset_service.DatasetService",
+        "b3sdk.core.field.F",
+        "unittest.mock.MagicMock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "crud", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении структуры EAV модели или JSON операций",
+        "when_to_delete": "Если EAV модель заменяется статической схемой",
+        "when_to_add": "При добавлении новых типов атрибутов или JSON операций"
+    }
+)
 class TestEAVJSON(unittest.TestCase):
     """UC007: Тесты EAV и JSON операций."""
     

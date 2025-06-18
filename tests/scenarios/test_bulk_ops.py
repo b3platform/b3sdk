@@ -20,8 +20,26 @@ from b3sdk import B3Client
 from b3sdk.types.exceptions import DatasetFieldValidationError
 from tests.constants import TestDatasets
 from tests.scenarios.base import BaseScenarioTest
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует валидацию данных при массовых операциях для датасета waste_site",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.scenarios.base.BaseScenarioTest",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["integration", "bulk-operations", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении логики валидации данных в DatasetSchema",
+        "when_to_delete": "Если валидация данных перенесена в другое место",
+        "when_to_add": "При добавлении новых типов валидации для массовых операций",
+        "common_failures": "Изменения в структуре схемы датасета или правилах валидации"
+    }
+)
 class TestBulkDataValidation(BaseScenarioTest):
     """Тесты валидации данных при массовых операциях.
     
@@ -91,6 +109,23 @@ class TestBulkDataValidation(BaseScenarioTest):
         self.assertEqual(ctx.exception.field_name, "container_quantity")
 
 
+@test_context(
+    purpose="Тестирует валидацию батчей данных для множественных записей",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.scenarios.base.BaseScenarioTest",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["integration", "bulk-operations", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении алгоритмов батчевой валидации данных",
+        "when_to_delete": "Если батчевая валидация реализована по-другому",
+        "when_to_add": "При добавлении новых стратегий обработки батчей",
+        "edge_cases": "Пустые батчи, смешанные валидные/невалидные данные"
+    }
+)
 class TestBatchValidation(BaseScenarioTest):
     """Тесты валидации батчей данных.
     
@@ -175,6 +210,23 @@ class TestBatchValidation(BaseScenarioTest):
         return results
 
 
+@test_context(
+    purpose="Тестирует валидацию участников при массовых операциях для датасета participants",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.scenarios.base.BaseScenarioTest",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["integration", "bulk-operations", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении валидации участников или их полей",
+        "when_to_delete": "Если схема participants кардинально изменится",
+        "when_to_add": "При добавлении новых типов участников или полей",
+        "edge_cases": "Отсутствующий ИНН, невалидные типы собственности"
+    }
+)
 class TestParticipantBulkValidation(BaseScenarioTest):
     """Тесты валидации участников при массовых операциях."""
     
@@ -239,6 +291,23 @@ class TestParticipantBulkValidation(BaseScenarioTest):
         self.assertEqual(ctx.exception.field_name, "ownership_mode")
 
 
+@test_context(
+    purpose="Тестирует производительность валидации с benchmark 100 записей/сек",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.scenarios.base.BaseScenarioTest",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["integration", "bulk-operations", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении производительности валидации или benchmark требований",
+        "when_to_delete": "Если отказались от performance требований для валидации",
+        "when_to_add": "При добавлении новых performance benchmarks",
+        "performance_notes": "Проверяет скорость валидации > 100 записей/сек"
+    }
+)
 class TestValidationPerformance(BaseScenarioTest):
     """Тесты производительности валидации.
     
@@ -278,6 +347,21 @@ class TestValidationPerformance(BaseScenarioTest):
                           f"Скорость валидации {items_per_second:.0f} < 100 записей/сек")
 
 
+@test_context(
+    purpose="Тестирует трансформацию данных из внешних источников в API формат",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "bulk-operations"],
+    ai_hints={
+        "when_to_modify": "При изменении форматов внешних данных или правил трансформации",
+        "when_to_delete": "Если трансформация данных перенесена в другое место",
+        "when_to_add": "При поддержке новых форматов внешних данных",
+        "edge_cases": "Неполные данные, неожиданные форматы полей"
+    }
+)
 class TestDataTransformation(BaseScenarioTest):
     """Тесты трансформации данных из внешних источников.
     
@@ -341,6 +425,20 @@ class TestDataTransformation(BaseScenarioTest):
         self.assertTrue(api_format['is_active'])
 
 
+@test_context(
+    purpose="Тестирует агрегацию и группировку ошибок при массовой валидации",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "bulk-operations", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики агрегации или группировки ошибок",
+        "when_to_delete": "Если агрегация ошибок реализована по-другому",
+        "when_to_add": "При добавлении новых способов группировки ошибок",
+        "common_failures": "Изменения в структуре ошибок валидации"
+    }
+)
 class TestErrorAggregation(BaseScenarioTest):
     """Тесты агрегации ошибок при массовой валидации.
     

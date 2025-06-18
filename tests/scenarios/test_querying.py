@@ -19,6 +19,7 @@ from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk.types.exceptions import DatasetFieldValidationError
 from tests.constants import TestDatasets
 from tests.scenarios.base import BaseScenarioTest
+from tests import test_context
 
 
 # Вспомогательные классы и функции для тестов
@@ -547,6 +548,20 @@ class MockDatasetRepositoryWithQuery:
         return MockQuerySet(self.dataset_code, self.transport)
 
 
+@test_context(
+    purpose="Тестирует базовую функциональность Query Builder - F-объекты, операторы сравнения и lookup методы",
+    covers=["b3sdk.core.field.F", "b3sdk.core.query_builder.FieldExpression"],
+    depends_on=[
+        "unittest.TestCase",
+        "unittest.mock.Mock"
+    ],
+    patterns=["unit", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении F-объектов или операторов сравнения",
+        "when_to_delete": "Если F-объекты заменены другой реализацией",
+        "when_to_add": "При добавлении новых операторов или lookup методов"
+    }
+)
 class TestQueryBuilderBasics(unittest.TestCase):
     """Тесты базовой функциональности Query Builder."""
     
@@ -632,6 +647,20 @@ class TestQueryBuilderBasics(unittest.TestCase):
         self.assertIn("data.is_capital == True", result)
 
 
+@test_context(
+    purpose="Тестирует fluent API цепочки вызовов QuerySet - неизменяемость, фильтры, сортировку, пагинацию",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "unittest.TestCase",
+        "unittest.mock.Mock"
+    ],
+    patterns=["unit", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении fluent API или методов QuerySet",
+        "when_to_delete": "Если QuerySet заменен другой реализацией",
+        "when_to_add": "При добавлении новых методов цепочки вызовов"
+    }
+)
 class TestQuerySetChaining(unittest.TestCase):
     """Тесты цепочки вызовов QuerySet (fluent API)."""
     
@@ -723,6 +752,20 @@ class TestQuerySetChaining(unittest.TestCase):
         self.assertIn('NOT (data.is_deleted == True)', filter_expr)
 
 
+@test_context(
+    purpose="Тестирует выполнение запросов QuerySet - методы execute(), exists(), count() с транспортом",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "unittest.TestCase",
+        "unittest.mock.Mock"
+    ],
+    patterns=["unit", "query-building", "transport"],
+    ai_hints={
+        "when_to_modify": "При изменении методов выполнения запросов или транспорта",
+        "when_to_delete": "Если способ выполнения запросов изменился",
+        "when_to_add": "При добавлении новых методов выполнения запросов"
+    }
+)
 class TestQuerySetExecution(unittest.TestCase):
     """Тесты выполнения запросов QuerySet."""
     
@@ -811,6 +854,20 @@ class TestQuerySetExecution(unittest.TestCase):
         self.assertIsInstance(results, list)
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок в Query Builder - FieldError и QueryError при некорректных запросах",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "unittest.TestCase",
+        "unittest.mock.Mock"
+    ],
+    patterns=["unit", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении типов ошибок или обработки исключений",
+        "when_to_delete": "Если система обработки ошибок изменилась",
+        "when_to_add": "При добавлении новых типов ошибок в Query Builder"
+    }
+)
 class TestQueryBuilderErrorHandling(unittest.TestCase):
     """Тесты обработки ошибок в Query Builder."""
     
@@ -855,6 +912,20 @@ class TestQueryBuilderErrorHandling(unittest.TestCase):
         self.assertEqual(context.exception.problematic_expression, 'data.invalid_syntax ==')
 
 
+@test_context(
+    purpose="Тестирует сложные сценарии Query Builder - JSON поля, комбинированные фильтры, исключения",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "unittest.TestCase",
+        "unittest.mock.Mock"
+    ],
+    patterns=["unit", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении поддержки JSON полей или сложных запросов",
+        "when_to_delete": "Если архитектура сложных запросов изменилась",
+        "when_to_add": "При добавлении новых типов сложных запросов"
+    }
+)
 class TestComplexQueryScenarios(unittest.TestCase):
     """Тесты сложных сценариев использования Query Builder."""
     
@@ -996,6 +1067,23 @@ class TestComplexQueryScenarios(unittest.TestCase):
         self.assertIn('AND', filter_expr)
 
 
+@test_context(
+    purpose="Тестирует Query Builder с реальными схемами датасетов - типы полей, валидация, Django-style lookups",
+    covers=["b3sdk.api.datasets.DatasetRepository", "b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.constants.TestDatasets",
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "query-building", "dataset-discovery", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении схем датасетов или Django-style lookups",
+        "when_to_delete": "Если тестовые схемы датасетов изменились",
+        "when_to_add": "При добавлении новых типов полей или lookup операторов"
+    }
+)
 class TestQueryingWithRealSchemas(BaseScenarioTest):
     """Тесты Query Builder с реальными схемами из tests/datasets/."""
     

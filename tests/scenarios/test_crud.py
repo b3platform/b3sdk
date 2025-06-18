@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Dict, Any, Optional, List
 from unittest.mock import Mock, patch
 
+from tests import test_context
 from b3sdk import B3Client
 from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk.types.exceptions import (
@@ -26,6 +27,30 @@ from tests.constants import TestDatasets
 from tests.scenarios.base import BaseScenarioTest
 
 
+@test_context(
+    purpose="Тестирует CRUD операции с реальными схемами датасетов для проверки работы с полными данными",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.PermissionError",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk.types.exceptions.SchemaNotFoundError",
+        "tests.constants.TestDatasets",
+        "tests.scenarios.base.BaseScenarioTest",
+        "unittest.mock.Mock",
+        "unittest.mock.patch"
+    ],
+    patterns=["integration", "crud", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении структуры схем датасетов или логики CRUD операций",
+        "when_to_delete": "Если отказались от работы с реальными схемами в тестах",
+        "when_to_add": "При добавлении новых типов датасетов с комплексными схемами",
+        "edge_cases": "Полные CRUD циклы, валидация по схеме, обязательные и опциональные поля"
+    }
+)
 class TestCRUDWithRealSchemas(BaseScenarioTest):
     """CRUD операции с реальными схемами датасетов."""
     
@@ -104,6 +129,24 @@ class TestCRUDWithRealSchemas(BaseScenarioTest):
         self.assertIn('category', minimal_created)
 
 
+@test_context(
+    purpose="Тестирует базовые CRUD операции (UC-001) для обеспечения корректности основного функционала",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository", 
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.constants.TestDatasets",
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении базового API для CRUD операций",
+        "when_to_delete": "Если базовые CRUD операции переносятся в другой слой",
+        "when_to_add": "При расширении базового функционала CRUD операций",
+        "common_failures": "Проблемы с валидацией данных, некорректные ID объектов"
+    }
+)
 class TestBasicCRUDOperations(BaseScenarioTest):
     """Тесты базовых CRUD операций (UC-001)."""
     
@@ -245,6 +288,24 @@ class TestBasicCRUDOperations(BaseScenarioTest):
         # В mock режиме проверяем что все операции выполнились без ошибок
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок и граничных случаев в CRUD операциях для обеспечения стабильности",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.constants.TestDatasets",
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "crud", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики обработки ошибок или добавлении новых типов валидации",
+        "when_to_delete": "Если обработка ошибок переносится на другой уровень архитектуры",
+        "when_to_add": "При добавлении новых типов граничных случаев или исключений",
+        "edge_cases": "Отсутствующие обязательные поля, невалидные enum значения, некорректные типы данных"
+    }
+)
 class TestErrorHandlingAndEdgeCases(BaseScenarioTest):
     """Тесты обработки ошибок и граничных случаев."""
     
@@ -312,6 +373,24 @@ class TestErrorHandlingAndEdgeCases(BaseScenarioTest):
         self.assertEqual(result['comment'], special_data['comment'])
 
 
+@test_context(
+    purpose="Тестирует информативность сообщений валидации для улучшения пользовательского опыта",
+    covers=["b3sdk.types.exceptions.DatasetFieldValidationError"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.constants.TestDatasets",
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении формата или содержания сообщений об ошибках валидации",
+        "when_to_delete": "Если валидация полностью переносится на серверную сторону",
+        "when_to_add": "При добавлении новых типов валидационных сообщений",
+        "common_failures": "Изменения в структуре исключений, локализация сообщений"
+    }
+)
 class TestValidationMessages(BaseScenarioTest):
     """Тесты информативности сообщений валидации."""
     
@@ -376,6 +455,24 @@ class TestValidationMessages(BaseScenarioTest):
         self.assertEqual(ctx.exception.field_name, "ownership_mode")
 
 
+@test_context(
+    purpose="Тестирует реальные сценарии использования CRUD операций для проверки практических кейсов",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.constants.TestDatasets",
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "crud", "bulk-operations"],
+    ai_hints={
+        "when_to_modify": "При изменении бизнес-логики или добавлении новых пользовательских сценариев",
+        "when_to_delete": "Если реальные сценарии переносятся в отдельный набор E2E тестов",
+        "when_to_add": "При появлении новых типичных паттернов использования API",
+        "edge_cases": "Миграция данных, массовая валидация, обработка специальных символов"
+    }
+)
 class TestRealWorldScenarios(BaseScenarioTest):
     """Реальные сценарии использования CRUD с валидацией."""
     

@@ -12,12 +12,35 @@ from contextlib import contextmanager
 from unittest.mock import patch
 from typing import List, Dict, Any
 
+from tests import test_context
 from tests.scenarios.base import BaseScenarioTest
 from b3sdk.types.exceptions import DatasetFieldValidationError
 from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk import B3Client
 
 
+@test_context(
+    purpose="Тестирует ETL сценарии валидации данных с обработкой ошибок",
+    covers=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.client.B3Client"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.mock.patch",
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "validation", "crud", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики валидации данных в ETL или алгоритмов обработки ошибок",
+        "when_to_delete": "Если ETL валидация перенесена на уровень API или отказались от сценарного тестирования",
+        "when_to_add": "При добавлении новых типов валидационных ошибок или сложных ETL сценариев",
+        "common_failures": "Изменение структуры исключений валидации, изменение API схем",
+        "edge_cases": "Пустые батчи, смешанные валидные/невалидные данные, различные типы ошибок полей"
+    }
+)
 class TestETLDataValidation(BaseScenarioTest):
     """Тесты валидации данных в ETL процессах."""
     
@@ -194,6 +217,21 @@ class TestETLDataValidation(BaseScenarioTest):
         return errors
 
 
+@test_context(
+    purpose="Тестирует трансформацию данных из внешних источников в ETL процессах",
+    covers=[],
+    depends_on=[
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении алгоритмов трансформации данных или маппинга полей",
+        "when_to_delete": "Если трансформация данных перенесена в отдельный сервис или модуль",
+        "when_to_add": "При поддержке новых форматов источников данных или новых правил трансформации",
+        "common_failures": "Изменение имен полей в источниках, изменение типов данных",
+        "edge_cases": "Отсутствующие обязательные поля, некорректные типы данных, пустые значения"
+    }
+)
 class TestETLDataTransformation(BaseScenarioTest):
     """Тесты трансформации данных из внешних источников."""
     

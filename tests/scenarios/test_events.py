@@ -5,6 +5,7 @@
 
 import unittest
 from unittest.mock import Mock, patch, MagicMock, call
+from tests import test_context
 from typing import Dict, Any, List, Callable, Optional
 import json
 from datetime import datetime
@@ -378,6 +379,23 @@ class MockDatasetForEvents:
         return {'id': obj_id, **data}
 
 
+@test_context(
+    purpose="Тестирует декораторы событий (@on_create, @on_update, @on_delete, @on_init) для реактивной интеграции",
+    covers=["tests.scenarios.test_events.on_create", "tests.scenarios.test_events.on_update", "tests.scenarios.test_events.on_delete", "tests.scenarios.test_events.on_init"],
+    depends_on=[
+        "unittest.TestCase",
+        "tests.scenarios.test_events.MockEventBus",
+        "tests.scenarios.test_events.MockB3ClientForEvents",
+        "tests.scenarios.test_events.MockExternalAPI"
+    ],
+    patterns=["unit", "events", "mock-mode"],
+    ai_hints={
+        "when_to_modify": "При изменении декораторов событий или механизма регистрации обработчиков",
+        "when_to_delete": "Если декораторы событий заменены другой архитектурой",
+        "when_to_add": "При добавлении новых типов декораторов событий",
+        "common_failures": "Изменение сигнатуры декораторов или логики регистрации"
+    }
+)
 class TestEventDecorators(unittest.TestCase):
     """Тесты декораторов событий."""
     
@@ -444,6 +462,24 @@ class TestEventDecorators(unittest.TestCase):
         self.assertIn("initialized", results)
 
 
+@test_context(
+    purpose="Тестирует логику обработчиков событий создания, обновления и условной обработки",
+    covers=["tests.scenarios.test_events.MockEventBus"],
+    depends_on=[
+        "unittest.TestCase",
+        "tests.scenarios.test_events.MockEventBus",
+        "tests.scenarios.test_events.MockB3ClientForEvents",
+        "tests.scenarios.test_events.MockExternalAPI",
+        "datetime.datetime"
+    ],
+    patterns=["unit", "events", "mock-mode"],
+    ai_hints={
+        "when_to_modify": "При изменении логики обработки событий или структуры данных событий",
+        "when_to_delete": "Если логика обработчиков перенесена в другие компоненты",
+        "when_to_add": "При добавлении новых типов обработчиков или событий",
+        "edge_cases": "Обработка событий с пустыми данными, конфликтующие изменения"
+    }
+)
 class TestEventHandlerLogic(unittest.TestCase):
     """Тесты логики обработчиков событий."""
     
@@ -613,6 +649,25 @@ class TestEventHandlerLogic(unittest.TestCase):
         self.assertEqual(results[0], "notified_managers_about_status_change_urgent")
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок в событиях и механизмы retry для внешних API",
+    covers=["tests.scenarios.test_events.retry_on_failure"],
+    depends_on=[
+        "unittest.TestCase",
+        "tests.scenarios.test_events.MockEventBus",
+        "tests.scenarios.test_events.MockB3ClientForEvents",
+        "tests.scenarios.test_events.MockExternalAPI",
+        "tests.scenarios.test_events.APIError",
+        "tests.scenarios.test_events.retry_on_failure"
+    ],
+    patterns=["unit", "events", "error-handling", "mock-mode"],
+    ai_hints={
+        "when_to_modify": "При изменении стратегии обработки ошибок или retry логики",
+        "when_to_delete": "Если обработка ошибок перенесена на уровень транспорта",
+        "when_to_add": "При добавлении новых типов ошибок или retry стратегий",
+        "common_failures": "Изменение типов исключений или retry параметров"
+    }
+)
 class TestErrorHandlingInEvents(unittest.TestCase):
     """Тесты обработки ошибок в событиях."""
     
@@ -702,6 +757,26 @@ class TestErrorHandlingInEvents(unittest.TestCase):
         self.assertIn("success", str(results))
 
 
+@test_context(
+    purpose="Тестирует интеграционные сценарии событий: синхронизацию, batch обработку и lifecycle",
+    covers=["tests.scenarios.test_events.MockEventBus", "tests.scenarios.test_events.MockB3ClientForEvents"],
+    depends_on=[
+        "unittest.TestCase",
+        "tests.scenarios.test_events.MockEventBus",
+        "tests.scenarios.test_events.MockB3ClientForEvents",
+        "tests.scenarios.test_events.MockExternalAPI",
+        "concurrent.futures.ThreadPoolExecutor",
+        "threading",
+        "time"
+    ],
+    patterns=["integration", "events", "bulk-operations", "mock-mode"],
+    ai_hints={
+        "when_to_modify": "При изменении интеграционных сценариев или добавлении новых workflow",
+        "when_to_delete": "Если интеграционная архитектура кардинально изменилась",
+        "when_to_add": "При появлении новых интеграционных паттернов или внешних систем",
+        "performance_notes": "Проверка производительности batch обработки и таймаутов listener"
+    }
+)
 class TestEventIntegrationScenarios(unittest.TestCase):
     """Тесты интеграционных сценариев событий."""
     

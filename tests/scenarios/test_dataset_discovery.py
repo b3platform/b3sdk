@@ -28,6 +28,7 @@ from b3sdk.types.exceptions import (
 )
 from tests.constants import TestDatasets
 from tests.scenarios.base import BaseScenarioTest
+from tests import test_context
 
 
 class DatasetTestMixin:
@@ -49,6 +50,26 @@ class DatasetTestMixin:
                       f"Dataset '{dataset_code}' not found. Available: {list(schemas.keys())}")
 
 
+@test_context(
+    purpose="Тестирует пользовательские сценарии первого знакомства разработчика с B3SDK",
+    covers=["b3sdk.B3Client", "b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.types.exceptions.SchemaNotFoundError",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.mock.patch",
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "dataset-discovery", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении API обнаружения датасетов или пользовательского опыта",
+        "when_to_delete": "Если кардинально изменится подход к dataset discovery",
+        "when_to_add": "При добавлении новых сценариев первого использования SDK",
+        "common_failures": "Изменение структуры схем или путей поиска",
+        "edge_cases": "Отсутствие схем, некорректные пути, проблемы с правами доступа"
+    }
+)
 class TestDeveloperFirstExperience(BaseScenarioTest, DatasetTestMixin):
     """Сценарии первого знакомства разработчика с B3SDK."""
     
@@ -173,6 +194,25 @@ class TestDeveloperFirstExperience(BaseScenarioTest, DatasetTestMixin):
         print("✅ При отсутствии схемы показывается helpful error message")
 
 
+@test_context(
+    purpose="Тестирует сценарии миграции существующего кода на автоматическое обнаружение схем",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.types.exceptions.SchemaNotFoundError",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.mock.patch",
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении логики миграции или обратной совместимости",
+        "when_to_delete": "Когда поддержка легаси кода больше не нужна",
+        "when_to_add": "При добавлении новых паттернов миграции",
+        "technical_debt": "Тесты поддерживают переходный период от ручных схем к автоматическим"
+    }
+)
 class TestMigrationFromManualToAutomatic(BaseScenarioTest, DatasetTestMixin):
     """Сценарии миграции существующего кода на автоматические схемы."""
     
@@ -286,6 +326,24 @@ class TestMigrationFromManualToAutomatic(BaseScenarioTest, DatasetTestMixin):
                 self.assertDatasetExists(schema["datasets"][0]["code"], schemas)
 
 
+@test_context(
+    purpose="Тестирует сценарии параллельной работы с несколькими датасетами и их кеширование",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.mock.patch",
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "dataset-discovery", "caching", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении стратегии кеширования или работы с множественными датасетами",
+        "when_to_delete": "Если изменится архитектура управления множественными схемами",
+        "when_to_add": "При добавлении новых возможностей работы с группами датасетов",
+        "performance_notes": "Критичны тесты кеширования и изоляции схем"
+    }
+)
 class TestMultipleDatasetWorkflows(BaseScenarioTest, DatasetTestMixin):
     """Сценарии работы с несколькими датасетами одновременно."""
     
@@ -474,6 +532,24 @@ class TestMultipleDatasetWorkflows(BaseScenarioTest, DatasetTestMixin):
                 json.dump(schema, f, ensure_ascii=False, indent=2)
 
 
+@test_context(
+    purpose="Тестирует валидацию сложных структур данных включая JSON, массивы и null значения",
+    covers=["b3sdk.core.validators"],
+    depends_on=[
+        "b3sdk.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.mock.patch",
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "validation", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении правил валидации JSON полей или обработки null значений",
+        "when_to_delete": "Если валидация сложных типов будет вынесена в отдельный модуль",
+        "when_to_add": "При поддержке новых типов данных или форматов валидации",
+        "edge_cases": "Глубокая вложенность JSON, большие массивы, смешанные типы в null полях"
+    }
+)
 class TestComplexDataValidation(BaseScenarioTest):
     """Сценарии валидации сложных структур данных."""
     
@@ -653,6 +729,23 @@ class TestComplexDataValidation(BaseScenarioTest):
             print("✅ Null обрабатывается корректно в зависимости от required")
 
 
+@test_context(
+    purpose="Тестирует реальные сценарии использования B3SDK включая обратную совместимость API",
+    covers=["b3sdk.B3Client"],
+    depends_on=[
+        "b3sdk.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.mock.patch",
+        "tests.scenarios.base.BaseScenarioTest"
+    ],
+    patterns=["integration", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении требований к обратной совместимости или добавлении новых real-world случаев",
+        "when_to_delete": "Если практические сценарии будут покрыты в других местах",
+        "when_to_add": "При выявлении новых проблем в реальном использовании SDK"
+    }
+)
 class TestRealWorldScenarios(BaseScenarioTest):
     """Реальные сценарии из практики использования B3SDK."""
     
