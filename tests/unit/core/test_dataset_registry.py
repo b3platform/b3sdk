@@ -30,6 +30,9 @@ from b3sdk.types.exceptions import SchemaDiscoveryError, SchemaConflictError
 # Импорт констант для тестов
 from tests.constants import TestDatasets
 
+# Импорт декоратора для аннотирования тестов
+from tests import test_context
+
 
 # Константы для тестов
 VALID_SCHEMA_DATA = {
@@ -80,6 +83,28 @@ MULTI_DATASET_SCHEMA = {
 from tests.unit.base import BaseUnitTest
 
 
+@test_context(
+    purpose="Тестирует базовые утилиты и setup для тестов DatasetRegistry",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.types.exceptions.SchemaDiscoveryError",
+        "b3sdk.types.exceptions.SchemaConflictError",
+        "unittest.mock.patch",
+        "unittest.mock.mock_open",
+        "unittest.mock.MagicMock",
+        "unittest.mock.call",
+        "tests.unit.base.BaseUnitTest",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["unit", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении базовой логики тестирования DatasetRegistry",
+        "when_to_delete": "Если переходим на другую структуру базовых классов тестов",
+        "when_to_add": "При необходимости добавления новых общих утилит для тестов"
+    }
+)
 class BaseDatasetRegistryTest(BaseUnitTest):
     """
     Базовый класс для тестов DatasetRegistry.
@@ -167,6 +192,22 @@ class BaseDatasetRegistryTest(BaseUnitTest):
         return file_path
 
 
+@test_context(
+    purpose="Тестирует базовую функциональность discover_datasets и кеширование",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.types.exceptions.SchemaDiscoveryError",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["unit", "dataset-discovery", "caching"],
+    ai_hints={
+        "when_to_modify": "При изменении логики обнаружения схем или кеширования",
+        "when_to_delete": "Если кардинально изменится API discover_datasets",
+        "when_to_add": "При добавлении новых методов обнаружения датасетов"
+    }
+)
 class TestDatasetRegistryBasicFunctionality(BaseDatasetRegistryTest):
     """Тесты базовой функциональности discover_datasets."""
     
@@ -261,6 +302,20 @@ class TestDatasetRegistryBasicFunctionality(BaseDatasetRegistryTest):
         self.assertIsNone(schema)
 
 
+@test_context(
+    purpose="Тестирует конфигурацию путей поиска через B3SDK_DATASET_PATHS",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "unittest.mock.patch"
+    ],
+    patterns=["unit", "configuration", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении логики работы с переменными окружения для путей",
+        "when_to_delete": "Если уберем поддержку B3SDK_DATASET_PATHS",
+        "when_to_add": "При добавлении новых способов конфигурации путей"
+    }
+)
 class TestDatasetRegistryPathConfiguration(BaseDatasetRegistryTest):
     """Тесты конфигурации путей поиска через переменные окружения."""
     
@@ -377,6 +432,20 @@ class TestDatasetRegistryPathConfiguration(BaseDatasetRegistryTest):
         self.assertEqual(paths[0], path.resolve())
 
 
+@test_context(
+    purpose="Тестирует валидацию путей поиска и безопасность доступа",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "unittest.mock.patch"
+    ],
+    patterns=["unit", "validation", "dataset-discovery", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении правил валидации путей или безопасности",
+        "when_to_delete": "Если упростим логику валидации путей",
+        "when_to_add": "При добавлении новых проверок безопасности"
+    }
+)
 class TestDatasetRegistryPathValidation(BaseDatasetRegistryTest):
     """Тесты валидации и безопасности путей."""
     
@@ -449,6 +518,22 @@ class TestDatasetRegistryPathValidation(BaseDatasetRegistryTest):
         self.assertLess(len(result_paths), 100)
 
 
+@test_context(
+    purpose="Тестирует приватные методы DatasetRegistry (white-box testing)",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "unittest.mock.MagicMock",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["unit", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении реализации приватных методов DatasetRegistry",
+        "when_to_delete": "Если перейдем на black-box тестирование",
+        "when_to_add": "При добавлении новых приватных методов в DatasetRegistry"
+    }
+)
 class TestDatasetRegistryPrivateMethods(BaseDatasetRegistryTest):
     """Тесты приватных методов (white-box testing)."""
     
@@ -569,6 +654,19 @@ class TestDatasetRegistryPrivateMethods(BaseDatasetRegistryTest):
         self.assertIn("test_code", DatasetRegistry._conflicts)
 
 
+@test_context(
+    purpose="Тестирует валидацию структуры JSON схем датасетов",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.core.dataset_registry.DatasetRegistry"
+    ],
+    patterns=["unit", "validation", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении требований к структуре схем",
+        "when_to_delete": "Если валидация перенесется в другой компонент",
+        "when_to_add": "При добавлении новых правил валидации схем"
+    }
+)
 class TestDatasetRegistrySchemaValidation(BaseDatasetRegistryTest):
     """Тесты валидации структуры схем."""
     
@@ -604,6 +702,21 @@ class TestDatasetRegistrySchemaValidation(BaseDatasetRegistryTest):
                 self.assertFalse(result)
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок и граничных случаев в DatasetRegistry",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.types.exceptions.SchemaDiscoveryError",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["unit", "dataset-discovery", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении стратегии обработки ошибок",
+        "when_to_delete": "Если изменится подход к обработке исключений",
+        "when_to_add": "При добавлении новых типов ошибок или граничных случаев"
+    }
+)
 class TestDatasetRegistryErrorHandling(BaseDatasetRegistryTest):
     """Тесты обработки ошибок и граничных случаев."""
     
@@ -689,6 +802,20 @@ class TestDatasetRegistryErrorHandling(BaseDatasetRegistryTest):
         self.assertEqual(len(fields), 100)
 
 
+@test_context(
+    purpose="Тестирует обработку файлов схем с несколькими датасетами",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["unit", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении поддержки множественных датасетов в файле",
+        "when_to_delete": "Если откажемся от поддержки нескольких датасетов в одном файле",
+        "when_to_add": "При усложнении логики работы с множественными датасетами"
+    }
+)
 class TestDatasetRegistryMultipleDatasets(BaseDatasetRegistryTest):
     """Тесты работы с файлами содержащими несколько датасетов."""
     
@@ -728,6 +855,20 @@ class TestDatasetRegistryMultipleDatasets(BaseDatasetRegistryTest):
         self.assertEqual(schemas["different_code"].model_code, "base_model")
 
 
+@test_context(
+    purpose="Тестирует диагностическое API get_diagnostics в DatasetRegistry",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["unit", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении структуры диагностической информации",
+        "when_to_delete": "Если уберем диагностическое API",
+        "when_to_add": "При добавлении новых метрик в диагностику"
+    }
+)
 class TestDatasetRegistryDiagnostics(BaseDatasetRegistryTest):
     """Тесты диагностического API."""
     
@@ -793,6 +934,21 @@ class TestDatasetRegistryDiagnostics(BaseDatasetRegistryTest):
         self.assertIsInstance(diagnostics["load_time_ms"], float)
 
 
+@test_context(
+    purpose="Тестирует поведение кеширования схем в DatasetRegistry",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.types.exceptions.SchemaDiscoveryError",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["unit", "caching", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении логики кеширования",
+        "when_to_delete": "Если откажемся от кеширования схем",
+        "when_to_add": "При добавлении новых механизмов кеширования"
+    }
+)
 class TestDatasetRegistryCacheBehavior(BaseDatasetRegistryTest):
     """Тесты поведения кеширования."""
     
@@ -837,6 +993,21 @@ class TestDatasetRegistryCacheBehavior(BaseDatasetRegistryTest):
         self.assertIn(TestDatasets.TEST_MODEL.value, diag2["discovered_schemas"])
 
 
+@test_context(
+    purpose="Тестирует граничные случаи и особые сценарии в DatasetRegistry",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.types.exceptions.SchemaDiscoveryError",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["unit", "dataset-discovery", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При обнаружении новых граничных случаев",
+        "when_to_delete": "Если граничные случаи перестанут быть актуальными",
+        "when_to_add": "При выявлении дополнительных edge cases"
+    }
+)
 class TestDatasetRegistryEdgeCases(BaseDatasetRegistryTest):
     """Тесты граничных и особых случаев."""
     
