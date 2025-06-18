@@ -15,8 +15,23 @@ from typing import Dict, Any
 from b3sdk.core.dataset_schema import DatasetSchema
 from b3sdk.core.field import Field
 from b3sdk.types.exceptions import DatasetFieldValidationError
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует парсинг и инициализацию схем датасетов с различными конфигурациями",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.core.field.Field"
+    ],
+    patterns=["unit", "dataset-discovery", "configuration"],
+    ai_hints={
+        "when_to_modify": "При изменении логики парсинга схем или поддержки новых форматов",
+        "when_to_delete": "Если кардинально изменится формат схем Big3",
+        "when_to_add": "При добавлении поддержки новых типов конфигураций схем"
+    }
+)
 class TestDatasetSchemaParsing(unittest.TestCase):
     """Тесты парсинга и инициализации схем."""
     
@@ -122,6 +137,19 @@ class TestDatasetSchemaParsing(unittest.TestCase):
         self.assertEqual(fields[0].code, "field1")
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок при парсинге некорректных схем датасетов",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.core.dataset_schema.DatasetSchema"
+    ],
+    patterns=["unit", "dataset-discovery", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении типов ошибок или сообщений об ошибках",
+        "when_to_delete": "Если изменится подход к обработке ошибок парсинга",
+        "when_to_add": "При добавлении новых видов ошибок валидации схем"
+    }
+)
 class TestDatasetSchemaErrors(unittest.TestCase):
     """Тесты обработки ошибок при парсинге схем."""
     
@@ -173,6 +201,20 @@ class TestDatasetSchemaErrors(unittest.TestCase):
         self.assertIn("No datasets found", str(ctx.exception))
 
 
+@test_context(
+    purpose="Тестирует работу с полями схемы датасетов и кеширование результатов",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.core.field.Field"
+    ],
+    patterns=["unit", "dataset-discovery", "caching"],
+    ai_hints={
+        "when_to_modify": "При изменении логики создания Field объектов или кеширования",
+        "when_to_delete": "Если изменится архитектура работы с полями",
+        "when_to_add": "При добавлении новых метаданных полей или оптимизаций кеша"
+    }
+)
 class TestDatasetSchemaFields(unittest.TestCase):
     """Тесты работы с полями схемы."""
     
@@ -263,6 +305,20 @@ class TestDatasetSchemaFields(unittest.TestCase):
         self.assertFalse(name_field.required)
 
 
+@test_context(
+    purpose="Тестирует маппинг типов Big3 в Python типы для полей датасетов",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.core.field.Field"
+    ],
+    patterns=["unit", "validation"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых типов данных Big3 или изменении маппинга",
+        "when_to_delete": "Если изменится система типов в платформе Big3",
+        "when_to_add": "При поддержке новых типов данных или сложных типов"
+    }
+)
 class TestDatasetSchemaTypeMapping(unittest.TestCase):
     """Тесты маппинга типов Big3 в Python типы."""
     
@@ -362,6 +418,20 @@ class TestDatasetSchemaTypeMapping(unittest.TestCase):
         )
 
 
+@test_context(
+    purpose="Тестирует валидацию данных по схеме датасета с проверкой типов и обязательных полей",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.types.exceptions.DatasetFieldValidationError"
+    ],
+    patterns=["unit", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении правил валидации или добавлении новых проверок",
+        "when_to_delete": "Если валидация переносится на другой уровень архитектуры",
+        "when_to_add": "При добавлении новых типов валидации или бизнес-правил"
+    }
+)
 class TestDatasetSchemaValidation(unittest.TestCase):
     """Тесты валидации данных по схеме."""
     
@@ -522,6 +592,20 @@ class TestDatasetSchemaValidation(unittest.TestCase):
         self.assertIn("['admin', 'user', 'guest']", error.message)
 
 
+@test_context(
+    purpose="Тестирует граничные случаи при работе со схемами датасетов",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.core.field.Field"
+    ],
+    patterns=["unit", "dataset-discovery", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При обнаружении новых граничных случаев или изменении поведения",
+        "when_to_delete": "Если граничные случаи становятся невозможными из-за изменений архитектуры",
+        "when_to_add": "При выявлении новых edge cases в production или тестировании"
+    }
+)
 class TestDatasetSchemaEdgeCases(unittest.TestCase):
     """Тесты граничных случаев и corner cases."""
     
@@ -716,6 +800,20 @@ class TestDatasetSchemaEdgeCases(unittest.TestCase):
             schema.get_fields()
 
 
+@test_context(
+    purpose="Тестирует реальные сценарии валидации данных для бизнес-объектов",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.types.exceptions.DatasetFieldValidationError"
+    ],
+    patterns=["unit", "validation", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении бизнес-сценариев или требований к валидации",
+        "when_to_delete": "Если сценарии становятся неактуальными для бизнеса",
+        "when_to_add": "При появлении новых бизнес-сценариев использования схем"
+    }
+)
 class TestDatasetSchemaValidationScenarios(unittest.TestCase):
     """Тесты реальных сценариев валидации."""
     
@@ -857,6 +955,20 @@ class TestDatasetSchemaValidationScenarios(unittest.TestCase):
             self.schema.validate_data(test_cases[-1], partial=True)
 
 
+@test_context(
+    purpose="Тестирует информативность сообщений об ошибках для удобства отладки",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.types.exceptions.DatasetFieldValidationError"
+    ],
+    patterns=["unit", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При улучшении UX разработчиков или изменении формата ошибок",
+        "when_to_delete": "Если отладочная информация переносится в другие компоненты",
+        "when_to_add": "При необходимости улучшения диагностики проблем"
+    }
+)
 class TestDatasetSchemaDebugFriendly(unittest.TestCase):
     """Тесты для удобства отладки."""
     
