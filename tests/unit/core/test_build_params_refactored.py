@@ -6,8 +6,26 @@
 import unittest
 from unittest.mock import Mock
 from b3sdk.core.query_builder import QuerySet, FilterCondition
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует рефакторинг метода _build_params() в QuerySet для корректной генерации URL параметров",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.core.query_builder.FilterCondition",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики построения URL параметров в QuerySet._build_params()",
+        "when_to_delete": "Если метод _build_params() кардинально изменится или удалится",
+        "when_to_add": "При добавлении новых типов lookups или параметров запроса",
+        "common_failures": "Изменение формата URL параметров, новые Django lookups"
+    }
+)
 class TestBuildParamsRefactored(unittest.TestCase):
     """Тесты для правильной генерации URL параметров."""
     
