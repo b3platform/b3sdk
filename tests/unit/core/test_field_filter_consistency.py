@@ -7,8 +7,33 @@ import unittest
 from unittest.mock import Mock, patch
 from b3sdk import F, B3Client
 from b3sdk.core.query_builder import FilterCondition, QuerySet
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует консистентность между F выражениями и kwargs фильтрами в QuerySet",
+    covers=[
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.FilterCondition",
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.FilterCondition",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "unittest.mock.Mock",
+        "unittest.mock.patch"
+    ],
+    patterns=["unit", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении логики построения запросов или F выражений",
+        "when_to_delete": "Если отказались от поддержки F выражений или kwargs фильтров",
+        "when_to_add": "При добавлении новых lookups или операторов фильтрации",
+        "edge_cases": "Проверяет consistency между разными способами фильтрации, вложенные поля, None handling"
+    }
+)
 class TestFieldFilterConsistency(unittest.TestCase):
     """Тесты консистентности преобразования фильтров."""
     
