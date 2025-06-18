@@ -40,6 +40,19 @@
   - Thread-safe обновление токенов
   - Fallback на reauth при ошибке refresh
 
+### UC-003: Обработка ошибок авторизации
+- **Файл**: `itest_uc_003_auth_errors.py`
+- **Классы**:
+  - `TestBasicAuthenticationErrors` - ошибки неверных credentials
+  - `TestNetworkErrors` - сетевые проблемы (DNS, timeout, SSL)
+  - `TestResponseFormatErrors` - невалидные форматы ответов
+  - `TestRetryMechanisms` - проверка retry логики (заглушки)
+- **Покрытие**: 15 тестовых сценариев
+- **Особенности**:
+  - Минимальное использование моков
+  - Реальные HTTP запросы для проверки интеграции
+  - Учитывает текущие ограничения SDK (см. комментарии в коде)
+
 ## Запуск тестов
 
 ```bash
@@ -51,6 +64,9 @@
 
 # UC-002 тесты
 /big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.integration.itest_uc_002_token_refresh -v
+
+# UC-003 тесты
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.integration.itest_uc_003_auth_errors -v
 
 # Конкретный класс тестов
 /big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.integration.itest_uc_001_credentials_auth.TestCredentialsAuthSuccess -v
@@ -79,7 +95,8 @@
 
 - Среднее время выполнения: 1-2 секунды на тест
 - Общее время для UC-001: ~20 секунд
-- Общее время для UC-002: ~20 секунд
+- Общее время для UC-002: ~20 секунд  
+- Общее время для UC-003: ~6 секунд (благодаря мокам для сетевых ошибок)
 - Используется connection pooling для оптимизации
 
 ## Известные проблемы
