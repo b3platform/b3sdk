@@ -4,8 +4,25 @@
 import unittest
 from b3sdk import B3Client, F
 from tests.unit.base import BaseUnitTest
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует интеграционную работу рефакторинга API запросов без Q объектов",
+    covers=["b3sdk.client.B3Client", "b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.api.query",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["integration", "query-building", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении API запросов или удалении Q объектов",
+        "when_to_delete": "Если рефакторинг завершен и стабилен",
+        "when_to_add": "При добавлении новых способов построения запросов"
+    }
+)
 class TestRefactoringIntegration(BaseUnitTest):
     """Тесты для проверки что рефакторинг не сломал основную функциональность."""
     

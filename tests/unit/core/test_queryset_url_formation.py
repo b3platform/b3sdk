@@ -6,9 +6,25 @@
 """
 import unittest
 from unittest.mock import Mock
+from tests import test_context
 from b3sdk.core.query_builder import QuerySet
 
 
+@test_context(
+    purpose="Тестирует формирование URL в QuerySet с полным кодом датасета",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики формирования URL в QuerySet",
+        "when_to_delete": "Если ADR-014 отменен или QuerySet кардинально изменен",
+        "when_to_add": "При добавлении новых методов QuerySet или изменении URL структуры"
+    }
+)
 class TestQuerySetUrlFormation(unittest.TestCase):
     """Тесты для правильного формирования URL с full_dataset_code."""
     
@@ -108,6 +124,22 @@ class TestQuerySetUrlFormation(unittest.TestCase):
         )
 
 
+@test_context(
+    purpose="Тестирует интеграцию DatasetRepository и QuerySet для правильного формирования URL",
+    covers=["b3sdk.core.dataset_service.DatasetRepository"],
+    depends_on=[
+        "b3sdk.core.dataset_service.DatasetRepository",
+        "b3sdk.core.query_builder.QuerySet",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении взаимодействия DatasetRepository и QuerySet",
+        "when_to_delete": "Если архитектура слоев кардинально изменена",
+        "when_to_add": "При добавлении новых методов в DatasetRepository или QuerySet"
+    }
+)
 class TestDatasetRepositoryQuerySetIntegration(unittest.TestCase):
     """Интеграционные тесты DatasetRepository и QuerySet."""
     
