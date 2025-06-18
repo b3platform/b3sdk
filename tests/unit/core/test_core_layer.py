@@ -238,7 +238,7 @@ class TestLogicalExpressions(BaseUnitTest):
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "mock"],
+    patterns=["unit", "query-building", "mock-mode"],
     ai_hints={
         "when_to_modify": "При добавлении новых методов QuerySet, изменении API или параметров запросов",
         "when_to_delete": "Если QuerySet заменен другой абстракцией или удален из SDK",
@@ -432,7 +432,7 @@ class TestQuerySet(BaseUnitTest):
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "mock"],
+    patterns=["unit", "query-building", "mock-mode"],
     ai_hints={
         "when_to_modify": "При изменении логики выполнения запросов, формата ответов API или методов терминальных операций",
         "when_to_delete": "Если выполнение запросов перенесено в другой компонент или изменен подход к работе с данными",
@@ -576,7 +576,7 @@ class TestQuerySetExecution(BaseUnitTest):
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "mock", "validation"],
+    patterns=["unit", "crud", "validation", "mock-mode"],
     ai_hints={
         "when_to_modify": "При изменении API репозитория, добавлении новых методов доступа к данным, изменении валидации или обработки ошибок",
         "when_to_delete": "Если паттерн Repository заменен другой абстракцией (например, Active Record) или прямым доступом к API",
@@ -972,7 +972,7 @@ class TestDatasetSchema(BaseUnitTest):
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "mock"],
+    patterns=["unit", "dataset-discovery", "caching", "mock-mode"],
     ai_hints={
         "when_to_modify": "При изменении механизма обнаружения схем, формата файлов схем, стратегии кеширования или добавлении новых источников схем",
         "when_to_delete": "Если схемы больше не обнаруживаются динамически, а жестко заданы в коде или загружаются с сервера",
@@ -1331,7 +1331,7 @@ class TestIntegrationManager(BaseUnitTest):
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "mock"],
+    patterns=["unit", "query-building", "crud", "mock-mode"],
     ai_hints={
         "when_to_modify": "При изменении бизнес-логики, добавлении новых use cases или изменении взаимодействия компонентов",
         "when_to_delete": "Если сценарии устарели или больше не отражают реальное использование SDK",
