@@ -10,8 +10,25 @@
 import unittest
 import warnings
 from tests.unit.base import BaseUnitTest
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует kwargs-стиль фильтрации в QuerySet с Django-style lookups",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении kwargs API или Django lookups",
+        "when_to_delete": "Если отказались от kwargs-стиля фильтрации",
+        "when_to_add": "При добавлении новых lookup типов"
+    }
+)
 class TestQuerySetKwargsFilter(BaseUnitTest):
     """Тесты kwargs-стиля фильтрации в QuerySet."""
     
@@ -294,6 +311,22 @@ class TestQuerySetKwargsFilter(BaseUnitTest):
         self.assertEqual(params['status'], "✅")
 
 
+@test_context(
+    purpose="Тестирует интеграционные сценарии kwargs фильтрации с сложными запросами",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении сложной логики запросов или цепочки методов",
+        "when_to_delete": "Если архитектура query building кардинально изменилась",
+        "when_to_add": "При добавлении новых сложных сценариев фильтрации"
+    }
+)
 class TestQuerySetKwargsIntegration(BaseUnitTest):
     """Интеграционные тесты kwargs в QuerySet."""
     
