@@ -39,6 +39,12 @@ class CredentialsAuthProvider(AuthProvider):
             password: Пароль
             token_refresh_margin: За сколько секунд до истечения обновлять токен
         """
+        # Валидация входных параметров
+        if not username:
+            raise ValueError("Username не может быть пустым")
+        if not password:
+            raise ValueError("Password не может быть пустым")
+            
         self._base_url = base_url.rstrip('/')
         self._username = username
         self._password = password

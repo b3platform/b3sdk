@@ -32,6 +32,9 @@ tests/
 
 # Integration тесты (требуют .env)
 /big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest discover -s tests/integration -p "itest_*.py" -t . -v
+
+# Запуск конкретного интеграционного теста
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.integration.itest_uc_001_credentials_auth -v
 ```
 
 ---

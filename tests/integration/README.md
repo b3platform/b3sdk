@@ -1,0 +1,70 @@
+# Интеграционные тесты B3SDK
+
+Эта папка содержит интеграционные тесты, которые работают с реальными API endpoints и требуют внешних зависимостей.
+
+## Требования
+
+1. **Переменные окружения** в файле `.env`:
+   ```
+   B3_BASE_URL=https://app.test.oc.big3.ru
+   B3_USERNAME=admin
+   B3_PASSWORD=<password>
+   ```
+
+2. **Доступность тестового сервера** - тесты проверяют доступность перед запуском
+
+3. **Сетевое подключение** - тесты выполняют реальные HTTP запросы
+
+## Структура тестов
+
+### UC-001: Авторизация по логину и паролю
+- **Файл**: `itest_uc_001_credentials_auth.py`
+- **Классы**:
+  - `TestCredentialsAuthSuccess` - успешные сценарии авторизации
+  - `TestCredentialsAuthFailure` - обработка ошибок
+  - `TestTokenLifecycle` - управление жизненным циклом токена
+  - `TestEdgeCases` - граничные случаи
+- **Покрытие**: 17 тестовых сценариев
+
+## Запуск тестов
+
+```bash
+# Все интеграционные тесты
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest discover -s tests/integration -p "itest_*.py" -t . -v
+
+# Конкретная история
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.integration.itest_uc_001_credentials_auth -v
+
+# Конкретный класс тестов
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.integration.itest_uc_001_credentials_auth.TestCredentialsAuthSuccess -v
+
+# Один тест
+/big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.integration.itest_uc_001_credentials_auth.TestCredentialsAuthSuccess.test_successful_login_with_valid_credentials -v
+```
+
+## Соглашения
+
+1. **Префикс `itest_`** для всех интеграционных тестов
+2. **Базовый класс `IntegrationTestBase`** с общей логикой setUp/tearDown
+3. **Информативные имена тестов** описывающие сценарий
+4. **Минимум моков** - только для негативных сценариев
+5. **Изоляция тестов** - каждый тест независим
+
+## Отладка
+
+При ошибках проверьте:
+1. Правильность credentials в `.env`
+2. Доступность тестового сервера
+3. SSL сертификаты (для WSL используйте переменные из `.env`)
+4. Таймауты при медленном соединении
+
+## Производительность
+
+- Среднее время выполнения: 1-2 секунды на тест
+- Общее время для UC-001: ~20 секунд
+- Используется connection pooling для оптимизации
+
+## Известные проблемы
+
+1. **ResourceWarning** о незакрытых SSL соединениях - это особенность httpx, не влияет на тесты
+2. **"Path does not exist: ./datasets"** - предупреждение о схемах, не критично для интеграционных тестов

@@ -136,7 +136,6 @@ class HttpTransport:
                 self._session = requests.Session()
                 self._owns_session = True  # Мы создали session, мы его закроем
 
-            print("URL", url, params, json, request_headers)
             # Выполнение запроса через session
             session = self._session if self._session else requests
             response = session.request(
@@ -147,7 +146,6 @@ class HttpTransport:
                 headers=request_headers,
                 timeout=self.timeout
             )
-            print("RESPONSE", response.text)
             
             # Парсинг ответа
             try:
