@@ -12,8 +12,23 @@ from unittest.mock import Mock, patch
 # Импортируем константы и базовый класс
 from tests.constants import TestDatasets
 from tests.unit.base import BaseUnitTest
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует F() объекты и field expressions для Django-style фильтрации",
+    covers=["b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении API F() объектов или добавлении новых операторов сравнения",
+        "when_to_delete": "Если F() объекты заменены другой реализацией query expressions",
+        "when_to_add": "При добавлении новых Django-style lookups или операторов фильтрации"
+    }
+)
 class TestFieldExpressions(BaseUnitTest):
     """Тесты F() объектов и выражений полей."""
     
@@ -137,6 +152,26 @@ class TestFieldExpressions(BaseUnitTest):
         self.assertIsNot(expr1, base_expr)
 
 
+@test_context(
+    purpose="Тестирует обратную совместимость смешивания kwargs и F() фильтров",
+    covers=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.api.datasets.DatasetRepository",
+        "tests.constants.TestDatasets",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики смешивания kwargs и F() фильтров",
+        "when_to_delete": "Если поддержка kwargs фильтров удалена из API",
+        "when_to_add": "При добавлении новых стилей фильтрации или изменении API совместимости"
+    }
+)
 class TestBackwardCompatibility(BaseUnitTest):
     """Тесты обратной совместимости."""
     
@@ -192,6 +227,22 @@ class TestBackwardCompatibility(BaseUnitTest):
         self.assertIsInstance(results, list)
 
 
+@test_context(
+    purpose="Тестирует CRUD операции DatasetRepository API",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "tests.constants.TestDatasets",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении CRUD операций DatasetRepository или добавлении новых методов",
+        "when_to_delete": "Если DatasetRepository заменен другой реализацией",
+        "when_to_add": "При добавлении новых операций с датасетами или изменении API"
+    }
+)
 class TestDatasetAPI(BaseUnitTest):
     """Тесты для DatasetRepository API."""
     
@@ -282,6 +333,19 @@ class TestDatasetAPI(BaseUnitTest):
             self.assertTrue(len(results) > 0 or 'data' in results or 'results' in results)
 
 
+@test_context(
+    purpose="Тестирует декораторы событий API (placeholder)",
+    covers=["b3sdk.api.events"],
+    depends_on=[
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "events"],
+    ai_hints={
+        "when_to_modify": "При реализации декораторов событий и EventBus",
+        "when_to_delete": "Если событийная модель не будет реализована",
+        "when_to_add": "При добавлении конкретных тестов для @on_create, @on_update декораторов"
+    }
+)
 class TestEventsAPI(BaseUnitTest):
     """Тесты для декораторов событий."""
     
