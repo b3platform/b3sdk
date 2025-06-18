@@ -6,6 +6,8 @@ TDD: RED phase - пишем тесты до реализации.
 import unittest
 from typing import List
 
+from tests import test_context
+
 # Импорт исключений, которые еще не существуют (TDD RED phase)
 from b3sdk.types.exceptions import (
     B3SDKException,
@@ -19,6 +21,28 @@ from tests.constants import TestDatasets
 from tests.unit.base import BaseUnitTest
 
 
+@test_context(
+    purpose="Тестирует исключения для работы со схемами датасетов",
+    covers=[
+        "b3sdk.types.exceptions.SchemaDiscoveryError",
+        "b3sdk.types.exceptions.SchemaConflictError",
+        "b3sdk.types.exceptions.DatasetFieldValidationError"
+    ],
+    depends_on=[
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.SchemaDiscoveryError", 
+        "b3sdk.types.exceptions.SchemaConflictError",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.constants.TestDatasets",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении структуры исключений или добавлении новых полей",
+        "when_to_delete": "Если исключения схем будут удалены или кардинально изменены",
+        "when_to_add": "При добавлении новых типов исключений для работы со схемами"
+    }
+)
 class TestSchemaExceptions(BaseUnitTest):
     """Тесты исключений для работы со схемами."""
     

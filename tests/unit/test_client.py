@@ -26,8 +26,24 @@ from typing import Dict, Any
 # Импортируем константы и базовый класс
 from tests.constants import TestDatasets
 from tests.unit.base import BaseUnitTest
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует инициализацию и конфигурацию B3Client с различными параметрами",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.auth.token.TokenAuthProvider",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "configuration", "factory"],
+    ai_hints={
+        "when_to_modify": "При изменении конструктора B3Client или параметров инициализации",
+        "when_to_delete": "Если изменится архитектура создания клиента",
+        "when_to_add": "При добавлении новых параметров конфигурации клиента"
+    }
+)
 class TestB3ClientInitialization(BaseUnitTest):
     """Тесты инициализации и конфигурации B3Client."""
     
@@ -137,6 +153,24 @@ class TestB3ClientInitialization(BaseUnitTest):
         self.assertIn("v1", repr_str)
 
 
+@test_context(
+    purpose="Тестирует работу с datasets, создание репозиториев и кеширование схем",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.types.exceptions.SchemaNotFoundError",
+        "unittest.mock.Mock",
+        "unittest.mock.patch",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "dataset-discovery", "caching"],
+    ai_hints={
+        "when_to_modify": "При изменении логики создания или кеширования dataset репозиториев",
+        "when_to_delete": "Если dataset API изменится кардинально",
+        "when_to_add": "При добавлении новых методов работы с datasets"
+    }
+)
 class TestB3ClientDatasets(BaseUnitTest):
     """Тесты работы с datasets."""
     
@@ -240,6 +274,24 @@ class TestB3ClientDatasets(BaseUnitTest):
             self.assertEqual(schemas, {}, "При ошибке должен вернуться пустой словарь")
 
 
+@test_context(
+    purpose="Тестирует фабричные методы создания B3Client и режимы авторизации",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk.transport.auth.jwt.JWTAuthProvider",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "factory", "auth"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых фабричных методов или изменении auth провайдеров",
+        "when_to_delete": "Если фабричные методы заменены другим способом создания",
+        "when_to_add": "При поддержке новых методов авторизации"
+    }
+)
 class TestB3ClientFactoryMethods(BaseUnitTest):
     """Тесты фабричных методов создания клиента."""
     
@@ -374,6 +426,21 @@ class TestB3ClientFactoryMethods(BaseUnitTest):
             )
 
 
+@test_context(
+    purpose="Тестирует массовые операции создания объектов в datasets",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "unittest.mock.Mock",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "bulk-operations", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении логики bulk операций или обработки ошибок",
+        "when_to_delete": "Если bulk операции перенесены в отдельный модуль",
+        "when_to_add": "При добавлении новых типов массовых операций"
+    }
+)
 class TestB3ClientBulkOperations(BaseUnitTest):
     """Тесты массовых операций."""
     
@@ -453,6 +520,21 @@ class TestB3ClientBulkOperations(BaseUnitTest):
         self.assertIsInstance(structure['statuses'], list)
 
 
+@test_context(
+    purpose="Тестирует управление ресурсами B3Client и context manager",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "unittest.mock.Mock",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "configuration"],
+    ai_hints={
+        "when_to_modify": "При изменении логики управления ресурсами или context manager",
+        "when_to_delete": "Если управление ресурсами упростится",
+        "when_to_add": "При добавлении новых ресурсов для управления"
+    }
+)
 class TestB3ClientResourceManagement(BaseUnitTest):
     """Тесты управления ресурсами и контекстного менеджера."""
     
@@ -551,6 +633,23 @@ class TestB3ClientResourceManagement(BaseUnitTest):
         client.__del__()
 
 
+@test_context(
+    purpose="Тестирует интеграцию B3Client с транспортом и ленивую инициализацию",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "unittest.mock.Mock",
+        "unittest.mock.patch",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "transport"],
+    ai_hints={
+        "when_to_modify": "При изменении логики ленивой инициализации транспорта",
+        "when_to_delete": "Если транспорт станет обязательным для инициализации",
+        "when_to_add": "При поддержке новых типов транспорта"
+    }
+)
 class TestB3ClientTransportIntegration(BaseUnitTest):
     """Тесты интеграции клиента с транспортом."""
     
@@ -610,6 +709,34 @@ class TestB3ClientTransportIntegration(BaseUnitTest):
             self.assertEqual(result['name'], 'Test')
 
 
+@test_context(
+    purpose="Тестирует создание и использование исключений B3SDK",
+    covers=[
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.PermissionError",
+        "b3sdk.types.exceptions.NetworkError"
+    ],
+    depends_on=[
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.PermissionError",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.SchemaValidationError",
+        "b3sdk.types.exceptions.PermissionDeniedError",
+        "b3sdk.types.exceptions.ConfigurationError",
+        "b3sdk.types.exceptions.InitializationError",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых исключений или изменении иерархии ошибок",
+        "when_to_delete": "Если система исключений кардинально изменится",
+        "when_to_add": "При создании новых типов исключений"
+    }
+)
 class TestB3SDKExceptions(BaseUnitTest):
     """Тесты исключений B3SDK."""
     
@@ -681,6 +808,20 @@ class TestB3SDKExceptions(BaseUnitTest):
         self.assertIn("Not Found", str(error))
 
 
+@test_context(
+    purpose="Тестирует HTTP транспорт с инициализацией и mock режимом",
+    covers=["b3sdk.transport.http.HttpTransport"],
+    depends_on=[
+        "b3sdk.transport.http.HttpTransport",
+        "tests.unit.base.BaseUnitTest"
+    ],
+    patterns=["unit", "transport", "mock-mode"],
+    ai_hints={
+        "when_to_modify": "При изменении HttpTransport или mock режима в тестах",
+        "when_to_delete": "Если HttpTransport заменен другой реализацией",
+        "when_to_add": "При добавлении новых методов транспорта"
+    }
+)
 class TestHttpTransport(BaseUnitTest):
     """Тесты HTTP транспорта."""
     

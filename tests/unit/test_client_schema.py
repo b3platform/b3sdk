@@ -8,6 +8,8 @@ from unittest.mock import Mock, patch, MagicMock
 import warnings
 from typing import Dict, Any
 
+from tests import test_context
+
 from b3sdk.client import B3Client
 from b3sdk.core.dataset_service import DatasetRepository
 from b3sdk.core.dataset_schema import DatasetSchema
@@ -16,6 +18,28 @@ from b3sdk.transport.base import Transport
 from b3sdk.types.exceptions import SchemaDiscoveryError
 
 
+@test_context(
+    purpose="Тестирует интеграцию схем в B3Client с автоматической загрузкой из DatasetRegistry",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_service.DatasetRepository",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.transport.base.Transport",
+        "b3sdk.types.exceptions.SchemaDiscoveryError",
+        "unittest.mock.Mock",
+        "unittest.mock.patch",
+        "unittest.mock.MagicMock"
+    ],
+    patterns=["integration", "dataset-discovery", "caching", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении интеграции схем в B3Client или DatasetRegistry API",
+        "when_to_delete": "Если автоматическая загрузка схем убрана из B3Client",
+        "when_to_add": "При добавлении новых способов работы со схемами в клиенте",
+        "common_failures": "Изменения в DatasetRegistry API или структуре схем"
+    }
+)
 class TestB3ClientSchemaIntegration(unittest.TestCase):
     """Тесты B3Client с автоматической загрузкой схем."""
     
@@ -195,6 +219,25 @@ class TestB3ClientSchemaIntegration(unittest.TestCase):
         self.assertEqual(repo.model_name, "actual_model")
 
 
+@test_context(
+    purpose="Тестирует фабричные методы создания B3Client с поддержкой схем",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_service.DatasetRepository",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk.transport.auth.jwt.JWTAuthProvider",
+        "unittest.mock.Mock",
+        "unittest.mock.patch"
+    ],
+    patterns=["unit", "factory", "auth", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых фабричных методов или изменении существующих",
+        "when_to_delete": "Если фабричные методы убраны или кардинально изменена архитектура создания клиента",
+        "when_to_add": "При добавлении новых способов создания клиента"
+    }
+)
 class TestB3ClientFactoryMethodsWithSchema(unittest.TestCase):
     """Тесты фабричных методов B3Client с учетом схем."""
     
