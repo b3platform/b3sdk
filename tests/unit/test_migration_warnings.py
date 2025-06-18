@@ -10,8 +10,33 @@ from unittest.mock import Mock, patch
 from b3sdk import B3Client
 from b3sdk.core.dataset_service import DatasetRepository
 from tests.constants import TestDatasets, DEPRECATED_DATASETS
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует предупреждения о миграции со старого API на новый",
+    covers=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_service.DatasetRepository"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_service.DatasetRepository",
+        "b3sdk.types.exceptions.SchemaNotFoundError",
+        "tests.constants.TestDatasets",
+        "tests.constants.DEPRECATED_DATASETS",
+        "unittest.mock.Mock",
+        "unittest.mock.patch",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении механизма миграции или добавлении новых предупреждений",
+        "when_to_delete": "Когда миграция завершена и старый API полностью удален",
+        "when_to_add": "При добавлении новых устаревших параметров или методов",
+        "common_failures": "Изменения в структуре предупреждений или исключений"
+    }
+)
 class TestMigrationWarnings(unittest.TestCase):
     """Тесты предупреждений о миграции на новый API."""
     
