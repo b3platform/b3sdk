@@ -14,8 +14,24 @@ from typing import Dict, Any
 
 from b3sdk.core.field import Field
 from b3sdk.types.exceptions import DatasetFieldValidationError
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует создание Field объектов с минимальными и полными параметрами",
+    covers=["b3sdk.core.field.Field"],
+    depends_on=[
+        "b3sdk.core.field.Field",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении конструктора Field или добавлении новых параметров",
+        "when_to_delete": "Если Field заменен другой реализацией",
+        "when_to_add": "При добавлении новых способов создания Field объектов",
+        "edge_cases": "Тестирует minimal и full параметры создания"
+    }
+)
 class TestFieldCreation(unittest.TestCase):
     """Тесты создания Field объектов и базовых свойств."""
     
@@ -80,6 +96,22 @@ class TestFieldCreation(unittest.TestCase):
         self.assertIn("required=True", string_repr)
 
 
+@test_context(
+    purpose="Тестирует immutability Field объектов через frozen dataclass",
+    covers=["b3sdk.core.field.Field"],
+    depends_on=[
+        "b3sdk.core.field.Field",
+        "dataclasses.FrozenInstanceError",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении immutability механизма или добавлении новых полей",
+        "when_to_delete": "Если Field перестанет быть immutable",
+        "when_to_add": "При добавлении новых полей в Field dataclass",
+        "technical_debt": "Проверяет что metadata может изменяться внутри frozen объекта"
+    }
+)
 class TestFieldImmutability(unittest.TestCase):
     """Тесты immutability Field через frozen dataclass."""
     
@@ -151,6 +183,22 @@ class TestFieldImmutability(unittest.TestCase):
             field.metadata = {"completely": "new"}
 
 
+@test_context(
+    purpose="Тестирует валидацию обязательных полей с различными значениями",
+    covers=["b3sdk.core.field.Field"],
+    depends_on=[
+        "b3sdk.core.field.Field",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики проверки required полей",
+        "when_to_delete": "Если required валидация перенесена в другое место",
+        "when_to_add": "При поддержке новых типов данных для required полей",
+        "edge_cases": "None, пустая строка, zero значения для числовых и boolean типов"
+    }
+)
 class TestFieldRequiredValidation(unittest.TestCase):
     """Тесты валидации обязательных полей."""
     
@@ -235,6 +283,22 @@ class TestFieldRequiredValidation(unittest.TestCase):
         bool_field.validate(True)
 
 
+@test_context(
+    purpose="Тестирует валидацию опциональных полей включая None и пустые значения",
+    covers=["b3sdk.core.field.Field"],
+    depends_on=[
+        "b3sdk.core.field.Field",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики обработки None значений",
+        "when_to_delete": "Если optional поля будут обрабатываться по-другому",
+        "when_to_add": "При добавлении новых правил для optional полей",
+        "edge_cases": "None, пустые строки и type checking для optional полей"
+    }
+)
 class TestFieldOptionalValidation(unittest.TestCase):
     """Тесты валидации опциональных полей."""
     
@@ -275,6 +339,22 @@ class TestFieldOptionalValidation(unittest.TestCase):
         self.assertIn("got 'int'", error.message)
 
 
+@test_context(
+    purpose="Тестирует валидацию типов данных с учетом взаимозаменяемости int/float",
+    covers=["b3sdk.core.field.Field"],
+    depends_on=[
+        "b3sdk.core.field.Field",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении правил взаимозаменяемости типов",
+        "when_to_delete": "Если type checking перенесен в другой компонент",
+        "when_to_add": "При поддержке новых типов данных",
+        "edge_cases": "int/float взаимозаменяемость, JSON принимает dict и list"
+    }
+)
 class TestFieldTypeValidation(unittest.TestCase):
     """Тесты проверки типов с учетом взаимозаменяемости."""
     
@@ -399,6 +479,22 @@ class TestFieldTypeValidation(unittest.TestCase):
                     field.validate(value)
 
 
+@test_context(
+    purpose="Тестирует валидацию enum полей с проверкой допустимых значений",
+    covers=["b3sdk.core.field.Field"],
+    depends_on=[
+        "b3sdk.core.field.Field",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики enum валидации или metadata структуры",
+        "when_to_delete": "Если enum поля будут обрабатываться другим способом",
+        "when_to_add": "При добавлении новых enum возможностей",
+        "edge_cases": "Пустой enum_values список, отсутствие metadata, case sensitivity"
+    }
+)
 class TestFieldEnumValidation(unittest.TestCase):
     """Тесты валидации enum полей."""
     
@@ -471,6 +567,22 @@ class TestFieldEnumValidation(unittest.TestCase):
         optional_enum.validate(None)
 
 
+@test_context(
+    purpose="Тестирует граничные случаи Field валидации включая Unicode и экстремальные значения",
+    covers=["b3sdk.core.field.Field"],
+    depends_on=[
+        "b3sdk.core.field.Field",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При добавлении поддержки новых edge cases или изменении limits",
+        "when_to_delete": "Если edge cases валидация перенесена в отдельный компонент",
+        "when_to_add": "При обнаружении новых граничных случаев",
+        "edge_cases": "Unicode символы, очень длинные строки, экстремальные числовые значения"
+    }
+)
 class TestFieldEdgeCases(unittest.TestCase):
     """Тесты граничных случаев и corner cases."""
     
@@ -600,6 +712,22 @@ class TestFieldEdgeCases(unittest.TestCase):
         self.assertEqual(field.metadata["nested"]["list"], [1, 2, 3])
 
 
+@test_context(
+    purpose="Тестирует информативность ошибок валидации для удобства отладки",
+    covers=["b3sdk.core.field.Field"],
+    depends_on=[
+        "b3sdk.core.field.Field",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении формата ошибок или добавлении debug информации",
+        "when_to_delete": "Если debug информация будет обрабатываться в другом месте",
+        "when_to_add": "При добавлении новых типов debug-friendly ошибок",
+        "common_failures": "Изменение структуры DatasetFieldValidationError"
+    }
+)
 class TestFieldDebugFriendly(unittest.TestCase):
     """Тесты для удобства отладки."""
     
