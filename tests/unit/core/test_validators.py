@@ -17,16 +17,15 @@ from tests import test_context
 
 
 @test_context(
-    purpose="Валидация Django-style lookup операторов для Query API",
-    covers=[
-        "b3sdk.core.validators.is_valid_lookup",
-        "b3sdk.core.validators.validate_lookup"
-    ],
+    purpose="Тестирует валидацию Django-style lookup операторов для Query API",
+    covers=["b3sdk.core.validators"],
     depends_on=[
-        "b3sdk.types.exceptions",
-        "warnings"
+        "b3sdk.core.validators.is_valid_lookup",
+        "b3sdk.core.validators.validate_lookup",
+        "warnings",
+        "unittest.TestCase"
     ],
-    patterns=["validation", "django-compatibility", "unit"],
+    patterns=["unit", "validation"],
     ai_hints={
         "when_to_modify": "При добавлении новых lookup операторов или изменении правил валидации",
         "when_to_delete": "Если Query API переходит на другой синтаксис (не Django-style)",
@@ -93,15 +92,15 @@ class TestLookupValidation(unittest.TestCase):
 
 
 @test_context(
-    purpose="Парсинг field__lookup синтаксиса Django Query API",
-    covers=[
-        "b3sdk.core.validators.parse_field_lookup",
-        "b3sdk.core.validators.split_lookup"
-    ],
+    purpose="Тестирует парсинг field__lookup синтаксиса Django Query API",
+    covers=["b3sdk.core.validators"],
     depends_on=[
-        "b3sdk.core.validators.SUPPORTED_LOOKUPS"
+        "b3sdk.core.validators.parse_field_lookup",
+        "b3sdk.core.validators.split_lookup",
+        "b3sdk.core.validators.SUPPORTED_LOOKUPS",
+        "unittest.TestCase"
     ],
-    patterns=["parsing", "django-compatibility", "unit"],
+    patterns=["unit", "validation"],
     ai_hints={
         "when_to_modify": "При изменении правил парсинга или поддержке новых форматов",
         "when_to_delete": "Если отказываемся от double underscore синтаксиса",
@@ -177,6 +176,23 @@ class TestFieldLookupParsing(unittest.TestCase):
         self.assertEqual(lookup, "exact")
 
 
+@test_context(
+    purpose="Тестирует преобразование значений для различных Django-style lookup операторов",
+    covers=["b3sdk.core.validators"],
+    depends_on=[
+        "b3sdk.core.validators.convert_value_for_lookup",
+        "builtins.ValueError",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении правил преобразования типов для lookup операторов",
+        "when_to_delete": "Если преобразование значений перенесено на уровень транспорта",
+        "when_to_add": "При добавлении поддержки новых типов данных для lookup операторов",
+        "edge_cases": "Преобразование списков для in/not_in, валидация range с 2 элементами",
+        "common_failures": "Неправильное количество элементов в range lookup"
+    }
+)
 class TestValueConversion(unittest.TestCase):
     """Тесты преобразования значений для разных лукапов."""
     
@@ -244,6 +260,23 @@ class TestValueConversion(unittest.TestCase):
             self.assertEqual(convert_value_for_lookup(lookup, "3.14"), 3.14)
 
 
+@test_context(
+    purpose="Тестирует маппинг Django-style lookup операторов на внутренние операторы",
+    covers=["b3sdk.core.validators"],
+    depends_on=[
+        "b3sdk.core.validators.get_operator_for_lookup",
+        "builtins.ValueError",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении маппинга lookup операторов на внутренние операторы",
+        "when_to_delete": "Если маппинг операторов перенесен в другой модуль",
+        "when_to_add": "При добавлении поддержки новых lookup операторов или операторов сравнения",
+        "edge_cases": "Обработка невалидных lookup операторов",
+        "common_failures": "Несоответствие между поддерживаемыми lookups и операторами"
+    }
+)
 class TestLookupToOperatorMapping(unittest.TestCase):
     """Тесты маппинга лукапов на операторы."""
     

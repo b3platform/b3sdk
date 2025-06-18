@@ -13,6 +13,9 @@ from datetime import datetime, timedelta, timezone
 import json
 import base64
 
+# Импорт декоратора для аннотирования тестов
+from tests import test_context
+
 # Импорты будущих классов (пока не существуют)
 # from b3sdk import B3Client
 # from b3sdk.transport.auth.base import AuthProvider
@@ -23,6 +26,21 @@ import base64
 # from b3sdk.types.exceptions import AuthenticationError, TokenExpiredError, InvalidCredentialsError, JWTError
 
 
+@test_context(
+    purpose="Тестирует базовый интерфейс AuthProvider для определения обязательных методов авторизации",
+    covers=["b3sdk.transport.auth.base.AuthProvider"],
+    depends_on=[
+        "b3sdk.transport.auth.base.AuthProvider",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "auth", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении базового интерфейса AuthProvider или добавлении новых обязательных методов",
+        "when_to_delete": "Если AuthProvider интерфейс удален или полностью изменен",
+        "when_to_add": "При добавлении новых методов в базовый интерфейс авторизации",
+        "edge_cases": "Проверка наличия всех обязательных методов в интерфейсе"
+    }
+)
 class TestAuthProviderInterface(unittest.TestCase):
     """Тесты для базового интерфейса AuthProvider."""
     
@@ -37,6 +55,21 @@ class TestAuthProviderInterface(unittest.TestCase):
         self.assertTrue(hasattr(AuthProvider, 'force_refresh'))
 
 
+@test_context(
+    purpose="Тестирует TokenAuthProvider для авторизации готовыми Bearer токенами",
+    covers=["b3sdk.transport.auth.token.TokenAuthProvider"],
+    depends_on=[
+        "b3sdk.transport.auth.token.TokenAuthProvider",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "auth", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики обработки статических токенов или валидации",
+        "when_to_delete": "Если TokenAuthProvider заменен другой реализацией",
+        "when_to_add": "При добавлении новых методов валидации токенов",
+        "common_failures": "Пустые токены, некорректные форматы токенов"
+    }
+)
 class TestTokenAuthProvider(unittest.TestCase):
     """Тесты для TokenAuthProvider - готовый Bearer токен."""
     
@@ -98,6 +131,23 @@ class TestTokenAuthProvider(unittest.TestCase):
         self.assertIn("готовый токен не может быть обновлен", str(ctx.exception).lower())
 
 
+@test_context(
+    purpose="Тестирует CredentialsAuthProvider для авторизации через логин/пароль с получением токенов",
+    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "unittest.mock.patch",
+        "unittest.mock.MagicMock",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "auth", "transport", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении API авторизации, логики refresh токенов или обработки ошибок HTTP",
+        "when_to_delete": "Если CredentialsAuthProvider заменен другим механизмом авторизации",
+        "when_to_add": "При поддержке новых endpoints авторизации или типов токенов",
+        "common_failures": "Сетевые ошибки, невалидные credentials, истекшие refresh токены"
+    }
+)
 class TestCredentialsAuthProvider(unittest.TestCase):
     """Тесты для CredentialsAuthProvider - логин/пароль."""
     
@@ -237,6 +287,23 @@ class TestCredentialsAuthProvider(unittest.TestCase):
         self.assertEqual(mock_client.post.call_count, 2)
 
 
+@test_context(
+    purpose="Тестирует JWTAuthProvider для авторизации через JWT токены с обменом на системные токены",
+    covers=["b3sdk.transport.auth.jwt.JWTAuthProvider"],
+    depends_on=[
+        "b3sdk.transport.auth.jwt.JWTAuthProvider",
+        "unittest.mock.patch",
+        "unittest.mock.MagicMock",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "auth", "transport", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении JWT payload структуры, алгоритмов подписи или API обмена токенов",
+        "when_to_delete": "Если JWT авторизация заменена другим механизмом",
+        "when_to_add": "При поддержке новых JWT алгоритмов или полей payload",
+        "common_failures": "Невалидный JWT payload, ошибки подписи, сетевые ошибки при обмене токенов"
+    }
+)
 class TestJWTAuthProvider(unittest.TestCase):
     """Тесты для JWTAuthProvider - JWT сквозная авторизация."""
     
@@ -338,6 +405,24 @@ class TestJWTAuthProvider(unittest.TestCase):
         self.assertIn("jti", jwt_args[0])
 
 
+@test_context(
+    purpose="Тестирует AuthenticatedTransport декоратор для добавления авторизации к базовому транспорту",
+    covers=["b3sdk.transport.authenticated.AuthenticatedTransport"],
+    depends_on=[
+        "b3sdk.transport.authenticated.AuthenticatedTransport",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "transport", "auth", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики retry на 401 ошибки, добавления заголовков или декорирования транспорта",
+        "when_to_delete": "Если AuthenticatedTransport заменен другой реализацией декоратора",
+        "when_to_add": "При поддержке новых типов авторизации или стратегий retry",
+        "common_failures": "401 ошибки, проблемы с refresh токенов, сетевые ошибки"
+    }
+)
 class TestAuthenticatedTransport(unittest.TestCase):
     """Тесты для AuthenticatedTransport декоратора."""
     
@@ -447,6 +532,23 @@ class TestAuthenticatedTransport(unittest.TestCase):
         self.assertIn("не удалось авторизоваться", str(ctx.exception).lower())
 
 
+@test_context(
+    purpose="Тестирует интеграцию системы авторизации с B3Client и фабричные методы создания клиентов",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.auth.token.TokenAuthProvider",
+        "unittest.mock.patch",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "auth", "factory", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых фабричных методов B3Client или изменении логики авторизации",
+        "when_to_delete": "Если архитектура создания клиентов кардинально изменена",
+        "when_to_add": "При поддержке новых типов авторизации или способов создания клиентов",
+        "common_failures": "Конфликты параметров авторизации, отсутствие обязательных параметров"
+    }
+)
 class TestB3ClientAuthIntegration(unittest.TestCase):
     """Тесты интеграции авторизации с B3Client."""
     

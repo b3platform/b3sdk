@@ -11,8 +11,24 @@ from b3sdk.transport.http import HttpTransport
 from b3sdk import B3Client
 from b3sdk.utils.testing import expected_not_implemented
 from b3sdk.types.exceptions import NotFoundError
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует контроль mock/real режимов в HttpTransport",
+    covers=["b3sdk.transport.http.HttpTransport"],
+    depends_on=[
+        "b3sdk.transport.http.HttpTransport",
+        "unittest.mock.Mock",
+        "unittest.mock.patch"
+    ],
+    patterns=["unit", "transport", "mock-mode"],
+    ai_hints={
+        "when_to_modify": "При изменении логики auto-mock или force_real_requests в HttpTransport",
+        "when_to_delete": "Если убрана поддержка mock/real режимов в транспорте",
+        "when_to_add": "При добавлении новых параметров управления режимами транспорта"
+    }
+)
 class TestHttpTransportMockControl(unittest.TestCase):
     """Unit тесты для контроля mock/real режимов в HttpTransport."""
     
@@ -78,6 +94,20 @@ class TestHttpTransportMockControl(unittest.TestCase):
             self.assertTrue(result)
 
 
+@test_context(
+    purpose="Тестирует параметр use_mock в фабричных методах B3Client",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "unittest.mock.patch"
+    ],
+    patterns=["unit", "factory", "mock-mode"],
+    ai_hints={
+        "when_to_modify": "При изменении параметра use_mock или фабричных методов B3Client",
+        "when_to_delete": "Если параметр use_mock удален из API",
+        "when_to_add": "При добавлении новых фабричных методов с поддержкой use_mock"
+    }
+)
 class TestB3ClientMockControl(unittest.TestCase):
     """Unit тесты для параметра use_mock в B3Client."""
     
@@ -191,6 +221,21 @@ class TestB3ClientMockControl(unittest.TestCase):
         self.assertTrue(call_kwargs['force_real_requests'])
 
 
+@test_context(
+    purpose="Тестирует декоратор expected_not_implemented для обработки 404 ошибок",
+    covers=["b3sdk.utils.testing.expected_not_implemented"],
+    depends_on=[
+        "b3sdk.utils.testing.expected_not_implemented",
+        "b3sdk.types.exceptions.NotFoundError",
+        "unittest.mock.Mock"
+    ],
+    patterns=["unit", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики декоратора expected_not_implemented",
+        "when_to_delete": "Если декоратор expected_not_implemented удален из utils.testing",
+        "when_to_add": "При добавлении новых декораторов для обработки ошибок API"
+    }
+)
 class TestExpectedNotImplementedDecorator(unittest.TestCase):
     """Unit тесты для декоратора expected_not_implemented."""
     
@@ -290,6 +335,20 @@ class TestExpectedNotImplementedDecorator(unittest.TestCase):
         skip_test_mock.assert_called_once()
 
 
+@test_context(
+    purpose="Тестирует обратную совместимость API B3Client",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "unittest.mock.patch"
+    ],
+    patterns=["unit", "factory"],
+    ai_hints={
+        "when_to_modify": "При изменении конструкторов или фабричных методов B3Client",
+        "when_to_delete": "Если отказались от поддержки обратной совместимости",
+        "when_to_add": "При добавлении deprecation warnings или новых конструкторов"
+    }
+)
 class TestBackwardCompatibility(unittest.TestCase):
     """Тесты обратной совместимости."""
     
