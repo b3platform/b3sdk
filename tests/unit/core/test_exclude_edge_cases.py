@@ -6,8 +6,26 @@
 import unittest
 from unittest.mock import Mock
 from b3sdk.core.query_builder import QuerySet
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует граничные случаи и обработку ошибок метода exclude() в QuerySet",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.core.field.F",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики exclude() или добавлении новых lookups",
+        "when_to_delete": "Если метод exclude() удален из QuerySet",
+        "when_to_add": "При добавлении новых edge cases для exclude()",
+        "edge_cases": "Пустые kwargs, неподдерживаемые lookups, F выражения, None значения"
+    }
+)
 class TestExcludeEdgeCases(unittest.TestCase):
     """Тесты граничных случаев для exclude()."""
     
