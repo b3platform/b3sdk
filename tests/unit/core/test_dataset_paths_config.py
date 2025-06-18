@@ -7,8 +7,25 @@ import shutil
 import time
 
 from b3sdk.core.dataset_registry import DatasetRegistry
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует конфигурацию путей поиска датасетов в DatasetRegistry",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "unittest.mock.patch",
+        "unittest.mock.MagicMock",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "configuration", "dataset-discovery", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики поиска путей к датасетам или переменных окружения",
+        "when_to_delete": "Если конфигурация путей перенесена в другой модуль",
+        "when_to_add": "При добавлении новых способов конфигурации путей поиска"
+    }
+)
 class TestDatasetPathsConfiguration(unittest.TestCase):
     """Тесты конфигурации путей поиска датасетов."""
     
