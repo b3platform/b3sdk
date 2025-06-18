@@ -10,7 +10,24 @@
 import unittest
 import warnings
 
+from tests import test_context
 
+
+@test_context(
+    purpose="Тестирует Django-style lookups в Fluent Query API с поддержкой 18 стандартных lookups",
+    covers=["b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.core.validators.validate_lookup",
+        "unittest.TestCase"
+    ],
+    patterns=["unit", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых Django lookups или изменении логики парсинга field__lookup",
+        "when_to_delete": "Если отказались от Django-style синтаксиса в пользу другого API",
+        "when_to_add": "При поддержке новых типов lookups или операторов фильтрации"
+    }
+)
 class TestFieldExpressionDjangoLookups(unittest.TestCase):
     """Тесты Django-style lookups в Fluent Query API."""
     
@@ -195,6 +212,22 @@ class TestFieldExpressionDjangoLookups(unittest.TestCase):
                         'data.population is null')
 
 
+@test_context(
+    purpose="Тестирует интеграцию F выражений с Django lookups в QuerySet и B3Client",
+    covers=["b3sdk.core.field.F", "b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении взаимодействия между F выражениями и QuerySet",
+        "when_to_delete": "Если интеграция перенесена в другие тесты",
+        "when_to_add": "При добавлении новых методов интеграции или клиентских API"
+    }
+)
 class TestFieldExpressionIntegration(unittest.TestCase):
     """Интеграционные тесты F выражений с Django лукапами."""
     
