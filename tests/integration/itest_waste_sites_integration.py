@@ -15,6 +15,7 @@ Migration path:
 import unittest
 from unittest.mock import patch
 
+from tests import test_context
 from b3sdk import B3Client, F
 from b3sdk.types.exceptions import (
     AuthenticationError,
@@ -26,6 +27,22 @@ from b3sdk.types.exceptions import (
 from tests.integration.utils.base_test_classes import BaseIntegrationTestCase
 
 
+@test_context(
+    purpose="Тестирует авторизацию для работы с датасетом waste_sites",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase",
+        "unittest.mock.patch"
+    ],
+    patterns=["integration", "auth", "factory"],
+    ai_hints={
+        "when_to_modify": "При изменении механизма авторизации B3Client или credentials",
+        "when_to_delete": "Если авторизация перенесена на другой уровень архитектуры",
+        "when_to_add": "При добавлении новых методов авторизации (OAuth, JWT refresh)"
+    }
+)
 class TestWasteSitesAuthentication(BaseIntegrationTestCase):
     """Тесты авторизации для работы с waste_sites."""
 
@@ -80,6 +97,21 @@ class TestWasteSitesAuthentication(BaseIntegrationTestCase):
         self.assertIn(response['status_code'], [200, 201])
 
 
+@test_context(
+    purpose="Тестирует доступ к датасету waste_sites и получение repository",
+    covers=["b3sdk.client.B3Client", "b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении API получения датасетов через client.dataset()",
+        "when_to_delete": "Если механизм обнаружения датасетов кардинально изменится",
+        "when_to_add": "При добавлении новых методов доступа к датасетам"
+    }
+)
 class TestWasteSitesDatasetAccess(BaseIntegrationTestCase):
     """Тесты доступа к dataset waste_sites."""
 
@@ -119,6 +151,22 @@ class TestWasteSitesDatasetAccess(BaseIntegrationTestCase):
         self.assertTrue(hasattr(waste_sites, 'order_by'))
 
 
+@test_context(
+    purpose="Тестирует базовые запросы к датасету waste_sites (list, limit, execute)",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "crud", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении базовых методов запросов (list, limit, execute)",
+        "when_to_delete": "Если базовые операции CRUD кардинально изменятся",
+        "when_to_add": "При добавлении новых базовых методов запросов"
+    }
+)
 class TestWasteSitesBasicQueries(BaseIntegrationTestCase):
     """Тесты базовых запросов к waste_sites."""
 
@@ -183,6 +231,22 @@ class TestWasteSitesBasicQueries(BaseIntegrationTestCase):
             self.skipTest("Dataset waste_sites not found in the system")
 
 
+@test_context(
+    purpose="Тестирует структуру данных элементов датасета waste_sites",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении структуры данных waste_sites (новые поля, типы)",
+        "when_to_delete": "Если валидация структуры данных перенесена на другой уровень",
+        "when_to_add": "При добавлении новых типов валидации структуры данных"
+    }
+)
 class TestWasteSitesDataStructure(BaseIntegrationTestCase):
     """Тесты структуры данных waste_sites."""
 
@@ -247,6 +311,24 @@ class TestWasteSitesDataStructure(BaseIntegrationTestCase):
             self.skipTest("Dataset waste_sites not found in the system")
 
 
+@test_context(
+    purpose="Тестирует фильтрацию датасета waste_sites с Django-style lookups и F объектами",
+    covers=["b3sdk.api.datasets.DatasetRepository", "b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении Django-style lookups или логики F объектов",
+        "when_to_delete": "Если отказались от Django-style фильтрации",
+        "when_to_add": "При поддержке новых lookup операторов или сложных фильтров"
+    }
+)
 class TestWasteSitesFiltering(BaseIntegrationTestCase):
     """Тесты фильтрации waste_sites."""
 
@@ -324,6 +406,24 @@ class TestWasteSitesFiltering(BaseIntegrationTestCase):
             self.skipTest("Complex filters not supported")
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок при работе с датасетом waste_sites",
+    covers=["b3sdk.client.B3Client", "b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.NetworkError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении типов исключений или логики их обработки",
+        "when_to_delete": "Если обработка ошибок кардинально изменится",
+        "when_to_add": "При добавлении новых типов ошибок или сценариев их обработки"
+    }
+)
 class TestWasteSitesErrorHandling(BaseIntegrationTestCase):
     """Тесты обработки ошибок при работе с waste_sites."""
 
@@ -380,6 +480,23 @@ class TestWasteSitesErrorHandling(BaseIntegrationTestCase):
             waste_sites.list()
 
 
+@test_context(
+    purpose="Тестирует производительность запросов к датасету waste_sites",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase",
+        "unittest.mock.patch"
+    ],
+    patterns=["integration", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении performance требований или методов измерения",
+        "when_to_delete": "Если performance тестирование перенесено на другой уровень",
+        "when_to_add": "При добавлении новых метрик производительности"
+    }
+)
 class TestWasteSitesPerformance(BaseIntegrationTestCase):
     """Тесты производительности запросов к waste_sites."""
 

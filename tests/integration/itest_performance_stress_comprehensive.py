@@ -42,6 +42,7 @@ from datetime import datetime
 import memory_profiler
 import tracemalloc
 
+from tests import test_context
 from b3sdk import B3Client, F
 from b3sdk.types.exceptions import (
     NetworkError,
@@ -451,6 +452,23 @@ class LoadTestExecutor:
         return result
 
 
+@test_context(
+    purpose="Тестирует базовую функциональность performance мониторинга и SLA validation",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "tests.integration.utils.base_test_classes.DataTestCase",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "performance-critical"],
+    ai_hints={
+        "when_to_modify": "При изменении методов performance мониторинга или SLA validation",
+        "when_to_delete": "Если performance тестирование перенесено в другую архитектуру",
+        "when_to_add": "При добавлении новых методов performance assertions"
+    }
+)
 class PerformanceTestCase(DataTestCase):
     """
     Базовый класс для performance testing.
@@ -673,6 +691,22 @@ class PerformanceTestCase(DataTestCase):
                 print(f"⚠️  Performance regression: {regression}")
 
 
+@test_context(
+    purpose="Тестирует базовые performance benchmarks для regression detection",
+    covers=["b3sdk.client.B3Client", "b3sdk.core.query_builder.QueryBuilder"],
+    depends_on=[
+        "tests.integration.itest_performance_stress_comprehensive.PerformanceTestCase",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "query-building", "performance-critical"],
+    ai_hints={
+        "when_to_modify": "При изменении SLA requirements или baseline метрик",
+        "when_to_delete": "Если baseline benchmarks заменены другими инструментами",
+        "when_to_add": "При добавлении новых операций требующих performance benchmarks"
+    }
+)
 class TestBasicPerformanceBenchmarks(PerformanceTestCase):
     """Baseline performance benchmarks для regression detection."""
 
@@ -766,6 +800,23 @@ class TestBasicPerformanceBenchmarks(PerformanceTestCase):
         )
 
 
+@test_context(
+    purpose="Тестирует load testing для concurrent access scenarios",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.http.HttpTransport"],
+    depends_on=[
+        "tests.integration.itest_performance_stress_comprehensive.PerformanceTestCase",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "transport", "performance-critical"],
+    ai_hints={
+        "when_to_modify": "При изменении concurrent load limits или success rate требований",
+        "when_to_delete": "Если concurrent access тестирование перенесено в другие тесты",
+        "when_to_add": "При добавлении новых concurrent scenarios или workload patterns"
+    }
+)
 class TestConcurrentAccessPerformance(PerformanceTestCase):
     """Load testing для concurrent access scenarios."""
 
@@ -869,6 +920,22 @@ class TestConcurrentAccessPerformance(PerformanceTestCase):
             return dataset.filter(id__gt=0).limit(5).execute()
 
 
+@test_context(
+    purpose="Тестирует memory leak detection и resource management",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "tests.integration.itest_performance_stress_comprehensive.PerformanceTestCase",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "error-handling", "performance-critical"],
+    ai_hints={
+        "when_to_modify": "При изменении memory usage limits или leak detection алгоритмов",
+        "when_to_delete": "Если memory leak detection перенесен в специализированные инструменты",
+        "when_to_add": "При добавлении новых компонентов требующих memory stability validation"
+    }
+)
 class TestMemoryLeakDetection(PerformanceTestCase):
     """Memory leak detection и resource management testing."""
 
@@ -957,6 +1024,23 @@ class TestMemoryLeakDetection(PerformanceTestCase):
         )
 
 
+@test_context(
+    purpose="Тестирует stress testing для extreme conditions и resource exhaustion",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.http.HttpTransport"],
+    depends_on=[
+        "tests.integration.itest_performance_stress_comprehensive.PerformanceTestCase",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "transport", "error-handling", "performance-critical"],
+    ai_hints={
+        "when_to_modify": "При изменении stress limits или extreme conditions scenarios",
+        "when_to_delete": "Если stress testing перенесен в production monitoring",
+        "when_to_add": "При обнаружении новых extreme conditions или failure modes"
+    }
+)
 class TestStressScenarios(PerformanceTestCase):
     """Stress testing для extreme conditions."""
 

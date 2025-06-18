@@ -16,6 +16,8 @@ Migration path:
 import unittest
 from unittest.mock import patch
 
+from tests import test_context
+
 from b3sdk import B3Client, F
 from b3sdk.types.exceptions import (
     AuthenticationError,
@@ -27,6 +29,21 @@ from b3sdk.types.exceptions import (
 from tests.integration.utils.base_test_classes import BaseIntegrationTestCase
 
 
+@test_context(
+    purpose="Тестирует авторизацию пользователя через credentials для E2E workflows",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["e2e", "auth", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении механизма авторизации или структуры credentials",
+        "when_to_delete": "Если авторизация полностью перенесена на другой уровень",
+        "when_to_add": "При добавлении новых методов авторизации (OAuth, SSO)"
+    }
+)
 class TestUserAuthentication(BaseIntegrationTestCase):
     """Тесты шага авторизации пользователя."""
 
@@ -86,6 +103,21 @@ class TestUserAuthentication(BaseIntegrationTestCase):
             client.transport.request("GET", "/api/auth/")
 
 
+@test_context(
+    purpose="Тестирует получение информации о пользователе через HTTP транспорт",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.http.HttpTransport"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.http.HttpTransport",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["e2e", "transport", "auth"],
+    ai_hints={
+        "when_to_modify": "При изменении API endpoints или структуры ответа user info",
+        "when_to_delete": "Если информация о пользователе больше не предоставляется через API",
+        "when_to_add": "При добавлении новых полей в user info или новых endpoints"
+    }
+)
 class TestUserInfoRetrieval(BaseIntegrationTestCase):
     """Тесты получения информации о пользователе."""
 
@@ -134,6 +166,20 @@ class TestUserInfoRetrieval(BaseIntegrationTestCase):
             self.assertGreater(len(data), 0, "User info should not be empty")
 
 
+@test_context(
+    purpose="Тестирует обнаружение доступных datasets через API discovery",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["e2e", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении механизма discovery или добавлении новых типов datasets",
+        "when_to_delete": "Если функция discovery заменена статической конфигурацией",
+        "when_to_add": "При добавлении фильтрации или поиска в discovery"
+    }
+)
 class TestDatasetDiscovery(BaseIntegrationTestCase):
     """Тесты обнаружения доступных datasets."""
 
@@ -185,6 +231,24 @@ class TestDatasetDiscovery(BaseIntegrationTestCase):
         )
 
 
+@test_context(
+    purpose="Тестирует CRUD операции с datasets включая filter и list",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["e2e", "crud", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении QuerySet API или добавлении новых операций фильтрации",
+        "when_to_delete": "Если CRUD операции полностью переработаны",
+        "when_to_add": "При добавлении новых типов фильтров или операций с datasets"
+    }
+)
 class TestDatasetOperations(BaseIntegrationTestCase):
     """Тесты операций с datasets."""
 
@@ -257,6 +321,22 @@ class TestDatasetOperations(BaseIntegrationTestCase):
             self.skipTest("Filter operation not supported")
 
 
+@test_context(
+    purpose="Тестирует операции с отдельными элементами данных для E2E сценариев",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["e2e", "crud", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики получения элементов по ID или структуры данных",
+        "when_to_delete": "Если операции с отдельными элементами перенесены на другой уровень",
+        "when_to_add": "При добавлении новых способов идентификации элементов"
+    }
+)
 class TestDataItemOperations(BaseIntegrationTestCase):
     """Тесты операций с отдельными элементами данных."""
 
@@ -318,6 +398,21 @@ class TestDataItemOperations(BaseIntegrationTestCase):
         self.assertGreater(len(self.sample_item), 1, "Item should have more than just ID")
 
 
+@test_context(
+    purpose="Тестирует жизненный цикл сессии клиента и управление ресурсами",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["e2e", "configuration"],
+    ai_hints={
+        "when_to_modify": "При изменении логики управления ресурсами или context manager",
+        "when_to_delete": "Если управление сессиями кардинально изменено",
+        "when_to_add": "При добавлении новых механизмов очистки ресурсов"
+    }
+)
 class TestSessionLifecycle(BaseIntegrationTestCase):
     """Тесты жизненного цикла сессии."""
 
@@ -387,6 +482,25 @@ class TestSessionLifecycle(BaseIntegrationTestCase):
         client.close()
 
 
+@test_context(
+    purpose="Тестирует обработку ошибочных сценариев в E2E workflows",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.http.HttpTransport"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.http.HttpTransport",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["e2e", "error-handling", "transport", "auth"],
+    ai_hints={
+        "when_to_modify": "При изменении типов ошибок или механизмов их обработки",
+        "when_to_delete": "Если обработка ошибок полностью переработана",
+        "when_to_add": "При добавлении новых типов ошибок или сценариев их возникновения"
+    }
+)
 class TestErrorScenarios(BaseIntegrationTestCase):
     """Тесты сценариев с ошибками."""
 

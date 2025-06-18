@@ -33,6 +33,7 @@ import queue
 import socket
 import ssl
 
+from tests import test_context
 from b3sdk import B3Client
 from b3sdk.types.exceptions import (
     AuthenticationError,
@@ -810,6 +811,32 @@ class SecurityError(Exception):
     pass
 
 
+@test_context(
+    purpose="Тестирует обработку comprehensive authentication error scenarios с защитой от brute force атак",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.NetworkError", 
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.PermissionError",
+        "tests.integration.utils.base_test_classes.NegativeTestCase",
+        "tests.integration.itest_data_factory.TestDataFactory",
+        "tests.integration.itest_data_factory.AuthType",
+        "tests.integration.itest_data_factory.TestAuthCredentials",
+        "tests.integration.utils.base_test_classes.parametrized_test",
+        "unittest.mock.patch"
+    ],
+    patterns=["integration", "auth", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении механизмов авторизации, добавлении новых типов credentials или изменении brute force protection",
+        "when_to_delete": "Если полностью изменится архитектура авторизации или тесты будут перенесены в отдельный модуль",
+        "when_to_add": "При добавлении новых authentication providers, OAuth flows или security mechanisms",
+        "common_failures": "Изменения в API авторизации, новые типы JWT payload, изменения в rate limiting",
+        "edge_cases": "Тестирует SQL injection в credentials, XSS payloads, истекшие tokens, поддельные signatures, concurrent brute force"
+    }
+)
 class TestAuthenticationErrorScenarios(NegativeTestCase):
     """Comprehensive тестирование authentication error scenarios."""
 
@@ -976,6 +1003,26 @@ class TestAuthenticationErrorScenarios(NegativeTestCase):
                 )
 
 
+@test_context(
+    purpose="Тестирует обработку comprehensive network error scenarios с connection resilience и SSL validation",
+    covers=["b3sdk.transport.http.HttpTransport"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.http.HttpTransport",
+        "b3sdk.transport.base.BaseTransport",
+        "b3sdk.types.exceptions.NetworkError",
+        "tests.integration.utils.base_test_classes.NegativeTestCase",
+        "unittest.mock.patch"
+    ],
+    patterns=["integration", "transport", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении HTTP транспорта, добавлении retry логики или изменении SSL certificate handling",
+        "when_to_delete": "Если HttpTransport заменен другой реализацией или network error handling перенесен в другой модуль", 
+        "when_to_add": "При поддержке новых протоколов, добавлении circuit breaker patterns или новых типов network failures",
+        "common_failures": "Изменения в socket API, новые SSL errors, изменения в timeout handling",
+        "edge_cases": "Тестирует connection reset, SSL certificate errors, DNS failures, partial responses, corrupted data"
+    }
+)
 class TestNetworkErrorScenarios(NegativeTestCase):
     """Comprehensive тестирование network error scenarios."""
 
@@ -1071,6 +1118,25 @@ class TestNetworkErrorScenarios(NegativeTestCase):
                     test_ssl_connection()
 
 
+@test_context(
+    purpose="Тестирует comprehensive validation error scenarios с field type validation и data integrity checks",
+    covers=["b3sdk.core.validators.BaseValidator"],
+    depends_on=[
+        "b3sdk.core.validators.BaseValidator",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.integration.utils.base_test_classes.NegativeTestCase",
+        "tests.integration.utils.base_test_classes.parametrized_test"
+    ],
+    patterns=["integration", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении validation logic, добавлении новых field types или изменении data integrity rules",
+        "when_to_delete": "Если validation перенесена полностью на server-side или изменилась архитектура валидации",
+        "when_to_add": "При добавлении новых validators, поддержке complex data types или новых validation patterns",
+        "common_failures": "Изменения в field type definitions, новые validation rules, изменения в error message format",
+        "edge_cases": "Тестирует circular references, deep nesting, type mismatches, missing required fields, out-of-range values"
+    }
+)
 class TestValidationErrorScenarios(NegativeTestCase):
     """Comprehensive тестирование validation error scenarios."""
 
@@ -1147,6 +1213,27 @@ class TestValidationErrorScenarios(NegativeTestCase):
                     validate_field_type(test_data)
 
 
+@test_context(
+    purpose="Тестирует защиту от comprehensive security attack vectors включая SQL injection, XSS и path traversal",
+    covers=["b3sdk.core.validators.SecurityValidator"],
+    depends_on=[
+        "b3sdk.core.validators.SecurityValidator",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.PermissionError",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.integration.utils.base_test_classes.NegativeTestCase",
+        "tests.integration.utils.base_test_classes.parametrized_test"
+    ],
+    patterns=["integration", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых security defenses, изменении input sanitization или обновлении attack patterns",
+        "when_to_delete": "Если security validation полностью перенесена на server-side или изменилась security архитектура",
+        "when_to_add": "При обнаружении новых типов атак, добавлении OWASP patterns или новых security frameworks",
+        "common_failures": "Новые attack vectors, изменения в sanitization logic, обновления в security libraries",
+        "edge_cases": "Тестирует SQL injection, XSS, path traversal, command injection, LDAP injection, NoSQL injection, rate limiting"
+    }
+)
 class TestSecurityAttackVectors(NegativeTestCase):
     """Comprehensive тестирование security attack vectors."""
 

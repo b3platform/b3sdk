@@ -35,8 +35,27 @@ from b3sdk.types.exceptions import (
 
 # Импортируем базовый класс
 from tests.integration.utils.base_test_classes import BaseIntegrationTestCase
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует авторизацию через логин/пароль с валидацией credentials и обработкой ошибок",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.TokenExpiredError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "auth", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении механизма авторизации через credentials или обработки ошибок",
+        "when_to_delete": "Если отказались от авторизации через логин/пароль",
+        "when_to_add": "При добавлении новых типов credentials или способов авторизации",
+        "common_failures": "Изменение API авторизации, неправильные credentials, сетевые ошибки"
+    }
+)
 class TestCredentialsAuthentication(BaseIntegrationTestCase):
     """Тесты авторизации через логин/пароль."""
 
@@ -164,6 +183,22 @@ class TestCredentialsAuthentication(BaseIntegrationTestCase):
             client.transport.request("GET", "/api/auth/")
 
 
+@test_context(
+    purpose="Тестирует JWT авторизацию с валидацией токенов и обработкой ошибок",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "auth", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении JWT авторизации или структуры токенов",
+        "when_to_delete": "Если отказались от JWT авторизации",
+        "when_to_add": "При добавлении новых полей в JWT payload или алгоритмов подписи",
+        "common_failures": "Невалидный JWT, истекший токен, неправильный приватный ключ"
+    }
+)
 class TestJWTAuthentication(BaseIntegrationTestCase):
     """Тесты JWT авторизации."""
 
@@ -245,6 +280,23 @@ class TestJWTAuthentication(BaseIntegrationTestCase):
             )
 
 
+@test_context(
+    purpose="Тестирует управление токенами с кэшированием и автоматическим обновлением",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.TokenExpiredError",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "auth", "caching"],
+    ai_hints={
+        "when_to_modify": "При изменении логики кэширования токенов или механизма обновления",
+        "when_to_delete": "Если изменилась архитектура управления токенами",
+        "when_to_add": "При добавлении новых стратегий кэширования или refresh механизмов",
+        "performance_notes": "Проверяет эффективность кэширования и время жизни токенов"
+    }
+)
 class TestTokenManagement(BaseIntegrationTestCase):
     """Тесты управления токенами."""
 
@@ -335,6 +387,22 @@ class TestTokenManagement(BaseIntegrationTestCase):
         self.assertEqual(len(set(tokens)), 1, "All tokens should be the same")
 
 
+@test_context(
+    purpose="Тестирует обработку сетевых ошибок при авторизации и транспортном взаимодействии",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "auth", "transport", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки сетевых ошибок или timeout настроек",
+        "when_to_delete": "Если изменилась архитектура обработки ошибок транспорта",
+        "when_to_add": "При добавлении новых типов сетевых ошибок или retry механизмов",
+        "common_failures": "Изменение timeout настроек, новые типы NetworkError"
+    }
+)
 class TestNetworkErrorHandling(BaseIntegrationTestCase):
     """Тесты обработки сетевых ошибок."""
 
@@ -370,6 +438,21 @@ class TestNetworkErrorHandling(BaseIntegrationTestCase):
         self.assertEqual(result.get('status_code'), 404)
 
 
+@test_context(
+    purpose="Тестирует работу авторизации в mock режиме без реальных сетевых запросов",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "auth", "mock-mode"],
+    ai_hints={
+        "when_to_modify": "При изменении логики mock режима или структуры mock данных",
+        "when_to_delete": "Если отказались от встроенного mock режима",
+        "when_to_add": "При добавлении новых mock возможностей или сценариев",
+        "common_failures": "Изменение mock данных, нарушение изоляции тестов"
+    }
+)
 class TestMockMode(BaseIntegrationTestCase):
     """Тесты mock режима."""
 
@@ -404,6 +487,21 @@ class TestMockMode(BaseIntegrationTestCase):
         self.assertEqual(result['status_code'], 200)
 
 
+@test_context(
+    purpose="Тестирует выдачу предупреждений об устаревшем API и настройках конфигурации",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "validation", "configuration"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых deprecation warnings или изменении политики устаревания",
+        "when_to_delete": "Если отказались от поддержки устаревшего API",
+        "when_to_add": "При планировании устаревания новых API методов",
+        "technical_debt": "Отслеживает устаревшие паттерны использования SDK"
+    }
+)
 class TestDeprecationWarnings(BaseIntegrationTestCase):
     """Тесты deprecation warnings."""
 
@@ -425,6 +523,21 @@ class TestDeprecationWarnings(BaseIntegrationTestCase):
         self.assertIn("устарело", warning_message.lower())
 
 
+@test_context(
+    purpose="Тестирует производительность кэширования токенов авторизации и время отклика",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "auth", "caching", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении производительности кэширования или добавлении новых метрик",
+        "when_to_delete": "Если требования к производительности авторизации изменились",
+        "when_to_add": "При добавлении новых аспектов производительности авторизации",
+        "performance_notes": "Проверяет время кэширования токенов и скорость повторных запросов"
+    }
+)
 class TestAuthenticationPerformance(BaseIntegrationTestCase):
     """Тесты производительности авторизации."""
 

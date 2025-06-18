@@ -22,6 +22,8 @@ import unittest
 from typing import Any
 from unittest.mock import patch
 
+from tests import test_context
+
 from b3sdk import F
 from b3sdk.types.exceptions import (
     NotFoundError,
@@ -47,6 +49,22 @@ from tests.integration.utils.helpers import (
 )
 
 
+@test_context(
+    purpose="Тестирует операции обнаружения datasets через различные endpoints API",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.NetworkError", 
+        "tests.integration.utils.base_test_classes.DataTestCase",
+        "tests.integration.utils.base_test_classes.parametrized_test"
+    ],
+    patterns=["integration", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении логики обнаружения datasets или endpoints API",
+        "when_to_delete": "Если функциональность обнаружения datasets будет удалена",
+        "when_to_add": "При добавлении новых endpoints для datasets или методов обнаружения"
+    }
+)
 class TestDatasetDiscoveryOperations(DataTestCase):
     """Атомарные тесты обнаружения datasets."""
 
@@ -77,6 +95,23 @@ class TestDatasetDiscoveryOperations(DataTestCase):
     # API использует конкретные endpoints типа /api/wf__waste_site__waste_site/
 
 
+@test_context(
+    purpose="Тестирует доступ к конкретным datasets и создание repository",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.integration.utils.base_test_classes.DataTestCase",
+        "tests.integration.itest_data_factory.DatasetType",
+        "tests.integration.utils.base_test_classes.dataset_test",
+        "tests.integration.utils.base_test_classes.parametrized_test"
+    ],
+    patterns=["integration", "crud", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении API доступа к datasets или структуры DatasetRepository", 
+        "when_to_delete": "Если способы доступа к datasets кардинально изменятся",
+        "when_to_add": "При добавлении новых типов datasets или методов доступа"
+    }
+)
 class TestDatasetAccess(DataTestCase):
     """Атомарные тесты доступа к конкретным datasets."""
 
@@ -153,6 +188,23 @@ class TestDatasetAccess(DataTestCase):
                 self.skipTest(f"Dataset {dataset_info.name} недоступен")
 
 
+@test_context(
+    purpose="Тестирует CRUD операции с datasets включая создание, чтение и получение элементов",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.PermissionError",
+        "tests.integration.utils.base_test_classes.DataTestCase",
+        "tests.integration.itest_data_factory.DatasetType",
+        "tests.integration.utils.helpers.skip_on_error"
+    ],
+    patterns=["integration", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении CRUD операций datasets или их API интерфейса",
+        "when_to_delete": "Если CRUD операции datasets будут заменены другим подходом",
+        "when_to_add": "При добавлении новых CRUD операций или методов работы с datasets"
+    }
+)
 class TestDatasetCRUDOperations(DataTestCase):
     """Атомарные тесты CRUD операций с datasets."""
 
@@ -203,6 +255,7 @@ class TestDatasetCRUDOperations(DataTestCase):
     def test_create_dataset_item_operation(self):
         """Создание элемента в dataset (если поддерживается)."""
         # Arrange
+        import time
         test_data = self.factory.create_sample_data(DatasetType.TEST, count=1)[0]
         test_data['name'] = f'Test Item {int(time.time())}'
 
@@ -245,6 +298,22 @@ class TestDatasetCRUDOperations(DataTestCase):
                     raise
 
 
+@test_context(
+    purpose="Тестирует базовые операции запросов с F выражениями и фильтрацией",
+    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.integration.utils.base_test_classes.QueryTestCase",
+        "tests.integration.utils.base_test_classes.parametrized_test"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении базовой логики Query API или F выражений",
+        "when_to_delete": "Если Query API будет заменен другим подходом к запросам",
+        "when_to_add": "При добавлении новых операторов фильтрации или методов запросов"
+    }
+)
 class TestQueryOperationsBasic(QueryTestCase):
     """Атомарные тесты базовых операций запросов."""
 
@@ -336,6 +405,26 @@ class TestQueryOperationsBasic(QueryTestCase):
                 self.skipTest(f"Dataset {self._test_dataset_name} недоступен")
 
 
+@test_context(
+    purpose="Тестирует продвинутые операции запросов с сортировкой, пагинацией и логическими условиями",
+    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.QueryTestCase",
+        "tests.integration.utils.base_test_classes.parametrized_test",
+        "tests.integration.utils.helpers.assert_pagination_works",
+        "tests.integration.utils.helpers.skip_on_error"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики сортировки, пагинации или сложных запросов",
+        "when_to_delete": "Если функциональность продвинутых запросов будет упрощена",
+        "when_to_add": "При добавлении новых возможностей Query API или операторов"
+    }
+)
 class TestQueryOperationsAdvanced(QueryTestCase):
     """Атомарные тесты продвинутых операций запросов."""
 
@@ -427,6 +516,24 @@ class TestQueryOperationsAdvanced(QueryTestCase):
                 self.assertLess(item_id, 1000)
 
 
+@test_context(
+    purpose="Тестирует Django Query API функциональность с lookups, exclude и only",
+    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.utils.base_test_classes.QueryTestCase",
+        "tests.integration.utils.base_test_classes.parametrized_test",
+        "tests.integration.utils.helpers.skip_on_error"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении Django Query API совместимости или добавлении новых lookups",
+        "when_to_delete": "Если от Django-style API откажутся в пользу другого подхода",
+        "when_to_add": "При поддержке новых Django lookups или методов запросов"
+    }
+)
 class TestDjangoQueryAPI(QueryTestCase):
     """Атомарные тесты Django Query API функциональности."""
 
@@ -529,6 +636,24 @@ class TestDjangoQueryAPI(QueryTestCase):
                     )
 
 
+@test_context(
+    purpose="Тестирует валидацию данных и структуры ответов API для различных endpoints",
+    covers=["b3sdk.transport.http.HttpTransport"],
+    depends_on=[
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.NetworkError",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.DataTestCase",
+        "tests.integration.utils.base_test_classes.parametrized_test",
+        "tests.integration.utils.helpers.assert_api_call_succeeds"
+    ],
+    patterns=["integration", "validation", "transport"],
+    ai_hints={
+        "when_to_modify": "При изменении структуры API ответов или правил валидации данных",
+        "when_to_delete": "Если валидация будет перенесена на другой уровень архитектуры",
+        "when_to_add": "При добавлении новых endpoints или типов валидации данных"
+    }
+)
 class TestDataValidationAndStructure(DataTestCase):
     """Атомарные тесты валидации данных и структуры ответов."""
 
@@ -612,6 +737,23 @@ class TestDataValidationAndStructure(DataTestCase):
                 pass
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок Query API при работе с несуществующими полями и lookups",
+    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.utils.base_test_classes.QueryTestCase",
+        "tests.integration.utils.helpers.assert_not_found_error"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики обработки ошибок в Query API",
+        "when_to_delete": "Если механизм обработки ошибок Query API кардинально изменится",
+        "when_to_add": "При добавлении новых типов ошибок или способов их обработки"
+    }
+)
 class TestQueryErrorHandling(QueryTestCase):
     """Атомарные тесты обработки ошибок Query API."""
 
@@ -675,6 +817,22 @@ class TestQueryErrorHandling(QueryTestCase):
             )
 
 
+@test_context(
+    purpose="Тестирует производительность операций с данными включая параллельный доступ",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.types.exceptions.NotFoundError",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.DataTestCase",
+        "tests.integration.utils.base_test_classes.parametrized_test"
+    ],
+    patterns=["integration", "performance-testing", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении производительности операций или добавлении новых метрик",
+        "when_to_delete": "Если производительность будет тестироваться на другом уровне",
+        "when_to_add": "При появлении новых операций требующих проверки производительности"
+    }
+)
 class TestPerformanceOperations(DataTestCase):
     """Атомарные тесты производительности операций с данными."""
 

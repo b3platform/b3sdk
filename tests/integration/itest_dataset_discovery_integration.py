@@ -40,6 +40,8 @@ from tests.integration.utils.helpers import (
     assert_not_found_error
 )
 
+from tests import test_context
+
 
 class SchemaFactory:
     """
@@ -307,6 +309,24 @@ class TestDatasetDiscoveryBase(DataTestCase):
         self.assertEqual(len(id_fields), 1)
 
 
+@test_context(
+    purpose="Тестирует обнаружение датасетов и их схем в файловой системе",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.DataTestCase",
+        "tests.integration.utils.base_test_classes.parametrized_test"
+    ],
+    patterns=["integration", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении логики обнаружения схем датасетов или DatasetRegistry",
+        "when_to_delete": "Если система dataset discovery заменена другим механизмом",
+        "when_to_add": "При добавлении новых способов обнаружения или фильтрации схем",
+        "common_failures": "Изменения в пути поиска схем или формате JSON файлов"
+    }
+)
 class TestDatasetDiscoveryOperations(TestDatasetDiscoveryBase):
     """Атомарные тесты обнаружения datasets."""
 
@@ -385,6 +405,29 @@ class TestDatasetDiscoveryOperations(TestDatasetDiscoveryBase):
         self.assertEqual(new_name, "Обновленное название")
 
 
+@test_context(
+    purpose="Тестирует автоматическую загрузку схем датасетов при обращении",
+    covers=[
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.core.dataset_service.DatasetRepository"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.core.dataset_service.DatasetRepository",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.DataTestCase",
+        "tests.integration.utils.base_test_classes.parametrized_test",
+        "tests.integration.utils.helpers.assert_not_found_error"
+    ],
+    patterns=["integration", "dataset-discovery", "caching"],
+    ai_hints={
+        "when_to_modify": "При изменении логики автоматической загрузки схем или кеширования",
+        "when_to_delete": "Если автоматическая загрузка заменена явным вызовом",
+        "when_to_add": "При добавлении новых стратегий загрузки или кеширования схем",
+        "performance_notes": "Проверка эффективности кеширования и избежания повторных загрузок"
+    }
+)
 class TestDatasetAutoLoading(TestDatasetDiscoveryBase):
     """Атомарные тесты автоматической загрузки схем."""
 
@@ -451,6 +494,26 @@ class TestDatasetAutoLoading(TestDatasetDiscoveryBase):
         self.assertEqual(schema1.dataset_name, schema2.dataset_name)
 
 
+@test_context(
+    purpose="Тестирует валидацию данных датасетов при создании и обновлении",
+    covers=["b3sdk.core.dataset_service.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.core.dataset_service.DatasetRepository",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.DataTestCase",
+        "tests.integration.utils.base_test_classes.parametrized_test"
+    ],
+    patterns=["integration", "validation", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении правил валидации полей или типов данных",
+        "when_to_delete": "Если валидация перенесена на уровень схемы или сервера",
+        "when_to_add": "При добавлении новых типов валидации или правил",
+        "edge_cases": "Обязательные поля, enum значения, ограничения типов, частичные обновления"
+    }
+)
 class TestValidationOperations(TestDatasetDiscoveryBase):
     """Атомарные тесты валидации данных."""
 
@@ -590,6 +653,25 @@ class TestValidationOperations(TestDatasetDiscoveryBase):
         self.assertEqual(error.value, "invalid_option")
 
 
+@test_context(
+    purpose="Тестирует доступ к метаданным и свойствам схем датасетов",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.DataTestCase",
+        "tests.integration.utils.base_test_classes.parametrized_test"
+    ],
+    patterns=["integration", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении структуры метаданных схемы или добавлении новых свойств",
+        "when_to_delete": "Если доступ к метаданным изменен или упрощен",
+        "when_to_add": "При добавлении новых типов метаданных или свойств полей",
+        "technical_debt": "Проверка совместимости при изменении структуры схемы"
+    }
+)
 class TestSchemaMetadataAccess(TestDatasetDiscoveryBase):
     """Атомарные тесты доступа к метаданным схемы."""
 
@@ -683,6 +765,23 @@ class TestSchemaMetadataAccess(TestDatasetDiscoveryBase):
         self.assertEqual(geometry_field.type_string, "geometry")
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок при обнаружении и загрузке схем датасетов",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.DataTestCase"
+    ],
+    patterns=["integration", "dataset-discovery", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении стратегии обработки ошибок или валидации схем",
+        "when_to_delete": "Если механизм обработки ошибок кардинально изменен",
+        "when_to_add": "При добавлении новых типов ошибок или сценариев восстановления",
+        "edge_cases": "Невалидный JSON, отсутствующие поля, дублирующиеся коды схем"
+    }
+)
 class TestSchemaDiscoveryErrorHandling(TestDatasetDiscoveryBase):
     """Атомарные тесты обработки ошибок схем."""
 

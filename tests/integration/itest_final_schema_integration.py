@@ -22,6 +22,8 @@ from unittest.mock import patch, Mock
 from datetime import datetime
 import time
 
+from tests import test_context
+
 from b3sdk import B3Client
 from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk.types.exceptions import (
@@ -75,6 +77,23 @@ class BaseSchemaIntegrationTest(IntegrationTestCase):
         super().tearDown()
 
 
+@test_context(
+    purpose="Тестирует обнаружение и загрузку схем датасетов через DatasetRegistry",
+    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk.types.exceptions.SchemaNotFoundError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["integration", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении логики обнаружения схем или DatasetRegistry API",
+        "when_to_delete": "Если система обнаружения схем заменена другой реализацией",
+        "when_to_add": "При добавлении новых способов обнаружения датасетов или источников схем"
+    }
+)
 class TestDatasetDiscoveryIntegration(BaseSchemaIntegrationTest):
     """Тесты обнаружения и загрузки схем датасетов.
     
@@ -98,6 +117,24 @@ class TestDatasetDiscoveryIntegration(BaseSchemaIntegrationTest):
                           "Схема waste_site должна содержать минимум 5 полей")
 
 
+@test_context(
+    purpose="Тестирует валидацию данных по загруженным схемам с различными типами полей",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.fixtures.test_data_factories.ValidatedDataFactory",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении правил валидации полей или добавлении новых типов данных",
+        "when_to_delete": "Если валидация перенесена на сервер или изменился механизм проверки",
+        "when_to_add": "При поддержке новых типов полей или правил валидации"
+    }
+)
 class TestDataValidationIntegration(BaseSchemaIntegrationTest):
     """Тесты валидации данных по схемам.
     
@@ -198,6 +235,22 @@ class TestDataValidationIntegration(BaseSchemaIntegrationTest):
             self.assertIn('float', str(ctx.exception.message))
 
 
+@test_context(
+    purpose="Тестирует независимость и изоляцию схем при работе с несколькими датасетами",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "tests.fixtures.test_data_factories.ValidatedDataFactory",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "crud", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении архитектуры изоляции датасетов или репозиторного слоя",
+        "when_to_delete": "Если отказались от поддержки множественных датасетов в одном клиенте",
+        "when_to_add": "При добавлении новых операций между датасетами или механизмов изоляции"
+    }
+)
 class TestCrossDatasetOperations(BaseSchemaIntegrationTest):
     """Тесты работы с несколькими датасетами.
     
@@ -238,6 +291,23 @@ class TestCrossDatasetOperations(BaseSchemaIntegrationTest):
         participants.get_schema().validate_data(participant)
 
 
+@test_context(
+    purpose="Тестирует трансформацию внешних данных под схемы B3SDK для импорта",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.fixtures.test_data_factories.ImportDataFactory",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении форматов импорта или правил трансформации данных",
+        "when_to_delete": "Если импорт данных перенесен на сервер или изменился механизм",
+        "when_to_add": "При поддержке новых форматов импорта или источников данных"
+    }
+)
 class TestDataTransformation(BaseSchemaIntegrationTest):
     """Тесты трансформации внешних данных под схемы.
     
@@ -281,6 +351,23 @@ class TestDataTransformation(BaseSchemaIntegrationTest):
             self.fail(f"Трансформация некорректна: {e}")
 
 
+@test_context(
+    purpose="Тестирует валидацию данных при массовых операциях с проверкой соотношений",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.fixtures.test_data_factories.create_bulk_test_data",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "bulk-operations", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении стратегии bulk операций или механизмов валидации",
+        "when_to_delete": "Если bulk операции перенесены на сервер или удалены из SDK",
+        "when_to_add": "При добавлении новых типов массовых операций"
+    }
+)
 class TestBulkOperationsValidation(BaseSchemaIntegrationTest):
     """Тесты валидации при массовых операциях.
     
@@ -329,6 +416,23 @@ class TestBulkOperationsValidation(BaseSchemaIntegrationTest):
         self.assertGreater(invalid_count, 0, "Должны быть невалидные записи")
 
 
+@test_context(
+    purpose="Тестирует backward compatibility при эволюции схем датасетов",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.fixtures.test_data_factories.ValidatedDataFactory",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении стратегии версионирования схем или правил совместимости",
+        "when_to_delete": "Если отказались от поддержки backward compatibility схем",
+        "when_to_add": "При добавлении новых механизмов миграции или версионирования схем"
+    }
+)
 class TestSchemaEvolution(BaseSchemaIntegrationTest):
     """Тесты совместимости при изменении схем.
     
@@ -366,6 +470,23 @@ class TestSchemaEvolution(BaseSchemaIntegrationTest):
             self.fail("Схема не должна отклонять данные с дополнительными полями")
 
 
+@test_context(
+    purpose="Тестирует производительность валидации схем с benchmark минимум 100 записей/сек",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.fixtures.test_data_factories.ValidatedDataFactory",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "validation", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении производительности валидации или benchmark требований",
+        "when_to_delete": "Если performance тесты перенесены в отдельный набор тестов",
+        "when_to_add": "При добавлении новых benchmark тестов или метрик производительности"
+    }
+)
 class TestValidationPerformance(BaseSchemaIntegrationTest):
     """Тесты производительности валидации.
     
@@ -409,6 +530,21 @@ class TestValidationPerformance(BaseSchemaIntegrationTest):
             print(f"\nПроизводительность валидации: {items_per_second:.0f} записей/сек")
 
 
+@test_context(
+    purpose="Тестирует качество и информативность сообщений об ошибках валидации",
+    covers=["b3sdk.types.exceptions.DatasetFieldValidationError"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении формата сообщений об ошибках или локализации",
+        "when_to_delete": "Если качество сообщений проверяется в других местах",
+        "when_to_add": "При добавлении новых типов ошибок или языковых локализаций"
+    }
+)
 class TestErrorMessages(BaseSchemaIntegrationTest):
     """Тесты качества сообщений об ошибках.
     
@@ -462,6 +598,21 @@ class TestErrorMessages(BaseSchemaIntegrationTest):
             self.assertIn(valid_value, str(error.message))
 
 
+@test_context(
+    purpose="Тестирует отклонение устаревшего API model_name и требование dataset_code",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.SchemaNotFoundError",
+        "tests.integration.utils.base_test_classes.BaseIntegrationTestCase"
+    ],
+    patterns=["integration", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При удалении устаревшего API или изменении стратегии deprecation",
+        "when_to_delete": "Когда устаревший API полностью удален из кодовой базы",
+        "when_to_add": "При появлении новых устаревших API элементов"
+    }
+)
 class TestDeprecatedAPICompliance(BaseSchemaIntegrationTest):
     """Тесты на отсутствие использования устаревшего API.
     

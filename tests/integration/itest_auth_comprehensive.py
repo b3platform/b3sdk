@@ -21,6 +21,7 @@
 import unittest
 from unittest.mock import patch
 from unittest import skipIf
+from tests import test_context
 
 # Проверка доступности зависимостей
 try:
@@ -82,6 +83,26 @@ def require_real_server(test_func):
     )(test_func)
 
 
+@test_context(
+    purpose="Тестирует авторизацию через credentials с проверкой валидных и невалидных данных",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.NetworkError",
+        "tests.integration.utils.base_test_classes.AuthTestCase",
+        "tests.integration.itest_data_factory.AuthType",
+        "tests.integration.utils.helpers.assert_api_call_succeeds",
+        "tests.integration.utils.infrastructure.AuthenticationTestHarness",
+        "unittest.mock.patch"
+    ],
+    patterns=["integration", "auth", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики авторизации через credentials или добавлении новых методов валидации",
+        "when_to_delete": "Если авторизация через credentials больше не поддерживается",
+        "when_to_add": "При добавлении новых сценариев авторизации или дополнительных проверок безопасности"
+    }
+)
 class TestCredentialsAuthentication(AuthTestCase):
     """Тесты авторизации через логин/пароль."""
 
@@ -192,6 +213,26 @@ class TestCredentialsAuthentication(AuthTestCase):
             self.assertApiResponseValid(response)
 
 
+@test_context(
+    purpose="Тестирует JWT авторизацию с валидацией токенов и обработкой истечения",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.TokenExpiredError",
+        "tests.integration.utils.base_test_classes.AuthTestCase",
+        "tests.integration.itest_data_factory.AuthType",
+        "tests.integration.utils.helpers.assert_api_call_succeeds",
+        "tests.integration.utils.infrastructure.AuthenticationTestHarness",
+        "unittest.skipIf"
+    ],
+    patterns=["integration", "auth", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении JWT алгоритмов, добавлении новых полей в payload или изменении логики валидации токенов",
+        "when_to_delete": "Если JWT авторизация исключена из SDK или заменена другим механизмом",
+        "when_to_add": "При поддержке новых JWT алгоритмов или дополнительных проверок безопасности токенов"
+    }
+)
 class TestJWTAuthentication(AuthTestCase):
     """Тесты JWT авторизации."""
 
@@ -292,6 +333,25 @@ class TestJWTAuthentication(AuthTestCase):
             pass
 
 
+@test_context(
+    purpose="Тестирует авторизацию через Bearer токен с валидацией токена",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.utils.base_test_classes.AuthTestCase",
+        "tests.integration.itest_data_factory.AuthType",
+        "tests.integration.utils.helpers.assert_api_call_succeeds",
+        "tests.integration.utils.infrastructure.AuthenticationTestHarness",
+        "unittest.skipIf"
+    ],
+    patterns=["integration", "auth", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении формата Bearer токенов или добавлении дополнительной валидации",
+        "when_to_delete": "Если авторизация через готовые токены больше не поддерживается",
+        "when_to_add": "При поддержке новых типов токенов или дополнительных методов валидации"
+    }
+)
 class TestTokenAuthentication(AuthTestCase):
     """Тесты авторизации через готовый токен."""
 
@@ -365,6 +425,25 @@ class TestTokenAuthentication(AuthTestCase):
         )
 
 
+@test_context(
+    purpose="Тестирует устойчивость авторизации к сетевым проблемам и retry механизмы",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.utils.base_test_classes.AuthTestCase",
+        "tests.integration.utils.infrastructure.NetworkResiliencePatterns",
+        "tests.integration.utils.helpers.retry_on_failure",
+        "unittest.mock.patch"
+    ],
+    patterns=["integration", "auth", "transport", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении retry логики, таймаутов или добавлении новых паттернов устойчивости",
+        "when_to_delete": "Если устойчивость к сетевым проблемам перенесена на уровень транспорта",
+        "when_to_add": "При добавлении новых типов сетевых ошибок или механизмов восстановления"
+    }
+)
 class TestNetworkResilienceAndErrorHandling(AuthTestCase):
     """Тесты устойчивости к сетевым проблемам и обработки ошибок."""
 
@@ -476,6 +555,25 @@ class TestNetworkResilienceAndErrorHandling(AuthTestCase):
                         )
 
 
+@test_context(
+    purpose="Тестирует граничные случаи авторизации и конфликты между провайдерами",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.utils.base_test_classes.AuthTestCase",
+        "tests.integration.itest_data_factory.AuthType",
+        "unittest.mock.patch",
+        "threading",
+        "queue"
+    ],
+    patterns=["integration", "auth", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики разрешения конфликтов между провайдерами или добавлении новых edge cases",
+        "when_to_delete": "Если упрощена архитектура авторизации и исключены множественные провайдеры",
+        "when_to_add": "При добавлении новых провайдеров авторизации или обнаружении новых граничных случаев"
+    }
+)
 class TestAuthenticationEdgeCases(AuthTestCase):
     """Тесты edge cases авторизации."""
 

@@ -39,6 +39,7 @@ from b3sdk.types.exceptions import (
     NotFoundError,
     PermissionError
 )
+from tests import test_context
 
 # Абсолютные импорты для правильной работы
 try:
@@ -504,6 +505,26 @@ class EdgeCasesTestCase(DataTestCase):
                     safe_execute(lambda: conn.close())
 
 
+@test_context(
+    purpose="Тестирует граничные значения для всех числовых типов данных с systematic boundary testing",
+    covers=["b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.EdgeCasesTestCase",
+        "tests.integration.itest_data_factory.EdgeCaseDataFactory",
+        "tests.integration.utils.helpers.assert_validation_error"
+    ],
+    patterns=["integration", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении валидации числовых типов или добавлении новых граничных условий",
+        "when_to_delete": "Если числовая валидация полностью переработана или перенесена на сервер",
+        "when_to_add": "При добавлении поддержки новых числовых типов или специфичных boundary cases",
+        "edge_cases": "Тестирует overflow, underflow, infinity, NaN, precision limits, type conversion errors",
+        "common_failures": "Изменения в Python numeric limits, новые типы данных, precision requirements"
+    }
+)
 class TestNumericBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование числовых граничных значений."""
 
@@ -577,6 +598,25 @@ class TestNumericBoundaries(EdgeCasesTestCase):
                         pass  # Ожидаемое поведение
 
 
+@test_context(
+    purpose="Тестирует граничные значения для строковых полей с Unicode, security и encoding testing",
+    covers=["b3sdk.core.validators"],
+    depends_on=[
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.EdgeCasesTestCase",
+        "tests.integration.itest_data_factory.EdgeCaseDataFactory",
+        "tests.integration.utils.helpers.assert_validation_error"
+    ],
+    patterns=["integration", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении string validation rules, добавлении новых security checks или Unicode support",
+        "when_to_delete": "Если string валидация переработана или security filtering изменен",
+        "when_to_add": "При добавлении новых типов полей, language support или security patterns",
+        "edge_cases": "Тестирует empty strings, unicode, emojis, control characters, SQL injection, XSS attempts",
+        "security_focus": "Проверяет защиту от injection attacks и malicious content"
+    }
+)
 class TestStringBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование строковых граничных значений."""
 
@@ -669,6 +709,24 @@ class TestStringBoundaries(EdgeCasesTestCase):
                 )
 
 
+@test_context(
+    purpose="Тестирует граничные значения для географических координат с precision и boundary testing",
+    covers=["b3sdk.core.validators"],
+    depends_on=[
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.utils.base_test_classes.EdgeCasesTestCase",
+        "tests.integration.itest_data_factory.EdgeCaseDataFactory", 
+        "tests.integration.utils.helpers.assert_coordinates_valid"
+    ],
+    patterns=["integration", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении coordinate validation, добавлении новых geographic projections или precision requirements",
+        "when_to_delete": "Если coordinate система переработана или validation logic изменен",
+        "when_to_add": "При поддержке новых coordinate systems, projections или geographic edge cases",
+        "edge_cases": "Тестирует poles, date line, null island, Web Mercator limits, precision boundaries",
+        "geographic_focus": "Покрывает специальные geographic locations и coordinate system edge cases"
+    }
+)
 class TestCoordinateBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование координатных граничных значений."""
 
@@ -745,6 +803,23 @@ class TestCoordinateBoundaries(EdgeCasesTestCase):
                 self.assertAlmostEqual(returned_lon, lon, places=10)
 
 
+@test_context(
+    purpose="Тестирует граничные значения для datetime полей с epoch limits и timestamp boundaries",
+    covers=["b3sdk.core.validators"],
+    depends_on=[
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.utils.base_test_classes.EdgeCasesTestCase",
+        "tests.integration.itest_data_factory.EdgeCaseDataFactory"
+    ],
+    patterns=["integration", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении datetime validation rules, добавлении timezone support или timestamp limits",
+        "when_to_delete": "Если datetime handling переработан или business rules изменены",
+        "when_to_add": "При поддержке новых datetime formats, timezones или business date rules",
+        "edge_cases": "Тестирует Unix epoch, Y2K, 32-bit limits, leap years, timezone transitions",
+        "timestamp_focus": "Покрывает significant datetime milestones и system limitations"
+    }
+)
 class TestDateTimeBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование граничных значений дат и времени."""
 
@@ -801,6 +876,33 @@ class TestDateTimeBoundaries(EdgeCasesTestCase):
             )
 
 
+@test_context(
+    purpose="Тестирует обработку некорректных данных и resource exhaustion scenarios для безопасности",
+    covers=[
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QueryBuilder"
+    ],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.NotFoundError",
+        "unittest.mock.patch",
+        "tests.integration.utils.base_test_classes.EdgeCasesTestCase",
+        "tests.integration.itest_data_factory.EdgeCaseDataFactory",
+        "tests.integration.utils.helpers.safe_execute",
+        "tests.integration.utils.helpers.measure_time"
+    ],
+    patterns=["integration", "error-handling", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении JSON parsing, добавлении resource limits или security hardening",
+        "when_to_delete": "Если malformed data handling переработан или resource management изменен", 
+        "when_to_add": "При добавлении новых data formats, resource types или attack vectors",
+        "edge_cases": "Тестирует malformed JSON, deep nesting, memory exhaustion, complex queries",
+        "security_focus": "Проверяет защиту от DoS attacks через resource exhaustion"
+    }
+)
 class TestMalformedDataHandling(EdgeCasesTestCase):
     """Comprehensive тестирование обработки некорректных данных."""
 
@@ -871,6 +973,25 @@ class TestMalformedDataHandling(EdgeCasesTestCase):
                             self.skipTest("Test dataset недоступен")
 
 
+@test_context(
+    purpose="Тестирует целостность данных в граничных условиях с consistency проверками",
+    covers=["b3sdk.core.validators"],
+    depends_on=[
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.utils.base_test_classes.EdgeCasesTestCase",
+        "tests.integration.itest_data_factory.EdgeCaseDataFactory",
+        "tests.integration.utils.helpers.assert_coordinates_valid",
+        "tests.integration.utils.helpers.assert_data_structure_valid"
+    ],
+    patterns=["integration", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении data consistency rules, добавлении integrity constraints или validation logic",
+        "when_to_delete": "Если data integrity approach переработан или validation architecture изменена",
+        "when_to_add": "При добавлении новых data types, integrity rules или consistency requirements",
+        "edge_cases": "Тестирует null values, extreme ranges, unicode consistency, type mixing",
+        "consistency_focus": "Проверяет data integrity под edge conditions и boundary stress"
+    }
+)
 class TestDataIntegrityBoundaries(EdgeCasesTestCase):
     """Comprehensive тестирование границ целостности данных."""
 
