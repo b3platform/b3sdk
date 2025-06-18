@@ -4,9 +4,27 @@
 Проверяет корректное преобразование None в "null" при генерации URL параметров.
 """
 import unittest
+from tests import test_context
 from b3sdk.core.query_builder import FilterCondition
 
 
+@test_context(
+    purpose="Тестирует обработку None значений в списках для __in и __not_in lookups",
+    covers=["b3sdk.core.query_builder.FilterCondition"],
+    depends_on=[
+        "b3sdk.core.query_builder.FilterCondition",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.core.dataset_registry.DatasetRegistry"
+    ],
+    patterns=["unit", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении логики обработки None в FilterCondition или добавлении новых lookups",
+        "when_to_delete": "Если отказались от поддержки None значений в списковых lookups",
+        "when_to_add": "При добавлении поддержки None в других типах lookups или новых edge cases",
+        "edge_cases": "Проверяет None в списках, смешанные типы, пустые списки, специальные символы"
+    }
+)
 class TestNoneInLists(unittest.TestCase):
     """Тесты обработки None в списках для lookups."""
     
