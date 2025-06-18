@@ -42,7 +42,7 @@ from b3sdk.types.exceptions import (
 from tests.integration.utils.base_test_classes import (
     AuthTestCase
 )
-from tests.integration.itest_data_factory import (
+from tests.integration.data_factory import (
     AuthType
 )
 from tests.integration.utils.helpers import (

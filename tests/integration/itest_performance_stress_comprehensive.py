@@ -57,7 +57,7 @@ try:
         QueryTestCase,
         parametrized_test
     )
-    from tests.integration.itest_data_factory import (
+    from tests.integration.data_factory import (
         TestDataFactory,
         DatasetType,
         AuthType,
@@ -78,7 +78,7 @@ except ImportError:
         QueryTestCase,
         parametrized_test
     )
-    from tests.integration.itest_data_factory import (
+    from tests.integration.data_factory import (
         TestDataFactory,
         DatasetType,
         AuthType,

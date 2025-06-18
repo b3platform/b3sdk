@@ -37,7 +37,7 @@ from b3sdk.types.exceptions import (
 
 # Абсолютные импорты для правильной работы
 try:
-    from tests.integration.itest_data_factory import (
+    from tests.integration.data_factory import (
         TestDataFactory,
         TestUser,
         TestDataset,

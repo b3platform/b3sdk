@@ -38,7 +38,7 @@ from tests.integration.utils.base_test_classes import (
     parametrized_test,
     dataset_test
 )
-from tests.integration.itest_data_factory import (
+from tests.integration.data_factory import (
     DatasetType
 )
 from tests.integration.utils.helpers import (
