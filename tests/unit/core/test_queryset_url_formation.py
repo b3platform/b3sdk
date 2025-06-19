@@ -152,6 +152,7 @@ class TestDatasetRepositoryQuerySetIntegration(unittest.TestCase):
         self.schema = Mock()
         self.schema.model_code = "waste_site"
         self.schema.validate_data = Mock()
+        self.schema.get_fields_names.return_value = ["id", "name", "status", "location"]  # Добавляем мок для get_fields_names
     
     def test_dataset_repository_filter_passes_full_dataset_code(self):
         """DatasetRepository.filter() должен передавать full_dataset_code в QuerySet."""
@@ -185,7 +186,7 @@ class TestDatasetRepositoryQuerySetIntegration(unittest.TestCase):
         self.transport.request.assert_called_with(
             'GET',
             '/api/wf__participant__participant/',
-            params={}
+            params={'query': '{id,name,status,location}'}  # Теперь all() добавляет все поля
         )
     
     def test_dataset_repository_search_passes_full_dataset_code(self):

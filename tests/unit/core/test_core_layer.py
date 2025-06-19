@@ -599,6 +599,7 @@ class TestDatasetRepository(BaseUnitTest):
         self.mock_schema.validate_data.return_value = None  # Валидация успешна
         self.mock_schema.dataset_code = TestDatasets.PARTICIPANTS.value
         self.mock_schema.model_code = "participants"  # DatasetRepository читает model_code
+        self.mock_schema.get_fields_names.return_value = ["id", "name", "inn", "is_active", "created_at"]  # Добавляем мок для get_fields_names
         
         # Создаём репозиторий
         self.repository = DatasetRepository(
