@@ -618,7 +618,16 @@ class QuerySet:
             
         Returns:
             Новый QuerySet с установленным лимитом
+            
+        Raises:
+            TypeError: Если count не является целым числом
+            ValueError: Если count отрицательный
         """
+        if not isinstance(count, int):
+            raise TypeError(f"Limit must be an integer, got {type(count).__name__}")
+        if count < 0:
+            raise ValueError(f"Limit must be non-negative, got {count}")
+        
         new_qs = QuerySet(self.full_dataset_code, self.transport)
         new_qs._filters = self._filters.copy()
         new_qs._excludes = self._excludes.copy()
