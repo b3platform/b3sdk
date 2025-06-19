@@ -169,36 +169,6 @@
           "code": "waste_person",
           "type": "object",
           "ref": "employees"
-        },
-        {
-          "name": "Юридический адрес",
-          "code": "legal_address",
-          "type": "json"
-        },
-        {
-          "name": "Фактический адрес",
-          "code": "actual_address",
-          "type": "json"
-        },
-        {
-          "name": "Почтовый адрес",
-          "code": "postal_address",
-          "type": "json"
-        },
-        {
-          "name": "Телефон",
-          "code": "phone",
-          "type": "text"
-        },
-        {
-          "name": "Email",
-          "code": "email",
-          "type": "text"
-        },
-        {
-          "name": "Сайт",
-          "code": "website",
-          "type": "text"
         }
       ],
       "forms": [

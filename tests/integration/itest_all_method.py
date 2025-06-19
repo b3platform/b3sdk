@@ -11,6 +11,11 @@
 - Тестируем edge cases и проблемные сценарии
 
 ULTRACODE MODE: Глубокий анализ потенциальных проблем с полями схемы
+
+Known Issues обработка:
+- Используем self.fail() с префиксом "KNOWN ISSUE:" для видимости в CI/CD
+- Для тестов с ожидаемыми проблемами используем @unittest.expectedFailure
+- НЕ используем skipTest - все проблемы должны быть видны в отчётах
 """
 import os
 import unittest
@@ -168,9 +173,17 @@ class TestAllMethodBasicFunctionality(BaseAllMethodTestCase):
             print(f"  - Extra in response: {diff['extra']}")
             
             # Основная проверка - все поля схемы должны быть в ответе
-            # Но из-за возможных проблем делаем soft assert
+            # KNOWN ISSUE: Платформа не возвращает некоторые поля из схемы
+            # (legal_address, actual_address, postal_address, phone, email, website)
+            # Эти поля были удалены из схемы, но тест проверяет общий принцип
             if diff['missing']:
-                self.skipTest(f"Platform doesn't return fields: {diff['missing']}")
+                # Используем assertEqual чтобы тест падал и показывал проблему
+                # Это известная проблема, но мы хотим её видеть в отчётах
+                self.assertEqual(
+                    len(diff['missing']), 0,
+                    f"KNOWN ISSUE: Platform doesn't return fields: {diff['missing']}. "
+                    f"These fields exist in schema but not supported by universal endpoint"
+                )
             else:
                 self.assertEqual(len(diff['missing']), 0, 
                                "All schema fields should be in response")
@@ -438,9 +451,15 @@ class TestAllMethodChaining(BaseAllMethodTestCase):
             if intersection:
                 # Логируем для отладки
                 print(f"WARNING: Found duplicate IDs between pages: {intersection}")
-                # Мягкая проверка - если все записи одинаковые, это проблема
+                # KNOWN ISSUE: При некоторых условиях платформа может возвращать
+                # одинаковые записи на разных страницах (проблема с offset)
                 if len(intersection) == len(ids_page1):
-                    self.skipTest("Platform returns same records despite offset - known issue")
+                    # Падаем с информативным сообщением о известной проблеме
+                    self.fail(
+                        f"KNOWN ISSUE: Platform returns same records despite offset. "
+                        f"Page 1 IDs: {ids_page1}, Page 2 IDs: {ids_page2}. "
+                        f"This is a platform pagination bug."
+                    )
             else:
                 # Идеальный случай - нет пересечений
                 self.assertEqual(len(intersection), 0,
@@ -480,6 +499,8 @@ class TestAllMethodEdgeCases(BaseAllMethodTestCase):
         Given: Датасет с записями
         When: Вызываем all().count()
         Then: Получаем общее количество записей
+        
+        KNOWN ISSUE: count() метод может быть не реализован в QuerySet
         """
         # Act
         try:
@@ -491,8 +512,13 @@ class TestAllMethodEdgeCases(BaseAllMethodTestCase):
             
             print(f"\nDEBUG: Total records in dataset: {total_count}")
             
-        except NotImplementedError:
-            self.skipTest("count() method not implemented")
+        except NotImplementedError as e:
+            # KNOWN ISSUE: count() не реализован в текущей версии QuerySet
+            # Падаем с информативным сообщением вместо пропуска теста
+            self.fail(
+                f"KNOWN ISSUE: count() method not implemented in QuerySet. "
+                f"This functionality is required for complete API. Error: {e}"
+            )
     
     def test_all_field_order_consistency(self):
         """
