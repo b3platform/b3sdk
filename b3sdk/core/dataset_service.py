@@ -293,6 +293,12 @@ class DatasetRepository:
         """
         from b3sdk.core.query_builder import QuerySet
         fields_names = self._schema.get_fields_names()
+        
+        # Всегда включаем id, даже если его нет в схеме
+        # Без id невозможна корректная пагинация и идентификация записей
+        if 'id' not in fields_names:
+            fields_names = ['id'] + fields_names
+            
         return QuerySet(self.full_dataset_code, self.transport).only(*fields_names)
     
     def simple_filter(self, **conditions) -> List[Dict[str, Any]]:
