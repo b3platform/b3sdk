@@ -292,8 +292,8 @@ class DatasetRepository:
             territories.all().limit(10).offset(20).execute()
         """
         from b3sdk.core.query_builder import QuerySet
-        
-        return QuerySet(self.full_dataset_code, self.transport)
+        fields_names = self._schema.get_fields_names()
+        return QuerySet(self.full_dataset_code, self.transport).only(*fields_names)
     
     def simple_filter(self, **conditions) -> List[Dict[str, Any]]:
         """
