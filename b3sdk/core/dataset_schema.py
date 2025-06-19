@@ -66,6 +66,19 @@ class DatasetSchema:
             self._fields_cache = self._build_fields()
         return self._fields_cache
     
+    def get_fields_names(self) -> List[str]:
+        """
+        Возвращает список кодов (имен) полей датасета.
+        
+        Returns:
+            Список строк с кодами полей в порядке их определения в схеме
+            
+        Example:
+            >>> schema.get_fields_names()
+            ['id', 'name', 'description', 'is_active']
+        """
+        return [field.code for field in self.get_fields()]
+    
     def validate_data(self, data: Dict[str, Any], partial: bool = False) -> None:
         """
         Валидирует данные по схеме.

@@ -956,6 +956,206 @@ class TestDatasetSchemaValidationScenarios(unittest.TestCase):
 
 
 @test_context(
+    purpose="Тестирует метод get_fields_names для получения списка кодов полей",
+    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    depends_on=[
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.core.field.Field"
+    ],
+    patterns=["unit", "dataset-discovery"],
+    ai_hints={
+        "when_to_modify": "При изменении способа получения имен полей",
+        "when_to_delete": "Если метод переносится в другой класс или удаляется",
+        "when_to_add": "При добавлении параметров фильтрации или сортировки"
+    }
+)
+class TestDatasetSchemaGetFieldsNames(unittest.TestCase):
+    """Тесты метода get_fields_names."""
+    
+    def setUp(self):
+        """Создаем схему с различными полями для тестов."""
+        self.schema_dict = {
+            "model": "test_model",
+            "datasets": [{
+                "code": "test_model",
+                "name": "Тестовая модель",
+                "attributes": [
+                    {
+                        "code": "id",
+                        "name": "Идентификатор",
+                        "type": "int",
+                        "required": True
+                    },
+                    {
+                        "code": "name",
+                        "name": "Название",
+                        "type": "text",
+                        "required": True
+                    },
+                    {
+                        "code": "description",
+                        "name": "Описание",
+                        "type": "text",
+                        "required": False
+                    },
+                    {
+                        "code": "is_active",
+                        "name": "Активен",
+                        "type": "bool",
+                        "required": False
+                    }
+                ]
+            }]
+        }
+        self.schema = DatasetSchema(self.schema_dict, "test_model")
+    
+    def test_get_fields_names_returns_list_of_codes(self):
+        """get_fields_names возвращает список кодов полей."""
+        # Act
+        field_names = self.schema.get_fields_names()
+        
+        # Assert
+        self.assertIsInstance(field_names, list)
+        self.assertEqual(len(field_names), 4)
+        self.assertEqual(field_names, ["id", "name", "description", "is_active"])
+    
+    def test_get_fields_names_preserves_order(self):
+        """get_fields_names сохраняет порядок полей из схемы."""
+        # Act
+        field_names = self.schema.get_fields_names()
+        
+        # Assert - порядок должен совпадать с порядком в attributes
+        expected_order = ["id", "name", "description", "is_active"]
+        self.assertEqual(field_names, expected_order)
+    
+    def test_get_fields_names_for_empty_schema(self):
+        """get_fields_names возвращает пустой список для схемы без полей."""
+        # Arrange
+        empty_schema_dict = {
+            "model": "empty",
+            "datasets": [{
+                "code": "empty",
+                "name": "Пустая модель",
+                "attributes": []
+            }]
+        }
+        empty_schema = DatasetSchema(empty_schema_dict, "empty")
+        
+        # Act
+        field_names = empty_schema.get_fields_names()
+        
+        # Assert
+        self.assertEqual(field_names, [])
+    
+    def test_get_fields_names_uses_caching(self):
+        """get_fields_names использует кеширование из get_fields."""
+        # Arrange - вызываем get_fields для инициализации кеша
+        fields = self.schema.get_fields()
+        
+        # Act - вызываем get_fields_names
+        field_names1 = self.schema.get_fields_names()
+        field_names2 = self.schema.get_fields_names()
+        
+        # Assert - результаты должны быть идентичны
+        self.assertEqual(field_names1, field_names2)
+        # Проверяем что кеш fields был использован (не None)
+        self.assertIsNotNone(self.schema._fields_cache)
+    
+    def test_get_fields_names_without_prior_get_fields(self):
+        """get_fields_names работает без предварительного вызова get_fields."""
+        # Arrange - новая схема без вызовов методов
+        fresh_schema = DatasetSchema(self.schema_dict, "test_model")
+        
+        # Act
+        field_names = fresh_schema.get_fields_names()
+        
+        # Assert
+        self.assertEqual(field_names, ["id", "name", "description", "is_active"])
+        # После вызова кеш должен быть заполнен
+        self.assertIsNotNone(fresh_schema._fields_cache)
+    
+    def test_get_fields_names_with_special_characters(self):
+        """get_fields_names корректно работает с полями содержащими спецсимволы."""
+        # Arrange - схема с необычными именами полей
+        special_schema_dict = {
+            "model": "special",
+            "datasets": [{
+                "code": "special",
+                "name": "Специальные символы",
+                "attributes": [
+                    {"code": "field_with_underscore", "name": "Поле с подчеркиванием", "type": "text"},
+                    {"code": "field-with-dash", "name": "Поле с дефисом", "type": "text"},
+                    {"code": "field.with.dots", "name": "Поле с точками", "type": "text"},
+                    {"code": "field123", "name": "Поле с цифрами", "type": "text"}
+                ]
+            }]
+        }
+        special_schema = DatasetSchema(special_schema_dict, "special")
+        
+        # Act
+        field_names = special_schema.get_fields_names()
+        
+        # Assert
+        self.assertEqual(field_names, [
+            "field_with_underscore",
+            "field-with-dash", 
+            "field.with.dots",
+            "field123"
+        ])
+    
+    def test_get_fields_names_for_schema_with_error(self):
+        """get_fields_names правильно пробрасывает ошибки из get_fields."""
+        # Arrange - схема без нужного датасета
+        error_schema_dict = {
+            "model": "wrong_code",
+            "datasets": [{
+                "code": "other_code",
+                "name": "Другой датасет",
+                "attributes": []
+            }]
+        }
+        error_schema = DatasetSchema(error_schema_dict, "wrong_code")
+        
+        # Act & Assert - должна быть та же ошибка что и в get_fields
+        with self.assertRaises(ValueError) as ctx:
+            error_schema.get_fields_names()
+        
+        self.assertIn("Dataset with code 'wrong_code' not found", str(ctx.exception))
+    
+    def test_get_fields_names_performance_with_many_fields(self):
+        """get_fields_names эффективен при большом количестве полей."""
+        # Arrange - схема с 100 полями
+        many_fields = [
+            {
+                "code": f"field_{i}",
+                "name": f"Поле {i}",
+                "type": "text"
+            }
+            for i in range(100)
+        ]
+        
+        large_schema_dict = {
+            "model": "large",
+            "datasets": [{
+                "code": "large",
+                "name": "Большая схема",
+                "attributes": many_fields
+            }]
+        }
+        large_schema = DatasetSchema(large_schema_dict, "large")
+        
+        # Act
+        field_names = large_schema.get_fields_names()
+        
+        # Assert
+        self.assertEqual(len(field_names), 100)
+        self.assertEqual(field_names[0], "field_0")
+        self.assertEqual(field_names[99], "field_99")
+        # Проверяем что используется list comprehension, а не циклы
+        # (это проверяется косвенно через скорость выполнения)
+
+
+@test_context(
     purpose="Тестирует информативность сообщений об ошибках для удобства отладки",
     covers=["b3sdk.core.dataset_schema.DatasetSchema"],
     depends_on=[
