@@ -22,8 +22,27 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 
 from b3sdk import B3Client
 from b3sdk.types.exceptions import NetworkError, ValidationError, AuthenticationError
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовую настройку для интеграционных тестов collection lookups операторов",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "auth", "configuration"],
+    ai_hints={
+        "when_to_modify": "При изменении настройки интеграционных тестов или аутентификации",
+        "when_to_delete": "Если изменится архитектура базовых классов тестов",
+        "when_to_add": "При необходимости базового класса для других collection lookup тестов",
+        "common_failures": "Проблемы с доступностью тестового сервера или неверные credentials"
+    }
+)
 class CollectionLookupsTestBase(unittest.TestCase):
     """Base class for collection lookups integration tests."""
     
@@ -127,6 +146,22 @@ class CollectionLookupsTestBase(unittest.TestCase):
             )
 
 
+@test_context(
+    purpose="Тестирует collection lookup оператор __in для фильтрации по списку значений",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.client.B3Client",
+        "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
+    ],
+    patterns=["integration", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении логики фильтрации __in или добавлении новых типов данных для фильтрации",
+        "when_to_delete": "Если оператор __in будет удален из QuerySet API",
+        "when_to_add": "При добавлении поддержки новых типов данных в __in операторе",
+        "edge_cases": "Пустые списки, одиночные значения, большие списки значений"
+    }
+)
 class TestInLookup(CollectionLookupsTestBase):
     """Test cases for __in lookup operator."""
     
@@ -212,6 +247,22 @@ class TestInLookup(CollectionLookupsTestBase):
             self._assert_all_in(results, "id", large_id_list)
 
 
+@test_context(
+    purpose="Тестирует collection lookup оператор __not_in для исключения значений из результатов",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.client.B3Client",
+        "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
+    ],
+    patterns=["integration", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении логики исключения __not_in или обработки пустых списков",
+        "when_to_delete": "Если оператор __not_in будет удален из QuerySet API",
+        "when_to_add": "При добавлении новых сценариев исключения или валидации для __not_in",
+        "common_failures": "Проблемы с серверной поддержкой __not_in оператора"
+    }
+)
 class TestNotInLookup(CollectionLookupsTestBase):
     """Test cases for __not_in lookup operator."""
     
@@ -276,6 +327,22 @@ class TestNotInLookup(CollectionLookupsTestBase):
         pass
 
 
+@test_context(
+    purpose="Тестирует collection lookup оператор __range для фильтрации по диапазону значений",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.client.B3Client",
+        "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
+    ],
+    patterns=["integration", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении логики диапазонов __range или поддержки новых типов данных",
+        "when_to_delete": "Если оператор __range будет удален из QuerySet API",
+        "when_to_add": "При добавлении поддержки дат/времени или других типов в __range операторе",
+        "edge_cases": "Одинаковые границы диапазона, граничные значения, обратный порядок границ"
+    }
+)
 class TestRangeLookup(CollectionLookupsTestBase):
     """Test cases for __range lookup operator."""
     
@@ -356,6 +423,22 @@ class TestRangeLookup(CollectionLookupsTestBase):
                                  f"Boundary value {boundary_id} should be included in range")
 
 
+@test_context(
+    purpose="Тестирует комбинирование множественных collection lookup операторов в одном запросе",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.client.B3Client",
+        "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики комбинирования операторов или приоритетов фильтров",
+        "when_to_delete": "Если возможность комбинирования collection lookups будет удалена",
+        "when_to_add": "При добавлении новых комбинаций операторов или сложных сценариев фильтрации",
+        "performance_notes": "Проверка влияния множественных фильтров на производительность запросов"
+    }
+)
 class TestCombinedCollectionLookups(CollectionLookupsTestBase):
     """Test cases for combining multiple collection lookups."""
     
@@ -426,6 +509,23 @@ class TestCombinedCollectionLookups(CollectionLookupsTestBase):
                     self.assertTrue(result["is_active"], "All results should be active")
 
 
+@test_context(
+    purpose="Тестирует валидацию параметров и обработку ошибок для collection lookup операторов",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.client.B3Client",
+        "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
+    ],
+    patterns=["integration", "query-building", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении правил валидации параметров или типов исключений",
+        "when_to_delete": "Если валидация будет перенесена на другой уровень архитектуры",
+        "when_to_add": "При добавлении новых типов валидации или обработки граничных случаев",
+        "edge_cases": "Некорректные типы параметров, None значения, пустые коллекции"
+    }
+)
 class TestCollectionLookupsValidation(CollectionLookupsTestBase):
     """Test cases for validation and error handling."""
     
@@ -472,6 +572,24 @@ class TestCollectionLookupsValidation(CollectionLookupsTestBase):
             pass
 
 
+@test_context(
+    purpose="Тестирует производительность и лимиты для collection lookup операторов",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.client.B3Client",
+        "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении лимитов производительности или таймаутов запросов",
+        "when_to_delete": "Если тесты производительности будут вынесены в отдельный набор",
+        "when_to_add": "При добавлении новых метрик производительности или сценариев нагрузки",
+        "performance_notes": "Мониторинг времени выполнения запросов и лимитов URL длины"
+    }
+)
 class TestCollectionLookupsPerformance(CollectionLookupsTestBase):
     """Test cases for performance and limits."""
     

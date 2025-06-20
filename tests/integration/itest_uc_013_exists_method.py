@@ -24,6 +24,7 @@ from unittest.mock import patch, Mock
 from typing import Dict, Any, Tuple
 import threading
 
+from tests import test_context
 from b3sdk import B3Client
 from b3sdk.types.exceptions import (
     NetworkError,
@@ -32,6 +33,25 @@ from b3sdk.types.exceptions import (
 )
 
 
+@test_context(
+    purpose="Тестирует базовый функционал для интеграционных тестов exists() с реальными HTTP запросами",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "crud", "configuration"],
+    ai_hints={
+        "when_to_modify": "При изменении базовой логики интеграционных тестов или B3Client API",
+        "when_to_delete": "Если интеграционные тесты exists() заменены unit тестами",
+        "when_to_add": "При добавлении новых helper методов для интеграционного тестирования"
+    }
+)
 class IntegrationTestBase(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов exists().
@@ -109,6 +129,20 @@ class IntegrationTestBase(unittest.TestCase):
         ]
 
 
+@test_context(
+    purpose="Тестирует базовую функциональность exists() - возврат boolean значений и согласованность с count()",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_013_exists_method.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики exists() или типов возвращаемых значений",
+        "when_to_delete": "Если базовая функциональность exists() перенесена в unit тесты",
+        "when_to_add": "При добавлении новых базовых проверок exists() метода"
+    }
+)
 class TestExistsBasicFunctionality(IntegrationTestBase):
     """Тесты базовой функциональности exists()."""
     
@@ -193,6 +227,20 @@ class TestExistsBasicFunctionality(IntegrationTestBase):
                         "exists() should be consistent between calls")
 
 
+@test_context(
+    purpose="Тестирует exists() с различными фильтрами, exclude и Django-style lookups",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_013_exists_method.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых типов фильтров или Django lookups",
+        "when_to_delete": "Если фильтрация в exists() заменена другим механизмом",
+        "when_to_add": "При поддержке новых операторов фильтрации или типов поиска"
+    }
+)
 class TestExistsWithFiltering(IntegrationTestBase):
     """Тесты exists() с различными фильтрами."""
     
@@ -295,6 +343,20 @@ class TestExistsWithFiltering(IntegrationTestBase):
                         "Contradicting filters should return False")
 
 
+@test_context(
+    purpose="Тестирует граничные случаи exists() - игнорирование limit/offset/only и цепочки методов",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_013_exists_method.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении поведения exists() с limit/offset/only",
+        "when_to_delete": "Если граничные случаи exists() покрыты в unit тестах",
+        "when_to_add": "При добавлении новых методов QuerySet или их комбинаций"
+    }
+)
 class TestExistsEdgeCases(IntegrationTestBase):
     """Тесты граничных случаев для exists()."""
     
@@ -379,6 +441,20 @@ class TestExistsEdgeCases(IntegrationTestBase):
         # Результат зависит от данных, но не должно быть ошибок
 
 
+@test_context(
+    purpose="Тестирует производительность exists() в сравнении с count() и оптимизацию запросов",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_013_exists_method.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении алгоритма оптимизации exists() или добавлении бенчмарков",
+        "when_to_delete": "Если тесты производительности exists() перенесены в отдельный модуль",
+        "when_to_add": "При добавлении новых метрик производительности или сравнений с другими методами"
+    }
+)
 class TestExistsPerformance(IntegrationTestBase):
     """Тесты производительности exists()."""
     
@@ -452,6 +528,22 @@ class TestExistsPerformance(IntegrationTestBase):
                        "should complete within 5 seconds")
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок в exists() - сетевые ошибки, таймауты и некорректные ответы",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "tests.integration.itest_uc_013_exists_method.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых типов ошибок или изменении стратегии их обработки",
+        "when_to_delete": "Если обработка ошибок exists() перенесена на уровень transport",
+        "when_to_add": "При поддержке новых типов сетевых ошибок или retry механизмов"
+    }
+)
 class TestExistsErrorHandling(IntegrationTestBase):
     """Тесты обработки ошибок в exists()."""
     

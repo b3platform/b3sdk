@@ -62,8 +62,30 @@ from b3sdk.types.exceptions import (
     B3SDKException,
     NotFoundError
 )
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовые helper методы для интеграционных тестов offset() в QuerySet",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError", 
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики настройки интеграционных тестов или helper методов",
+        "when_to_delete": "Если базовая логика интеграционных тестов перенесена в другое место",
+        "when_to_add": "При добавлении новых helper методов для интеграционного тестирования",
+        "common_failures": "Отсутствие credentials в .env, недоступность API, недостаточно тестовых данных"
+    }
+)
 class BaseOffsetIntegrationTest(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов offset().
@@ -231,6 +253,28 @@ class BaseOffsetIntegrationTest(unittest.TestCase):
         return time.time() - start
 
 
+@test_context(
+    purpose="Тестирует базовую функциональность метода offset() для пропуска записей в QuerySet",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError", 
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.integration.itest_uc_008_offset_method.BaseOffsetIntegrationTest"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении базовой логики метода offset() или его immutable поведения",
+        "when_to_delete": "Если метод offset() заменен другой реализацией пагинации",
+        "when_to_add": "При добавлении новых базовых сценариев использования offset()",
+        "edge_cases": "offset(0), offset(1), immutable поведение QuerySet"
+    }
+)
 class TestOffsetMethod(BaseOffsetIntegrationTest):
     """Основные тесты метода offset()."""
     
@@ -394,6 +438,28 @@ class TestOffsetMethod(BaseOffsetIntegrationTest):
         )
 
 
+@test_context(
+    purpose="Тестирует пагинацию с offset() и limit() для последовательного получения страниц данных",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException", 
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.integration.itest_uc_008_offset_method.BaseOffsetIntegrationTest"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики пагинации или комбинации offset() с limit()",
+        "when_to_delete": "Если пагинация заменена cursor-based подходом",
+        "when_to_add": "При добавлении новых сценариев пагинации или оптимизации страниц",
+        "edge_cases": "Неполные последние страницы, стабильная сортировка, отсутствие пересечений"
+    }
+)
 class TestOffsetPagination(BaseOffsetIntegrationTest):
     """Тесты пагинации с использованием offset."""
     
@@ -581,6 +647,28 @@ class TestOffsetPagination(BaseOffsetIntegrationTest):
         self._verify_no_overlap(first_50, remaining_records)
 
 
+@test_context(
+    purpose="Тестирует валидацию и обработку ошибок метода offset() для некорректных значений",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F", 
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.integration.itest_uc_008_offset_method.BaseOffsetIntegrationTest"
+    ],
+    patterns=["integration", "query-building", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении правил валидации offset() или обработки ошибок",
+        "when_to_delete": "Если валидация offset() перенесена на сервер или изменилась архитектура",
+        "when_to_add": "При добавлении новых типов валидации или обработки граничных случаев",
+        "edge_cases": "Отрицательные значения, float, string, None, очень большие offset"
+    }
+)
 class TestOffsetErrorHandling(BaseOffsetIntegrationTest):
     """Тесты обработки ошибок в методе offset()."""
     
@@ -742,6 +830,29 @@ class TestOffsetErrorHandling(BaseOffsetIntegrationTest):
                     )
 
 
+@test_context(
+    purpose="Тестирует продвинутые сценарии offset() с фильтрацией, сортировкой и производительностью",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.core.query_builder.QuerySet", 
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError",
+        "tests.integration.itest_uc_008_offset_method.BaseOffsetIntegrationTest"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При оптимизации производительности offset() или изменении цепочки методов QuerySet",
+        "when_to_delete": "Если продвинутые сценарии заменены другими подходами к оптимизации",
+        "when_to_add": "При добавлении новых комбинаций методов или метрик производительности",
+        "performance_notes": "Деградация производительности больших offset, метрики времени выполнения",
+        "edge_cases": "Цепочки filter().offset().limit(), переопределение offset, URL формирование"
+    }
+)
 class TestOffsetAdvanced(BaseOffsetIntegrationTest):
     """Продвинутые сценарии использования offset()."""
     

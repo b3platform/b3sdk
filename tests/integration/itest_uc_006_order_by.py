@@ -64,8 +64,33 @@ from b3sdk.types.exceptions import (
     B3SDKException,
     NotFoundError
 )
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовую инфраструктуру для интеграционных тестов сортировки QuerySet",
+    covers=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении архитектуры интеграционных тестов или добавлении новых helper методов",
+        "when_to_delete": "При переходе на другую базовую архитектуру тестирования",
+        "when_to_add": "При добавлении новых типов интеграционных тестов для QuerySet",
+        "performance_notes": "Содержит метрики производительности для мониторинга времени выполнения тестов"
+    }
+)
 class BaseOrderByIntegrationTest(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов order_by().
@@ -238,6 +263,29 @@ class BaseOrderByIntegrationTest(unittest.TestCase):
             )
 
 
+@test_context(
+    purpose="Тестирует сортировку QuerySet по одному полю в ascending и descending порядке",
+    covers=[
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики сортировки по одному полю или добавлении поддержки новых типов данных",
+        "when_to_delete": "При удалении поддержки order_by из QuerySet API",
+        "when_to_add": "При поддержке новых типов полей для сортировки",
+        "edge_cases": "Тестирует NULL значения, различные типы данных, пустые результаты"
+    }
+)
 class TestOrderBySingleField(BaseOrderByIntegrationTest):
     """Тесты сортировки по одному полю."""
     
@@ -381,6 +429,29 @@ class TestOrderBySingleField(BaseOrderByIntegrationTest):
             )
 
 
+@test_context(
+    purpose="Тестирует сортировку QuerySet по нескольким полям с разными направлениями",
+    covers=[
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики множественной сортировки или порядка приоритетов полей",
+        "when_to_delete": "При упрощении API до поддержки только одного поля сортировки",
+        "when_to_add": "При добавлении лимитов на количество полей или новых комбинаций направлений",
+        "edge_cases": "Тестирует переопределение сортировки, смешанные направления, группировку"
+    }
+)
 class TestOrderByMultipleFields(BaseOrderByIntegrationTest):
     """Тесты сортировки по нескольким полям."""
     
@@ -503,6 +574,29 @@ class TestOrderByMultipleFields(BaseOrderByIntegrationTest):
                 )
 
 
+@test_context(
+    purpose="Тестирует комбинирование order_by с другими методами QuerySet (filter, limit, offset)",
+    covers=[
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении порядка выполнения методов QuerySet или добавлении новых методов",
+        "when_to_delete": "При упрощении API до отдельных методов без chaining",
+        "when_to_add": "При добавлении новых методов в цепочку QuerySet",
+        "edge_cases": "Тестирует пагинацию с сортировкой, фильтрацию с сортировкой, порядок выполнения"
+    }
+)
 class TestOrderByChaining(BaseOrderByIntegrationTest):
     """Тесты комбинирования order_by с другими методами QuerySet."""
     
@@ -580,6 +674,29 @@ class TestOrderByChaining(BaseOrderByIntegrationTest):
                 )
 
 
+@test_context(
+    purpose="Тестирует валидацию параметров order_by и обработку ошибочных случаев",
+    covers=[
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "query-building", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении правил валидации полей или добавлении новых проверок",
+        "when_to_delete": "При переносе валидации на серверную сторону",
+        "when_to_add": "При добавлении новых типов валидации или специальных символов в именах полей",
+        "edge_cases": "Тестирует несуществующие поля, пустые параметры, специальные символы"
+    }
+)
 class TestOrderByValidation(BaseOrderByIntegrationTest):
     """Тесты валидации параметров order_by."""
     
@@ -638,6 +755,30 @@ class TestOrderByValidation(BaseOrderByIntegrationTest):
             self.skipTest(f"Платформа не поддерживает вложенные поля: {e}")
 
 
+@test_context(
+    purpose="Тестирует граничные случаи order_by: NULL значения, производительность, булевые поля",
+    covers=[
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении поведения с NULL значениями или добавлении оптимизаций производительности",
+        "when_to_delete": "При удалении поддержки сложных случаев сортировки",
+        "when_to_add": "При выявлении новых граничных случаев в production",
+        "edge_cases": "Тестирует все NULL значения, множественные поля, булевые поля, производительность",
+        "performance_notes": "Включает тесты производительности для сортировки по многим полям"
+    }
+)
 class TestOrderByEdgeCases(BaseOrderByIntegrationTest):
     """Тесты граничных случаев order_by."""
     

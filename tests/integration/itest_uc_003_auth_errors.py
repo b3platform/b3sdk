@@ -26,6 +26,7 @@ from unittest.mock import patch, Mock
 from contextlib import contextmanager
 import httpx
 
+from tests import test_context
 from b3sdk import B3Client
 from b3sdk.types.exceptions import (
     AuthenticationError,
@@ -49,6 +50,27 @@ AUTH_ERROR_KEYWORDS = ["token", "auth", "credentials", "401"]
 RATE_LIMIT_KEYWORDS = ["token", "429", "many", "requests"]
 
 
+@test_context(
+    purpose="Тестирует базовую функциональность для проверки ошибок авторизации в B3SDK",
+    covers=["b3sdk.client.B3Client", "b3sdk.types.exceptions"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.InvalidCredentialsError",
+        "unittest.mock.Mock",
+        "unittest.TestCase",
+        "httpx"
+    ],
+    patterns=["integration", "auth", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении механизмов обработки ошибок авторизации или структуры исключений",
+        "when_to_delete": "Если изменится подход к интеграционному тестированию ошибок",
+        "when_to_add": "При добавлении новых типов ошибок авторизации или новых helper методов",
+        "technical_debt": "CredentialsAuthProvider использует lazy loading - токен получается при первом запросе"
+    }
+)
 class AuthErrorTestBase(unittest.TestCase):
     """
     Базовый класс для тестов ошибок авторизации.
@@ -195,6 +217,23 @@ class AuthErrorTestBase(unittest.TestCase):
         return mock_response
 
 
+@test_context(
+    purpose="Тестирует основные ошибки авторизации при неверных credentials в B3SDK",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.itest_uc_003_auth_errors.AuthErrorTestBase"
+    ],
+    patterns=["integration", "auth", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики валидации credentials или обработки 401 ошибок",
+        "when_to_delete": "Если авторизация будет перенесена на другой уровень или изменится API",
+        "when_to_add": "При добавлении новых типов credentials или способов авторизации",
+        "edge_cases": "Пустые credentials, несуществующие пользователи, неверные пароли",
+        "common_failures": "Изменение формата ответа сервера при ошибках авторизации"
+    }
+)
 class TestBasicAuthenticationErrors(AuthErrorTestBase):
     """Тесты основных ошибок авторизации при неверных credentials."""
     
@@ -296,6 +335,26 @@ class TestBasicAuthenticationErrors(AuthErrorTestBase):
         self.assertIn("token", str(cm.exception).lower())
 
 
+@test_context(
+    purpose="Тестирует обработку сетевых ошибок при авторизации в B3SDK",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.mock.patch",
+        "tests.integration.itest_uc_003_auth_errors.AuthErrorTestBase",
+        "httpx.TimeoutException",
+        "httpx.ConnectError"
+    ],
+    patterns=["integration", "auth", "transport", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки сетевых ошибок или добавлении retry логики",
+        "when_to_delete": "Если сетевые ошибки будут обрабатываться на другом уровне",
+        "when_to_add": "При появлении новых типов сетевых ошибок или изменении httpx",
+        "technical_debt": "Все сетевые ошибки оборачиваются в AuthenticationError вместо NetworkError",
+        "common_failures": "Изменения в httpx API или структуре исключений"
+    }
+)
 class TestNetworkErrors(AuthErrorTestBase):
     """Тесты различных сетевых ошибок при авторизации."""
     
@@ -398,6 +457,26 @@ class TestNetworkErrors(AuthErrorTestBase):
         self.assertIn("ssl", str(cm.exception).lower())
 
 
+@test_context(
+    purpose="Тестирует обработку невалидных форматов ответа сервера при авторизации",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "tests.integration.itest_uc_003_auth_errors.AuthErrorTestBase",
+        "httpx.HTTPStatusError"
+    ],
+    patterns=["integration", "auth", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении формата токена или структуры ответа API",
+        "when_to_delete": "Если валидация ответов будет перенесена на другой уровень",
+        "when_to_add": "При поддержке новых форматов токенов или дополнительных полей",
+        "technical_debt": "ValueError от json() не оборачивается в AuthenticationError",
+        "edge_cases": "Пустые ответы, HTML вместо JSON, отсутствующие поля, невалидный JSON"
+    }
+)
 class TestResponseFormatErrors(AuthErrorTestBase):
     """Тесты обработки невалидных форматов ответа от сервера."""
     
@@ -521,6 +600,26 @@ class TestResponseFormatErrors(AuthErrorTestBase):
             client._auth_provider.get_auth_headers()
 
 
+@test_context(
+    purpose="Тестирует механизмы повторных попыток при временных ошибках авторизации",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "tests.integration.itest_uc_003_auth_errors.AuthErrorTestBase",
+        "httpx.HTTPStatusError"
+    ],
+    patterns=["integration", "auth", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При реализации retry механизма или изменении политики повторных попыток",
+        "when_to_delete": "Если retry логика будет вынесена в отдельный компонент",
+        "when_to_add": "При добавлении новых типов временных ошибок или стратегий retry",
+        "technical_debt": "Retry механизм НЕ реализован в текущей версии SDK",
+        "edge_cases": "503 Service Unavailable, 429 Rate Limiting, временные сетевые сбои"
+    }
+)
 class TestRetryMechanisms(AuthErrorTestBase):
     """Тесты механизмов повторных попыток при временных ошибках."""
     

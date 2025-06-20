@@ -31,8 +31,24 @@ from b3sdk.types.exceptions import (
     B3SDKException,
     NotFoundError
 )
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовую инфраструктуру для интеграционных тестов count() метода",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "unittest.TestCase",
+        "unittest.SkipTest"
+    ],
+    patterns=["integration", "factory"],
+    ai_hints={
+        "when_to_modify": "При изменении общей логики интеграционных тестов или настройки окружения",
+        "when_to_delete": "Если все интеграционные тесты count() перенесены в другую архитектуру",
+        "when_to_add": "При создании новых типов интеграционных тестов для count() методов"
+    }
+)
 class IntegrationTestBase(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов count().
@@ -102,6 +118,20 @@ class IntegrationTestBase(unittest.TestCase):
         return result, duration
 
 
+@test_context(
+    purpose="Тестирует базовую функциональность метода count() QuerySet для подсчета записей",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository"
+    ],
+    patterns=["integration", "crud", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении базового API count() метода или типов возвращаемых данных",
+        "when_to_delete": "Если базовая функциональность count() кардинально изменилась",
+        "when_to_add": "При добавлении новых базовых функций count() или изменении сигнатуры метода"
+    }
+)
 class TestCountBasicFunctionality(IntegrationTestBase):
     """Тесты базовой функциональности count()."""
     
@@ -180,6 +210,20 @@ class TestCountBasicFunctionality(IntegrationTestBase):
                         "Count should be consistent between calls")
 
 
+@test_context(
+    purpose="Тестирует count() метод с фильтрацией и exclude условиями",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики фильтрации или добавлении новых Django-style lookups",
+        "when_to_delete": "Если система фильтрации полностью переработана",
+        "when_to_add": "При поддержке новых типов фильтров или операторов исключения"
+    }
+)
 class TestCountWithFiltering(IntegrationTestBase):
     """Тесты count() с различными фильтрами."""
     
@@ -270,6 +314,20 @@ class TestCountWithFiltering(IntegrationTestBase):
                                       f"Count with {lookup} should work")
 
 
+@test_context(
+    purpose="Тестирует граничные случаи count() метода с пустыми результатами и игнорированием limit/offset",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении поведения count() в граничных случаях или логики игнорирования limit/offset",
+        "when_to_delete": "Если поведение count() с пустыми результатами изменилось кардинально",
+        "when_to_add": "При обнаружении новых граничных случаев или особенностей работы count()"
+    }
+)
 class TestCountEdgeCases(IntegrationTestBase):
     """Тесты граничных случаев для count()."""
     
@@ -352,6 +410,21 @@ class TestCountEdgeCases(IntegrationTestBase):
                         "Count should ignore only() with multiple fields")
 
 
+@test_context(
+    purpose="Тестирует производительность count() метода и оптимизацию запросов",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении оптимизаций count() запросов или требований к производительности",
+        "when_to_delete": "Если оптимизация count() больше не актуальна или перенесена на уровень сервера",
+        "when_to_add": "При обнаружении новых проблем производительности или добавлении новых оптимизаций",
+        "performance_notes": "Проверяет что count() минимум в 2 раза быстрее execute() и укладывается в 5 секунд"
+    }
+)
 class TestCountPerformance(IntegrationTestBase):
     """Тесты производительности count()."""
     
@@ -429,6 +502,26 @@ class TestCountPerformance(IntegrationTestBase):
                        "should complete within 5 seconds")
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок в count() методе при сетевых сбоях и некорректных ответах API",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError",
+        "unittest.mock.Mock",
+        "unittest.mock.patch"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении стратегий обработки ошибок или добавлении новых типов исключений",
+        "when_to_delete": "Если обработка ошибок count() полностью переработана",
+        "when_to_add": "При появлении новых типов ошибок или сценариев сбоев в count() операциях",
+        "common_failures": "Сетевые ошибки, некорректные ответы API, несуществующие датасеты"
+    }
+)
 class TestCountErrorHandling(IntegrationTestBase):
     """Тесты обработки ошибок в count()."""
     

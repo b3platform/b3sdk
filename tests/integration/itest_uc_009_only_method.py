@@ -27,19 +27,22 @@ from tests import test_context
 
 
 @test_context(
-    purpose="Integration tests for UC-009: QuerySet.only() method for field selection",
-    covers=["b3sdk.core.query_builder.QuerySet.only", "b3sdk.core.dataset_service.DatasetRepository"],
+    purpose="Тестирует базовый функционал для integration тестов QuerySet.only() method",
+    covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet", 
-        "b3sdk.transport.http.HttpTransport",
-        "Platform API /api/datasets/*/data/"
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.mock.Mock",
+        "unittest.mock.patch",
+        "unittest.TestCase"
     ],
-    patterns=["integration", "query-building", "field-selection", "performance"],
+    patterns=["integration", "query-building"],
     ai_hints={
-        "when_to_modify": "When only() method behavior changes or new field selection features added",
-        "when_to_delete": "If only() method is removed or replaced with different approach",
-        "when_to_add": "When new edge cases discovered or performance optimizations implemented"
+        "when_to_modify": "При изменении базовой инфраструктуры тестирования или API клиента",
+        "when_to_delete": "Если логика базового тестирования переносится в другое место",
+        "when_to_add": "При добавлении новых общих методов для всех тестов only()"
     }
 )
 class OnlyTestBase(unittest.TestCase):
@@ -103,6 +106,20 @@ class OnlyTestBase(unittest.TestCase):
                   f"Avg payload: {sum(self.metrics['payload_sizes']) / len(self.metrics['payload_sizes']):.0f} bytes")
 
 
+@test_context(
+    purpose="Тестирует базовый функционал метода only() для выбора конкретных полей",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_009_only_method.OnlyTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики базового функционала only() или формата ответов",
+        "when_to_delete": "Если базовый функционал only() кардинально изменился",
+        "when_to_add": "При добавлении новых базовых сценариев выбора полей"
+    }
+)
 class TestBasicOnlyFunctionality(OnlyTestBase):
     """Test basic field selection with only() method."""
     
@@ -188,6 +205,20 @@ class TestBasicOnlyFunctionality(OnlyTestBase):
 
 
 
+@test_context(
+    purpose="Тестирует комбинации метода only() с filter(), order_by(), limit(), offset()",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_009_only_method.OnlyTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики комбинирования методов QuerySet",
+        "when_to_delete": "Если архитектура QuerySet изменилась и комбинации работают по-другому",
+        "when_to_add": "При добавлении новых методов QuerySet для комбинирования с only()"
+    }
+)
 class TestOnlyCombinations(OnlyTestBase):
     """Test only() method combined with other QuerySet methods."""
     
@@ -297,6 +328,20 @@ class TestOnlyCombinations(OnlyTestBase):
                 self.assertTrue(record['is_active'], "All records should be active")
 
 
+@test_context(
+    purpose="Тестирует поведение при множественных вызовах метода only() и переопределение",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_009_only_method.OnlyTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики переопределения в цепочке вызовов only()",
+        "when_to_delete": "Если множественные вызовы only() больше не поддерживаются",
+        "when_to_add": "При добавлении новых сценариев переопределения полей"
+    }
+)
 class TestOnlyOverrides(OnlyTestBase):
     """Test multiple only() calls and override behavior."""
     
@@ -370,6 +415,21 @@ class TestOnlyOverrides(OnlyTestBase):
         )
 
 
+@test_context(
+    purpose="Тестирует граничные случаи и обработку ошибок метода only()",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_009_only_method.OnlyTestBase"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении валидации полей или обработки ошибочных ситуаций",
+        "when_to_delete": "Если граничные случаи обрабатываются на другом уровне",
+        "when_to_add": "При обнаружении новых граничных случаев или типов ошибок"
+    }
+)
 class TestOnlyEdgeCases(OnlyTestBase):
     """Test edge cases and error handling for only() method."""
     
@@ -446,6 +506,20 @@ class TestOnlyEdgeCases(OnlyTestBase):
             )
 
 
+@test_context(
+    purpose="Тестирует производительность и оптимизацию размера ответа при использовании only()",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_009_only_method.OnlyTestBase"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении оптимизаций производительности или формата ответов",
+        "when_to_delete": "Если тесты производительности перенесены в отдельную категорию",
+        "when_to_add": "При добавлении новых метрик производительности или оптимизаций"
+    }
+)
 class TestOnlyPerformance(OnlyTestBase):
     """Test performance improvements with only() method."""
     
@@ -485,6 +559,21 @@ class TestOnlyPerformance(OnlyTestBase):
             print(f"Field reduction: {full_field_count} -> {limited_field_count}")
 
 
+@test_context(
+    purpose="Тестирует корректность формирования URL параметров для метода only()",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "unittest.mock.Mock",
+        "tests.integration.itest_uc_009_only_method.OnlyTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении формата URL параметров или HTTP API",
+        "when_to_delete": "Если формирование URL перенесено на другой уровень",
+        "when_to_add": "При добавлении новых параметров URL или изменении протокола"
+    }
+)
 class TestOnlyURLFormation(OnlyTestBase):
     """Test URL parameter formation for only() method."""
     

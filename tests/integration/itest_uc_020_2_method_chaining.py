@@ -17,8 +17,26 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 
 from b3sdk import B3Client, F
 from itest_uc_020_1_method_chaining import MethodChainingTestBase
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовые сценарии method chaining в QuerySet с простыми фильтрами и операциями",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
+    ],
+    patterns=["integration", "query-building", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении базовых методов QuerySet или логики chaining",
+        "when_to_delete": "Если базовый method chaining заменен другой архитектурой",
+        "when_to_add": "При добавлении новых базовых методов в QuerySet",
+        "edge_cases": "Простые фильтры, лимиты, логика AND для множественных фильтров"
+    }
+)
 class TestBasicChaining(MethodChainingTestBase):
     """Тесты для базовых сценариев method chaining."""
 
@@ -186,6 +204,23 @@ class TestBasicChaining(MethodChainingTestBase):
                     )
 
 
+@test_context(
+    purpose="Тестирует сложные реальные цепочки QuerySet запросов с множественными операциями",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
+    ],
+    patterns=["integration", "query-building", "crud", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении сложной логики QuerySet или добавлении новых операций",
+        "when_to_delete": "Если архитектура сложных запросов кардинально изменится",
+        "when_to_add": "При поддержке новых типов сложных операций или F expressions",
+        "performance_notes": "Проверяет время выполнения сложных запросов < 10 секунд"
+    }
+)
 class TestComplexChaining(MethodChainingTestBase):
     """Тесты для сложных реальных цепочек запросов."""
 
@@ -411,6 +446,23 @@ class TestComplexChaining(MethodChainingTestBase):
         # Сложные цепочки должны работать беспроблемно
 
 
+@test_context(
+    purpose="Тестирует динамическое конструирование QuerySet запросов с условной логикой",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
+    ],
+    patterns=["integration", "query-building", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении логики условного построения запросов или параметров",
+        "when_to_delete": "Если динамическое построение запросов больше не поддерживается",
+        "when_to_add": "При добавлении новых условий или сценариев фильтрации",
+        "edge_cases": "Обработка пустых параметров, различные роли пользователей, опциональные фильтры"
+    }
+)
 class TestConditionalChaining(MethodChainingTestBase):
     """Тесты для динамического конструирования запросов."""
 

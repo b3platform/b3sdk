@@ -30,8 +30,28 @@ from b3sdk.types.exceptions import (
     B3SDKException,
     ValidationError
 )
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовую инфраструктуру для интеграционных тестов F expressions",
+    covers=["b3sdk.client.B3Client", "b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "configuration"],
+    ai_hints={
+        "when_to_modify": "При изменении базовой логики интеграционных тестов или структуры test fixtures",
+        "when_to_delete": "Если интеграционные тесты заменены на mock-based unit тесты",
+        "when_to_add": "При добавлении новых типов интеграционных тестов F expressions",
+        "technical_debt": "Возможно стоит вынести общие методы в отдельный BaseIntegrationTest"
+    }
+)
 class IntegrationTestBase(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов F expressions.
@@ -116,6 +136,25 @@ class IntegrationTestBase(unittest.TestCase):
         return [80, 82, 83, 85]
 
 
+@test_context(
+    purpose="Тестирует базовые операторы сравнения (>, >=, <, <=, ==, !=) в F expressions",
+    covers=["b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_014_f_expressions.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики F expressions операторов или добавлении новых операторов сравнения",
+        "when_to_delete": "Если базовые операторы больше не поддерживаются в API",
+        "when_to_add": "При поддержке новых операторов сравнения или специфичных для домена операторов",
+        "edge_cases": "Проверяет граничные значения для числовых полей и корректность URL кодирования"
+    }
+)
 class TestFExpressionsBasicOperators(IntegrationTestBase):
     """Тесты базовых операторов сравнения в F expressions."""
     
@@ -243,6 +282,25 @@ class TestFExpressionsBasicOperators(IntegrationTestBase):
             self.assertEqual(record["status_id"], status)
 
 
+@test_context(
+    purpose="Тестирует Django-style lookups (__icontains, __startswith, __in, __range, __isnull) в F expressions",
+    covers=["b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_014_f_expressions.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых Django-style lookups или изменении их поведения",
+        "when_to_delete": "Если Django lookups заменены другим механизмом фильтрации",
+        "when_to_add": "При поддержке новых lookup типов или специфичных для домена фильтров",
+        "edge_cases": "Покрывает case-insensitive поиск, null проверки, и работу с массивами значений"
+    }
+)
 class TestFExpressionsLookups(IntegrationTestBase):
     """Тесты Django-style lookups в F expressions."""
     
@@ -391,6 +449,26 @@ class TestFExpressionsLookups(IntegrationTestBase):
                 self.assertLessEqual(record["id"], max_id)
 
 
+@test_context(
+    purpose="Тестирует комбинирование F expressions с kwargs и другими методами QuerySet",
+    covers=["b3sdk.core.field.F", "b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_014_f_expressions.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики комбинирования F expressions с другими QuerySet методами",
+        "when_to_delete": "Если механизм комбинирования упрощен или заменен",
+        "when_to_add": "При добавлении новых методов QuerySet или способов комбинирования условий",
+        "technical_debt": "Проверяет независимость порядка условий и правильность логики AND"
+    }
+)
 class TestFExpressionsCombinations(IntegrationTestBase):
     """Тесты комбинирования F expressions с другими методами."""
     
@@ -497,6 +575,25 @@ class TestFExpressionsCombinations(IntegrationTestBase):
                 )
 
 
+@test_context(
+    purpose="Тестирует граничные случаи F expressions (None, пустые строки, спецсимволы)",
+    covers=["b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_014_f_expressions.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки граничных случаев или добавлении новых edge cases",
+        "when_to_delete": "Если граничные случаи перенесены в unit тесты или больше не актуальны",
+        "when_to_add": "При обнаружении новых проблемных значений или специфичных для домена граничных случаев",
+        "edge_cases": "None значения, пустые строки, спецсимволы, unicode, заведомо несуществующие значения"
+    }
+)
 class TestFExpressionsEdgeCases(IntegrationTestBase):
     """Тесты граничных случаев F expressions."""
     
@@ -569,6 +666,27 @@ class TestFExpressionsEdgeCases(IntegrationTestBase):
                     self.assertTrue(record["is_active"])
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок в F expressions (недопустимые поля, lookups, сетевые ошибки)",
+    covers=["b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "tests.integration.itest_uc_014_f_expressions.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении типов ошибок или механизма их обработки в F expressions",
+        "when_to_delete": "Если обработка ошибок перенесена на уровень транспорта или клиента",
+        "when_to_add": "При добавлении новых типов ошибок или способов их обработки",
+        "common_failures": "Сетевые ошибки, недопустимые поля, неподдерживаемые lookups, ошибки сервера"
+    }
+)
 class TestFExpressionsErrors(IntegrationTestBase):
     """Тесты обработки ошибок в F expressions."""
     
@@ -627,6 +745,25 @@ class TestFExpressionsErrors(IntegrationTestBase):
                 self.dataset.filter(F("id") > 10).execute()
 
 
+@test_context(
+    purpose="Тестирует производительность и консистентность F expressions",
+    covers=["b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.core.field.F",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_014_f_expressions.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении требований к производительности или обнаружении деградации",
+        "when_to_delete": "Если производительность тесты перенесены в отдельный test suite",
+        "when_to_add": "При добавлении новых performance критериев или нагрузочных сценариев",
+        "performance_notes": "Отслеживает время выполнения простых и сложных запросов, консистентность результатов"
+    }
+)
 class TestFExpressionsPerformance(IntegrationTestBase):
     """Тесты производительности F expressions."""
     

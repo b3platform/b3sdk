@@ -25,8 +25,25 @@ from decimal import Decimal
 
 from b3sdk import B3Client, F
 from b3sdk.types.exceptions import ValidationError
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовую функциональность для интеграционных тестов метода .all()",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении базовой настройки интеграционных тестов",
+        "when_to_delete": "Если отказались от метода .all() или изменили архитектуру тестов",
+        "when_to_add": "При добавлении новых общих методов для тестирования запросов"
+    }
+)
 class BaseAllMethodTestCase(unittest.TestCase):
     """Базовый класс для тестирования метода .all()."""
     
@@ -90,6 +107,26 @@ class BaseAllMethodTestCase(unittest.TestCase):
         }
 
 
+@test_context(
+    purpose="Тестирует базовую функциональность метода .all() включая возврат всех полей схемы",
+    covers=[
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    depends_on=[
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "tests.integration.itest_all_method.BaseAllMethodTestCase"
+    ],
+    patterns=["integration", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении API метода .all() или структуры QuerySet",
+        "when_to_delete": "Если метод .all() удален или заменен другим подходом",
+        "when_to_add": "При добавлении новых базовых проверок для .all()",
+        "edge_cases": "Проверка несуществующих полей в платформе, known issues с полями схемы"
+    }
+)
 class TestAllMethodBasicFunctionality(BaseAllMethodTestCase):
     """Тесты базовой функциональности метода .all()."""
     
@@ -192,6 +229,27 @@ class TestAllMethodBasicFunctionality(BaseAllMethodTestCase):
             self.fail(f"Failed to analyze fields: {e}")
 
 
+@test_context(
+    purpose="Тестирует обработку проблемных сценариев с полями при использовании .all()",
+    covers=[
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.dataset_schema.DatasetSchema"
+    ],
+    depends_on=[
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk.core.field.Field",
+        "tests.integration.itest_all_method.BaseAllMethodTestCase"
+    ],
+    patterns=["integration", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки null значений или сложных типов полей",
+        "when_to_delete": "Если платформа стала гарантировать все поля из схемы",
+        "when_to_add": "При добавлении новых типов полей или edge cases",
+        "common_failures": "Платформа не возвращает некоторые поля из схемы",
+        "edge_cases": "Поля с >50% null значений, JSON/object/array типы"
+    }
+)
 class TestAllMethodFieldProblems(BaseAllMethodTestCase):
     """Тесты проблемных сценариев с полями."""
     
@@ -325,6 +383,22 @@ class TestAllMethodFieldProblems(BaseAllMethodTestCase):
                                 f"Array field {field_code} should be list")
 
 
+@test_context(
+    purpose="Тестирует производительность метода .all() по сравнению с .only()",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_all_method.BaseAllMethodTestCase"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При оптимизации производительности запросов или изменении лимитов",
+        "when_to_delete": "Если производительность больше не критична для .all()",
+        "when_to_add": "При добавлении новых метрик производительности",
+        "performance_notes": "Ожидается что .all() не более чем в 5 раз медленнее .only()"
+    }
+)
 class TestAllMethodPerformance(BaseAllMethodTestCase):
     """Тесты производительности метода .all()."""
     
@@ -367,6 +441,25 @@ class TestAllMethodPerformance(BaseAllMethodTestCase):
                         "Should get same number of records")
 
 
+@test_context(
+    purpose="Тестирует цепочки вызовов метода .all() с filter, order_by и пагинацией",
+    covers=[
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    depends_on=[
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_all_method.BaseAllMethodTestCase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении API цепочек методов или добавлении новых методов",
+        "when_to_delete": "Если отказались от fluent API",
+        "when_to_add": "При добавлении новых методов для цепочек",
+        "common_failures": "Known issue с пагинацией - платформа может возвращать дубликаты"
+    }
+)
 class TestAllMethodChaining(BaseAllMethodTestCase):
     """Тесты цепочек вызовов с .all()."""
     
@@ -472,6 +565,25 @@ class TestAllMethodChaining(BaseAllMethodTestCase):
                            "Both pages should have same fields")
 
 
+@test_context(
+    purpose="Тестирует граничные случаи использования метода .all()",
+    covers=[
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    depends_on=[
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_all_method.BaseAllMethodTestCase"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При добавлении новых edge cases или изменении поведения на границах",
+        "when_to_delete": "Если edge cases стали невозможны в новой архитектуре",
+        "when_to_add": "При обнаружении новых граничных сценариев",
+        "common_failures": "Known issue - count() может быть не реализован в QuerySet"
+    }
+)
 class TestAllMethodEdgeCases(BaseAllMethodTestCase):
     """Тесты граничных случаев."""
     

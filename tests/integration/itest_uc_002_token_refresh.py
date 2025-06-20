@@ -22,8 +22,31 @@ import httpx
 from b3sdk import B3Client
 from b3sdk.types.exceptions import AuthenticationError
 from b3sdk.transport.auth.credentials import CredentialsAuthProvider
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовый функционал для интеграционных тестов token refresh",
+    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "unittest.mock.Mock",
+        "unittest.mock.patch",
+        "httpx.Client",
+        "httpx.RequestError",
+        "time.time",
+        "threading.Lock"
+    ],
+    patterns=["integration", "auth"],
+    ai_hints={
+        "when_to_modify": "При изменении механизма аутентификации или логики refresh токенов",
+        "when_to_delete": "Если SDK перейдет на другой способ аутентификации без refresh токенов",
+        "when_to_add": "При добавлении новых способов аутентификации с refresh механизмом",
+        "common_failures": "Недоступность тестового сервера, изменение API endpoints"
+    }
+)
 class TokenRefreshIntegrationTestBase(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов token refresh.
@@ -177,6 +200,24 @@ class TokenRefreshIntegrationTestBase(unittest.TestCase):
         return RequestCapture()
 
 
+@test_context(
+    purpose="Тестирует успешное автоматическое обновление токена при приближении истечения",
+    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "tests.integration.itest_uc_002_token_refresh.TokenRefreshIntegrationTestBase",
+        "unittest.mock.Mock",
+        "time.time"
+    ],
+    patterns=["integration", "auth"],
+    ai_hints={
+        "when_to_modify": "При изменении логики автоматического refresh или порогов обновления",
+        "when_to_delete": "Если автоматический refresh будет убран из SDK",
+        "when_to_add": "При добавлении новых стратегий автоматического обновления токенов",
+        "edge_cases": "Граничные условия по времени (5 минут), кастомные refresh margins"
+    }
+)
 class TestAutomaticTokenRefresh(TokenRefreshIntegrationTestBase):
     """Тесты успешного автоматического обновления токена."""
     
@@ -315,6 +356,24 @@ class TestAutomaticTokenRefresh(TokenRefreshIntegrationTestBase):
         )
 
 
+@test_context(
+    purpose="Тестирует fallback сценарии при неудачном refresh токена",
+    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "tests.integration.itest_uc_002_token_refresh.TokenRefreshIntegrationTestBase",
+        "unittest.mock.Mock",
+        "time.time"
+    ],
+    patterns=["integration", "auth", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики fallback на полную переавторизацию",
+        "when_to_delete": "Если fallback механизм будет заменен другим подходом",
+        "when_to_add": "При добавлении новых fallback стратегий",
+        "common_failures": "Проблемы с сохранением credentials для повторной авторизации"
+    }
+)
 class TestRefreshFallbackScenarios(TokenRefreshIntegrationTestBase):
     """Тесты fallback сценариев при неудачном refresh."""
     
@@ -378,6 +437,23 @@ class TestRefreshFallbackScenarios(TokenRefreshIntegrationTestBase):
             self.assertEqual(request_data.get('password'), self.password)
 
 
+@test_context(
+    purpose="Тестирует управление состоянием токена после refresh",
+    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "tests.integration.itest_uc_002_token_refresh.TokenRefreshIntegrationTestBase",
+        "unittest.mock.Mock",
+        "time.time"
+    ],
+    patterns=["integration", "auth"],
+    ai_hints={
+        "when_to_modify": "При изменении структуры хранения токенов или добавлении новых полей",
+        "when_to_delete": "Если управление состоянием токена будет вынесено в отдельный компонент",
+        "when_to_add": "При добавлении новых аспектов состояния токена (например, scopes)"
+    }
+)
 class TestTokenStateManagement(TokenRefreshIntegrationTestBase):
     """Тесты управления состоянием токена."""
     
@@ -455,6 +531,28 @@ class TestTokenStateManagement(TokenRefreshIntegrationTestBase):
         self.assertEqual(final_token, new_token, "Токен не должен обновляться повторно")
 
 
+@test_context(
+    purpose="Тестирует thread-safety механизма refresh токена в многопоточной среде",
+    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "tests.integration.itest_uc_002_token_refresh.TokenRefreshIntegrationTestBase",
+        "unittest.mock.Mock",
+        "time.time",
+        "threading.Thread",
+        "threading.Lock",
+        "queue.Queue"
+    ],
+    patterns=["integration", "auth", "performance-critical"],
+    ai_hints={
+        "when_to_modify": "При изменении механизма синхронизации или threading.Lock",
+        "when_to_delete": "Если SDK перестанет поддерживать многопоточность",
+        "when_to_add": "При добавлении новых сценариев конкурентного доступа",
+        "performance_notes": "Критично для веб-приложений с множеством параллельных запросов",
+        "technical_debt": "Lock защищает только проверку, но не весь процесс refresh"
+    }
+)
 class TestConcurrentTokenRefresh(TokenRefreshIntegrationTestBase):
     """
     Тесты конкурентного обновления токена.
@@ -550,6 +648,29 @@ class TestConcurrentTokenRefresh(TokenRefreshIntegrationTestBase):
         self.assertNotEqual(final_token, initial_token_info['token'])
 
 
+@test_context(
+    purpose="Тестирует обработку сетевых ошибок при refresh токена",
+    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "tests.integration.itest_uc_002_token_refresh.TokenRefreshIntegrationTestBase",
+        "unittest.mock.Mock",
+        "unittest.mock.patch",
+        "httpx.TimeoutException",
+        "time.time",
+        "datetime.datetime",
+        "datetime.timedelta"
+    ],
+    patterns=["integration", "auth", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки timeout и connection errors",
+        "when_to_delete": "Если обработка ошибок будет вынесена в middleware",
+        "when_to_add": "При добавлении обработки новых типов сетевых ошибок",
+        "common_failures": "Изменение в httpx API или формате ответов",
+        "edge_cases": "Граничные условия для _is_token_expiring логики"
+    }
+)
 class TestRefreshErrorHandling(TokenRefreshIntegrationTestBase):
     """Тесты обработки ошибок при refresh."""
     

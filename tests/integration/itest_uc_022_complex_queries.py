@@ -37,6 +37,7 @@ from typing import Dict, Any, List, Callable, Optional
 from unittest.mock import patch, Mock
 import logging
 
+from tests import test_context
 from b3sdk import B3Client, F
 from b3sdk.types.exceptions import (
     NetworkError,
@@ -46,6 +47,28 @@ from b3sdk.types.exceptions import (
 )
 
 
+@test_context(
+    purpose="Тестирует базовую инфраструктуру для интеграционных тестов сложных запросов UC-022",
+    covers=["b3sdk.client.B3Client", "b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении базовой инфраструктуры интеграционных тестов или UC-022",
+        "when_to_delete": "Если отказались от интеграционных тестов сложных запросов",
+        "when_to_add": "При добавлении новых типов интеграционных тестов для запросов",
+        "edge_cases": "Настройка окружения, проверка доступности сервера, helper методы"
+    }
+)
 class ComplexQueriesIntegrationTestCase(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов сложных запросов UC-022.
@@ -262,6 +285,25 @@ class ComplexQueriesIntegrationTestCase(unittest.TestCase):
         return filters
 
 
+@test_context(
+    purpose="Тестирует базовые комбинации F expressions с Django-style lookups для сложных запросов",
+    covers=["b3sdk.core.field.F", "b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.itest_uc_022_complex_queries.ComplexQueriesIntegrationTestCase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении F expressions API или Django-style lookups",
+        "when_to_delete": "Если отказались от F expressions или изменили их архитектуру",
+        "when_to_add": "При добавлении новых lookups или операторов в F expressions",
+        "edge_cases": "Комбинации F expressions с kwargs, специальные lookups, бизнес-сценарии"
+    }
+)
 class TestFExpressionsWithBasicCombinations(ComplexQueriesIntegrationTestCase):
     """Тесты базовых комбинаций F expressions с обычными lookups."""
     
@@ -731,6 +773,25 @@ class TestFExpressionsWithBasicCombinations(ComplexQueriesIntegrationTestCase):
             self.assertNotEqual(id_val, 165)
 
 
+@test_context(
+    purpose="Тестирует граничные случаи и обработку ошибок в F expressions для сложных запросов",
+    covers=["b3sdk.core.field.F", "b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.itest_uc_022_complex_queries.ComplexQueriesIntegrationTestCase"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки ошибок в F expressions или добавлении новых граничных случаев",
+        "when_to_delete": "Если изменилась архитектура обработки ошибок в запросах",
+        "when_to_add": "При обнаружении новых edge cases или типов ошибок",
+        "edge_cases": "Пустые фильтры, специальные символы, неизменяемость QuerySet, противоречивые условия"
+    }
+)
 class TestFExpressionsEdgeCasesAndErrors(ComplexQueriesIntegrationTestCase):
     """Дополнительные тесты граничных случаев и обработки ошибок."""
     
@@ -793,6 +854,25 @@ class TestFExpressionsEdgeCasesAndErrors(ComplexQueriesIntegrationTestCase):
             self.assertEqual(record.get("ownership_mode"), "ООО")
 
 
+@test_context(
+    purpose="Тестирует производительность сложных запросов с множественными F expressions и lookups",
+    covers=["b3sdk.core.field.F", "b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.itest_uc_022_complex_queries.ComplexQueriesIntegrationTestCase"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении требований к производительности или оптимизации запросов",
+        "when_to_delete": "Если тесты производительности перенесены в отдельную систему",
+        "when_to_add": "При добавлении новых типов сложных запросов или бенчмарков",
+        "performance_notes": "Проверка времени выполнения запросов с 10+ условиями, лимит 10 секунд"
+    }
+)
 class TestFExpressionsPerformance(ComplexQueriesIntegrationTestCase):
     """Тесты производительности сложных запросов."""
     

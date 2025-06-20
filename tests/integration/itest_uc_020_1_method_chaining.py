@@ -29,8 +29,27 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 
 from b3sdk import B3Client, F
 from b3sdk.types.exceptions import NetworkError, ValidationError, AuthenticationError
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовый функционал для интеграционных тестов method chaining в QuerySet с реальным API",
+    covers=["b3sdk.client.B3Client", "b3sdk.core.field.F"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building", "configuration"],
+    ai_hints={
+        "when_to_modify": "При изменении логики method chaining или API клиента",
+        "when_to_delete": "Если отказались от интеграционного тестирования method chaining",
+        "when_to_add": "При добавлении новых методов QuerySet или изменении API"
+    }
+)
 class MethodChainingTestBase(unittest.TestCase):
     """Базовый класс для интеграционных тестов method chaining."""
 

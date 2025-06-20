@@ -55,6 +55,8 @@ import json
 import time
 import uuid
 
+from tests import test_context
+
 # Добавляем путь к b3sdk в Python path для импорта
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
@@ -69,6 +71,27 @@ from b3sdk.types.exceptions import (
 )
 
 
+@test_context(
+    purpose="Тестирует базовую инфраструктуру для интеграционных тестов пагинации с реальными данными",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении архитектуры клиента или механизмов авторизации",
+        "when_to_delete": "Если интеграционные тесты пагинации перенесены в другое место",
+        "when_to_add": "При добавлении новых типов интеграционных тестов пагинации",
+        "performance_notes": "Контролирует время выполнения < 5 секунд, работает с минимум 100 записями"
+    }
+)
 class BasePaginationIntegrationTest(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов пагинации.
@@ -230,6 +253,21 @@ class BasePaginationIntegrationTest(unittest.TestCase):
         return queryset.offset(offset).limit(page_size).execute()
 
 
+@test_context(
+    purpose="Тестирует граничные условия пагинации для обработки исключительных случаев",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_021_pagination.BasePaginationIntegrationTest"
+    ],
+    patterns=["integration", "query-building", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении логики валидации offset/limit или обработки граничных случаев",
+        "when_to_delete": "Если граничные случаи пагинации покрываются unit тестами",
+        "when_to_add": "При обнаружении новых граничных случаев в использовании пагинации",
+        "edge_cases": "Последняя неполная страница, offset за пределами данных, отрицательные значения, большие offset"
+    }
+)
 class TestPaginationEdgeCases(BasePaginationIntegrationTest):
     """Тесты граничных условий пагинации."""
     
@@ -381,6 +419,20 @@ class TestPaginationEdgeCases(BasePaginationIntegrationTest):
             self.assertEqual(results, [], "При offset >= total_count должен быть пустой результат")
 
 
+@test_context(
+    purpose="Тестирует основную функциональность пагинации с offset/limit и методом count()",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_021_pagination.BasePaginationIntegrationTest"
+    ],
+    patterns=["integration", "query-building", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении основной логики пагинации или метода count()",
+        "when_to_delete": "Если базовая функциональность пагинации покрывается unit тестами",
+        "when_to_add": "При добавлении новых базовых возможностей пагинации"
+    }
+)
 class TestBasicPagination(BasePaginationIntegrationTest):
     """Основные тесты функциональности пагинации."""
     
@@ -483,6 +535,20 @@ class TestBasicPagination(BasePaginationIntegrationTest):
         )
 
 
+@test_context(
+    purpose="Тестирует пагинацию в комбинации с фильтрацией и сортировкой для сложных запросов",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_021_pagination.BasePaginationIntegrationTest"
+    ],
+    patterns=["integration", "query-building", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении логики комбинирования пагинации с фильтрами или сортировкой",
+        "when_to_delete": "Если комплексные запросы с пагинацией покрываются отдельными тестами",
+        "when_to_add": "При добавлении новых типов фильтров или методов сортировки"
+    }
+)
 class TestPaginationWithFilters(BasePaginationIntegrationTest):
     """Тесты пагинации в комбинации с фильтрацией и сортировкой."""
     
@@ -618,6 +684,21 @@ class TestPaginationWithFilters(BasePaginationIntegrationTest):
         )
 
 
+@test_context(
+    purpose="Тестирует вспомогательные классы и оптимизации для работы с пагинацией",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_021_pagination.BasePaginationIntegrationTest"
+    ],
+    patterns=["integration", "query-building", "caching", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении helper классов для пагинации или механизмов кеширования",
+        "when_to_delete": "Если helper функциональность переносится в основную библиотеку",
+        "when_to_add": "При создании новых вспомогательных классов для пагинации",
+        "performance_notes": "Проверяет кеширование count(), динамический page_size, оптимизации для больших наборов данных"
+    }
+)
 class TestPaginationHelpers(BasePaginationIntegrationTest):
     """Тесты вспомогательных классов для пагинации."""
     

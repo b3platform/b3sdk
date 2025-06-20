@@ -20,8 +20,26 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 from b3sdk import B3Client, F
 from b3sdk.types.exceptions import ValidationError
 from itest_uc_020_1_method_chaining import MethodChainingTestBase
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует производительность method chaining QuerySet для различных сценариев нагрузки",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении алгоритмов оптимизации QuerySet или добавлении новых методов",
+        "when_to_delete": "Если отказались от текущей архитектуры QuerySet",
+        "when_to_add": "При добавлении новых операторов или методов QuerySet требующих тестирования производительности"
+    }
+)
 class TestChainingPerformance(MethodChainingTestBase):
     """Тесты, сосредоточенные на аспектах производительности method chaining."""
 
@@ -281,6 +299,23 @@ class TestChainingPerformance(MethodChainingTestBase):
         self.assertLessEqual(len(results), 10)
 
 
+@test_context(
+    purpose="Тестирует граничные случаи и обработку ошибок в method chaining QuerySet",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
+    ],
+    patterns=["integration", "query-building", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении правил валидации запросов или обработки ошибок",
+        "when_to_delete": "Если изменилась архитектура обработки граничных случаев",
+        "when_to_add": "При обнаружении новых граничных случаев или типов ошибок в QuerySet"
+    }
+)
 class TestChainingEdgeCases(MethodChainingTestBase):
     """Тесты для edge cases и сценариев ошибок в method chaining."""
 
@@ -586,6 +621,22 @@ class TestChainingEdgeCases(MethodChainingTestBase):
                     pass
 
 
+@test_context(
+    purpose="Тестирует неизменяемость QuerySet и thread safety при method chaining",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики создания новых экземпляров QuerySet или threading модели",
+        "when_to_delete": "Если архитектура QuerySet больше не требует immutability",
+        "when_to_add": "При добавлении новых методов QuerySet требующих проверки thread safety"
+    }
+)
 class TestQuerySetImmutability(MethodChainingTestBase):
     """Тесты для immutability QuerySet и thread safety."""
 

@@ -20,8 +20,27 @@ import httpx
 from b3sdk import B3Client
 from b3sdk.types.exceptions import AuthenticationError
 from b3sdk.transport.auth.credentials import CredentialsAuthProvider
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовую инфраструктуру для интеграционных тестов авторизации",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "httpx.get",
+        "httpx.RequestError",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "auth", "configuration"],
+    ai_hints={
+        "when_to_modify": "При изменении общей логики тестирования авторизации",
+        "when_to_delete": "Если переходим на другой подход к интеграционному тестированию",
+        "when_to_add": "При добавлении новых общих методов для тестов авторизации"
+    }
+)
 class IntegrationTestBase(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов авторизации.
@@ -111,6 +130,21 @@ class IntegrationTestBase(unittest.TestCase):
             )
 
 
+@test_context(
+    purpose="Тестирует успешную авторизацию по логину и паролю с реальным сервером",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "tests.integration.itest_uc_001_credentials_auth.IntegrationTestBase"
+    ],
+    patterns=["integration", "auth", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении процесса авторизации или API endpoints",
+        "when_to_delete": "Если отказываемся от credential-based авторизации",
+        "when_to_add": "При добавлении новых позитивных сценариев авторизации"
+    }
+)
 class TestCredentialsAuthSuccess(IntegrationTestBase):
     """Тесты успешной авторизации через credentials."""
     
@@ -297,6 +331,26 @@ class TestCredentialsAuthSuccess(IntegrationTestBase):
             )
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок авторизации включая неверные credentials и сетевые ошибки",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "httpx.TimeoutException",
+        "httpx.HTTPStatusError",
+        "tests.integration.itest_uc_001_credentials_auth.IntegrationTestBase"
+    ],
+    patterns=["integration", "auth", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки ошибок авторизации или валидации",
+        "when_to_delete": "Если меняется подход к обработке ошибок авторизации",
+        "when_to_add": "При обнаружении новых типов ошибок авторизации",
+        "common_failures": "Изменение сообщений об ошибках или HTTP кодов"
+    }
+)
 class TestCredentialsAuthFailure(IntegrationTestBase):
     """Тесты обработки ошибок при авторизации."""
     
@@ -416,6 +470,23 @@ class TestCredentialsAuthFailure(IntegrationTestBase):
         self.assertIn("получить токен", str(cm.exception).lower())
 
 
+@test_context(
+    purpose="Тестирует жизненный цикл токенов включая парсинг и управление временем истечения",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "tests.integration.itest_uc_001_credentials_auth.IntegrationTestBase"
+    ],
+    patterns=["integration", "auth"],
+    ai_hints={
+        "when_to_modify": "При изменении логики работы с токенами или их структуры",
+        "when_to_delete": "Если меняется механизм управления токенами",
+        "when_to_add": "При добавлении новых свойств токенов или логики refresh"
+    }
+)
 class TestTokenLifecycle(IntegrationTestBase):
     """Тесты управления жизненным циклом токена."""
     
@@ -526,6 +597,26 @@ class TestTokenLifecycle(IntegrationTestBase):
         self.assertIsNone(auth_provider._refresh_token, "Refresh token должен отсутствовать")
 
 
+@test_context(
+    purpose="Тестирует граничные случаи авторизации включая спецсимволы и конкурентные запросы",
+    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "tests.integration.itest_uc_001_credentials_auth.IntegrationTestBase",
+        "threading.Thread",
+        "queue.Queue"
+    ],
+    patterns=["integration", "auth", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки edge cases или добавлении thread safety",
+        "when_to_delete": "Если edge cases становятся неактуальными",
+        "when_to_add": "При обнаружении новых граничных случаев",
+        "edge_cases": "Длинные пароли, спецсимволы, некорректный JSON, race conditions"
+    }
+)
 class TestEdgeCases(IntegrationTestBase):
     """Тесты граничных случаев."""
     

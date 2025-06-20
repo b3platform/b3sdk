@@ -37,8 +37,33 @@ from b3sdk.types.exceptions import (
     ValidationError
 )
 from tests.constants import TestDatasets
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовую функциональность для интеграционных тестов метода execute",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.constants.TestDatasets",
+        "unittest.TestCase",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "unittest.mock.MagicMock"
+    ],
+    patterns=["integration", "configuration", "factory"],
+    ai_hints={
+        "when_to_modify": "При изменении базового функционала интеграционных тестов или настройки окружения",
+        "when_to_delete": "Если базовый класс для интеграционных тестов больше не нужен",
+        "when_to_add": "При добавлении новых общих методов для интеграционных тестов",
+        "common_failures": "Отсутствие переменных окружения, недоступность тестового сервера"
+    }
+)
 class IntegrationTestBase(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов execute().
@@ -179,6 +204,24 @@ class IntegrationTestBase(unittest.TestCase):
         return result, duration
 
 
+@test_context(
+    purpose="Тестирует успешное выполнение метода execute с различными фильтрами и параметрами",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk.types.exceptions.B3SDKException",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["integration", "query-building", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении API методов фильтрации или выполнения запросов",
+        "when_to_delete": "Если метод execute заменен другой реализацией",
+        "when_to_add": "При добавлении новых методов фильтрации или параметров запросов",
+        "edge_cases": "Пустые результаты, различные комбинации фильтров, сортировка, пагинация"
+    }
+)
 class TestExecuteSuccess(IntegrationTestBase):
     """Тесты успешного выполнения execute()."""
     
@@ -381,6 +424,28 @@ class TestExecuteSuccess(IntegrationTestBase):
         self.assertIsInstance(results, list)
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок при выполнении метода execute",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.transport.http.HttpTransport",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "unittest.mock.Mock",
+        "unittest.mock.patch",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["integration", "error-handling", "transport"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки ошибок или типов исключений",
+        "when_to_delete": "Если обработка ошибок кардинально изменится",
+        "when_to_add": "При добавлении новых типов ошибок или сетевых исключений",
+        "common_failures": "Изменение типов исключений, новые коды ошибок HTTP"
+    }
+)
 class TestExecuteFailure(IntegrationTestBase):
     """Тесты обработки ошибок при execute()."""
     
@@ -570,6 +635,27 @@ class TestExecuteFailure(IntegrationTestBase):
             dataset.transport.request = original_request
 
 
+@test_context(
+    purpose="Тестирует граничные случаи выполнения метода execute",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NetworkError",
+        "unittest.mock.Mock",
+        "unittest.mock.patch",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки специальных символов или валидации данных",
+        "when_to_delete": "Если граничные случаи обрабатываются на другом уровне",
+        "when_to_add": "При обнаружении новых граничных случаев или уязвимостей",
+        "edge_cases": "Unicode символы, SQL инъекции, очень длинные значения, конкурентные запросы"
+    }
+)
 class TestExecuteEdgeCases(IntegrationTestBase):
     """Тесты граничных случаев для execute()."""
     
@@ -771,6 +857,26 @@ class TestExecuteEdgeCases(IntegrationTestBase):
                           "Individual record size should be reasonable")
 
 
+@test_context(
+    purpose="Тестирует производительность выполнения метода execute",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.transport.http.HttpTransport",
+        "b3sdk.types.exceptions.NetworkError",
+        "unittest.mock.Mock",
+        "unittest.mock.patch",
+        "tests.constants.TestDatasets"
+    ],
+    patterns=["integration", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении требований к производительности или оптимизации запросов",
+        "when_to_delete": "Если производительность больше не критична или перенесена в другие тесты",
+        "when_to_add": "При добавлении новых метрик производительности или бенчмарков",
+        "performance_notes": "Порог производительности 5 секунд, тестирование retry механизмов, connection pooling"
+    }
+)
 class TestExecutePerformance(IntegrationTestBase):
     """Тесты производительности execute()."""
     

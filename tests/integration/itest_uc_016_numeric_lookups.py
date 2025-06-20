@@ -25,6 +25,8 @@ from unittest.mock import patch, Mock
 from typing import Dict, Any, List, Optional, Callable
 import json
 
+from tests import test_context
+
 from b3sdk import B3Client
 from b3sdk.types.exceptions import (
     NetworkError,
@@ -33,6 +35,27 @@ from b3sdk.types.exceptions import (
 )
 
 
+@test_context(
+    purpose="Тестирует базовый функционал интеграционных тестов числовых операторов для динамического обнаружения полей и валидации результатов",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "factory", "configuration"],
+    ai_hints={
+        "when_to_modify": "При изменении логики создания клиента или загрузки конфигурации из переменных окружения",
+        "when_to_delete": "Если базовая инфраструктура интеграционных тестов кардинально изменится",
+        "when_to_add": "При добавлении новых helper методов для динамического анализа данных или измерения производительности",
+        "common_failures": "Отсутствие переменных окружения B3_BASE_URL, B3_USERNAME, B3_PASSWORD",
+        "edge_cases": "Обработка пустых датасетов, отсутствие числовых полей, сетевые таймауты"
+    }
+)
 class IntegrationTestBase(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов numeric lookups.
@@ -209,6 +232,27 @@ class IntegrationTestBase(unittest.TestCase):
         return result, duration
 
 
+@test_context(
+    purpose="Тестирует базовые числовые операторы (gt, gte, lt, lte) для фильтрации данных через Platform API",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении API числовых операторов gt, gte, lt, lte или логики фильтрации",
+        "when_to_delete": "Если базовые числовые операторы заменены другим механизмом фильтрации",
+        "when_to_add": "При добавлении поддержки новых числовых операторов или изменении Platform API",
+        "edge_cases": "Граничные значения пороговых фильтров, пустые результаты, точные совпадения"
+    }
+)
 class TestNumericLookupsBasic(IntegrationTestBase):
     """Тесты базовых числовых lookups: gt, gte, lt, lte."""
     
@@ -310,6 +354,27 @@ class TestNumericLookupsBasic(IntegrationTestBase):
         )
 
 
+@test_context(
+    purpose="Тестирует создание числовых диапазонов комбинированием операторов gte/lte и gt/lt для сложных запросов",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики комбинирования числовых операторов или создания диапазонов",
+        "when_to_delete": "Если функциональность диапазонов перенесена в другую часть API",
+        "when_to_add": "При добавлении новых типов диапазонов или операторов пересечения условий",
+        "edge_cases": "Перекрывающиеся диапазоны, противоречивые условия, смешанные границы включения/исключения"
+    }
+)
 class TestNumericLookupsRanges(IntegrationTestBase):
     """Тесты комбинирования числовых lookups для создания диапазонов."""
     
@@ -476,6 +541,27 @@ class TestNumericLookupsRanges(IntegrationTestBase):
         )
 
 
+@test_context(
+    purpose="Тестирует числовые операторы с разными типами данных (integer, float, отрицательные числа) и граничными значениями",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении поддержки типов данных или точности вычислений в числовых операторах",
+        "when_to_delete": "Если валидация типов данных перенесена на уровень Platform API",
+        "when_to_add": "При добавлении поддержки новых числовых типов или изменении политики обработки float значений",
+        "edge_cases": "Float значения на integer полях, высокоточные decimal числа, отрицательные значения, нулевые границы"
+    }
+)
 class TestNumericLookupsTypes(IntegrationTestBase):
     """Тесты работы с разными типами числовых данных."""
     
@@ -682,6 +768,27 @@ class TestNumericLookupsTypes(IntegrationTestBase):
             )
 
 
+@test_context(
+    purpose="Тестирует граничные случаи числовых операторов (null значения, пустые результаты, граничные значения)",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки null значений или граничных случаев в числовых операторах",
+        "when_to_delete": "Если обработка edge cases стандартизирована на уровне Platform API",
+        "when_to_add": "При обнаружении новых граничных случаев или изменении политики обработки пустых данных",
+        "edge_cases": "Null поля, отсутствующие поля, пустые результаты, универсальные условия, точные совпадения через диапазоны"
+    }
+)
 class TestNumericLookupsEdgeCases(IntegrationTestBase):
     """Тесты граничных случаев для numeric lookups."""
     
@@ -833,6 +940,28 @@ class TestNumericLookupsEdgeCases(IntegrationTestBase):
         self.assertIn(boundary_value, gte_ids, f"Boundary {boundary_value} should be in gte results")
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок числовых операторов при некорректных значениях и неверных типах данных",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки ошибок или валидации входных данных в числовых операторах",
+        "when_to_delete": "Если обработка ошибок стандартизирована на уровне transport layer",
+        "when_to_add": "При добавлении новых типов валидации или обнаружении новых сценариев ошибок",
+        "common_failures": "NetworkError с HTTP 500 для некорректных значений, ValidationError для неподдерживаемых lookups",
+        "edge_cases": "Нечисловые значения, некорректные lookup имена, специальные float значения (NaN, Infinity)"
+    }
+)
 class TestNumericLookupsErrors(IntegrationTestBase):
     """Тесты обработки ошибок в numeric lookups."""
     
@@ -954,6 +1083,28 @@ class TestNumericLookupsErrors(IntegrationTestBase):
             self.dataset.filter(**{f"{test_field}__gt": float('nan')}).execute()
 
 
+@test_context(
+    purpose="Тестирует производительность числовых операторов для простых фильтров и сложных диапазонов запросов",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.mock.patch",
+        "unittest.mock.Mock",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении лимитов производительности или оптимизации запросов к Platform API",
+        "when_to_delete": "Если производительность контролируется автоматизированным мониторингом",
+        "when_to_add": "При добавлении новых типов запросов или изменении требований к производительности",
+        "performance_notes": "Простые фильтры < 3с, сложные диапазоны < 4с, большие результаты < 5с",
+        "edge_cases": "Запросы возвращающие много результатов, множественные условия, сетевые задержки"
+    }
+)
 class TestNumericLookupsPerformance(IntegrationTestBase):
     """Тесты производительности numeric lookups."""
     

@@ -20,8 +20,25 @@ from typing import List, Dict, Any
 
 from b3sdk import B3Client, F
 from b3sdk.types.exceptions import ValidationError
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовую настройку для интеграционных тестов exclude() метода",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "configuration"],
+    ai_hints={
+        "when_to_modify": "При изменении настройки интеграционных тестов или конфигурации B3Client",
+        "when_to_delete": "Если изменится архитектура базового класса для тестов exclude",
+        "when_to_add": "При создании новых групп интеграционных тестов для exclude методов"
+    }
+)
 class BaseExcludeTestCase(unittest.TestCase):
     """Base test case with common setup for exclude() tests."""
     
@@ -58,6 +75,23 @@ class BaseExcludeTestCase(unittest.TestCase):
         pass
 
 
+@test_context(
+    purpose="Тестирует базовую функциональность exclude() метода с простыми условиями",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.ValidationError"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики exclude() метода или добавлении новых lookup типов",
+        "when_to_delete": "Если exclude() метод будет удален из QuerySet API",
+        "when_to_add": "При поддержке новых простых условий исключения в exclude()",
+        "edge_cases": "Точное соответствие, множественные поля, пустые значения"
+    }
+)
 class TestExcludeBasicFunctionality(BaseExcludeTestCase):
     """Tests for basic exclude() functionality."""
     
@@ -149,6 +183,23 @@ class TestExcludeBasicFunctionality(BaseExcludeTestCase):
                 )
 
 
+@test_context(
+    purpose="Тестирует комбинации exclude() с filter(), order_by() и другими методами QuerySet",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.ValidationError"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении цепочки методов QuerySet или порядка их применения",
+        "when_to_delete": "Если изменится архитектура fluent API для QuerySet",
+        "when_to_add": "При добавлении новых методов в QuerySet для комбинирования с exclude()",
+        "common_failures": "Неправильный порядок применения фильтров, конфликты условий"
+    }
+)
 class TestExcludeCombinations(BaseExcludeTestCase):
     """Tests for combining exclude with other QuerySet methods."""
     
@@ -254,6 +305,23 @@ class TestExcludeCombinations(BaseExcludeTestCase):
             self.assertEqual(inns, sorted_inns, "Results should be ordered by inn")
 
 
+@test_context(
+    purpose="Тестирует валидацию параметров и обработку ошибок в exclude() методе",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.ValidationError"
+    ],
+    patterns=["integration", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении правил валидации exclude() или поддерживаемых lookup типов",
+        "when_to_delete": "Если валидация exclude() будет перенесена на другой уровень",
+        "when_to_add": "При добавлении новых ограничений или типов ошибок в exclude()",
+        "edge_cases": "F выражения, неподдерживаемые lookup, пустые параметры"
+    }
+)
 class TestExcludeValidation(BaseExcludeTestCase):
     """Tests for exclude() validation and error handling."""
     
@@ -312,6 +380,23 @@ class TestExcludeValidation(BaseExcludeTestCase):
         self.assertEqual(len(results1), len(results2))
 
 
+@test_context(
+    purpose="Тестирует граничные случаи exclude() метода с None, пустыми строками и специальными символами",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.ValidationError"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки None значений, кодирования или противоречивых условий",
+        "when_to_delete": "Если граничные случаи будут обрабатываться на уровне транспорта",
+        "when_to_add": "При обнаружении новых граничных случаев в exclude() методе",
+        "edge_cases": "None значения, пустые строки, UTF-8, спецсимволы, противоречивые условия"
+    }
+)
 class TestExcludeEdgeCases(BaseExcludeTestCase):
     """Tests for edge cases in exclude() functionality."""
     
@@ -422,6 +507,23 @@ class TestExcludeEdgeCases(BaseExcludeTestCase):
             self.skipTest(f"Cyrillic handling issue: {e}")
 
 
+@test_context(
+    purpose="Тестирует производительность exclude() метода в сравнении с filter()",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.ValidationError"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При оптимизации exclude() или изменении алгоритмов построения запросов",
+        "when_to_delete": "Если exclude() будет заменен более эффективной реализацией",
+        "when_to_add": "При добавлении новых оптимизаций или производительных метрик",
+        "performance_notes": "Сравнение с filter(__not), измерение времени выполнения"
+    }
+)
 class TestExcludePerformance(BaseExcludeTestCase):
     """Performance and stress tests for exclude()."""
     
@@ -461,6 +563,23 @@ class TestExcludePerformance(BaseExcludeTestCase):
             print(f"\nPerformance: exclude={exclude_time:.3f}s, filter={filter_time:.3f}s, ratio={ratio:.2f}")
 
 
+@test_context(
+    purpose="Тестирует формирование URL параметров с __not lookups в exclude() методе",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.client.B3Client",
+        "b3sdk.core.field.F",
+        "b3sdk.types.exceptions.ValidationError"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики формирования URL параметров или __not lookup синтаксиса",
+        "when_to_delete": "Если изменится способ передачи параметров exclude() в API",
+        "when_to_add": "При поддержке новых типов URL параметров в exclude()",
+        "technical_debt": "Проверка внутреннего состояния QuerySet может быть хрупкой"
+    }
+)
 class TestExcludeURLFormation(BaseExcludeTestCase):
     """Tests for URL parameter formation in exclude()."""
     

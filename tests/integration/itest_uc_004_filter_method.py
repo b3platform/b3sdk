@@ -33,8 +33,29 @@ from b3sdk.types.exceptions import (
     ValidationError,
     AuthenticationError
 )
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовую инфраструктуру для интеграционных тестов фильтрации QuerySet",
+    covers=["b3sdk.client.B3Client", "b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.F",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.TestCase",
+        "unittest.SkipTest"
+    ],
+    patterns=["integration", "query-building", "transport"],
+    ai_hints={
+        "when_to_modify": "При изменении базовой инфраструктуры тестов или способа инициализации клиента",
+        "when_to_delete": "Если интеграционные тесты перенесены на другой фреймворк или удалены",
+        "when_to_add": "При добавлении новых базовых классов для интеграционных тестов",
+        "common_failures": "Недоступность тестового API, отсутствие переменных окружения"
+    }
+)
 class FilterTestBase(unittest.TestCase):
     """
     Базовый класс для тестов фильтрации.
@@ -171,6 +192,25 @@ class FilterTestBase(unittest.TestCase):
         return results
 
 
+@test_context(
+    purpose="Тестирует базовую функциональность filter() для фильтрации записей QuerySet",
+    covers=["b3sdk.core.query_builder.QuerySet", "b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_004_filter_method.FilterTestBase"
+    ],
+    patterns=["integration", "query-building", "crud"],
+    ai_hints={
+        "when_to_modify": "При изменении базового API метода filter() или добавлении новых фильтров",
+        "when_to_delete": "Если метод filter() удален из QuerySet API",
+        "when_to_add": "При добавлении новых базовых сценариев фильтрации",
+        "edge_cases": "Пустой filter(), множественные условия, Django lookups"
+    }
+)
 class TestBasicFiltering(FilterTestBase):
     """Тесты базовой функциональности filter()."""
     
@@ -306,6 +346,26 @@ class TestBasicFiltering(FilterTestBase):
         self.assertEqual(count, 0)
 
 
+@test_context(
+    purpose="Тестирует продвинутые сценарии использования filter() включая F expressions и цепочки вызовов",
+    covers=["b3sdk.core.query_builder.QuerySet", "b3sdk.core.query_builder.F"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.core.query_builder.F",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_004_filter_method.FilterTestBase",
+        "unittest.skip"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении поддержки F expressions или логики цепочек вызовов",
+        "when_to_delete": "Если F expressions и цепочки вызовов удалены из API",
+        "when_to_add": "При добавлении новых продвинутых возможностей фильтрации",
+        "technical_debt": "Некоторые тесты пропущены из-за неполной поддержки API"
+    }
+)
 class TestAdvancedFiltering(FilterTestBase):
     """Тесты продвинутых сценариев использования filter()."""
     
@@ -488,6 +548,24 @@ class TestAdvancedFiltering(FilterTestBase):
             )
 
 
+@test_context(
+    purpose="Тестирует граничные случаи filter() включая Unicode, спецсимволы и большие выборки",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_004_filter_method.FilterTestBase"
+    ],
+    patterns=["integration", "query-building", "validation"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки специальных символов или больших выборок",
+        "when_to_delete": "Если граничные случаи стали покрываться unit тестами",
+        "when_to_add": "При обнаружении новых граничных случаев в production",
+        "performance_notes": "Тестирует производительность при больших выборках (1000+ записей)"
+    }
+)
 class TestFilterEdgeCases(FilterTestBase):
     """Тесты граничных случаев и специальных сценариев."""
     
@@ -644,6 +722,26 @@ class TestFilterEdgeCases(FilterTestBase):
             return 0
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок в методе filter() для различных сценариев",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.api.datasets.DatasetRepository",
+        "ValueError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_004_filter_method.FilterTestBase",
+        "unittest.skip"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении валидации параметров filter() или обработки ошибок",
+        "when_to_delete": "Если обработка ошибок перенесена в другой слой",
+        "when_to_add": "При добавлении новых типов валидации или ошибок",
+        "technical_debt": "Многие тесты пропущены так как API не валидирует входные данные строго"
+    }
+)
 class TestFilterErrors(FilterTestBase):
     """Тесты обработки ошибок в filter()."""
     

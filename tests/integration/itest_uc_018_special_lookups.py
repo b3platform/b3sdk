@@ -23,8 +23,27 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 
 from b3sdk import B3Client
 from b3sdk.types.exceptions import NetworkError, ValidationError, AuthenticationError
+from tests import test_context
 
 
+@test_context(
+    purpose="Тестирует базовый класс для интеграционных тестов специальных lookups операторов",
+    covers=["b3sdk.api.datasets.DatasetRepository"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении структуры интеграционных тестов или добавлении новых базовых методов",
+        "when_to_delete": "Если базовый класс больше не нужен или заменен другой архитектурой",
+        "when_to_add": "При добавлении новых типов интеграционных тестов для специальных операторов"
+    }
+)
 class SpecialLookupsTestBase(unittest.TestCase):
     """Base class for special lookups integration tests."""
     
@@ -140,6 +159,23 @@ class SpecialLookupsTestBase(unittest.TestCase):
             )
 
 
+@test_context(
+    purpose="Тестирует __isnull lookup оператор для проверки NULL/NOT NULL значений",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_018_special_lookups.SpecialLookupsTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики __isnull оператора или исправлении багов сервера",
+        "when_to_delete": "Если __isnull оператор будет удален из API",
+        "when_to_add": "При добавлении новых сценариев проверки NULL значений"
+    }
+)
 class TestIsNullLookup(SpecialLookupsTestBase):
     """Test cases for __isnull lookup operator."""
     
@@ -299,6 +335,23 @@ class TestIsNullLookup(SpecialLookupsTestBase):
         self.assertGreater(non_null_count, 0, "Should have some NOT NULL values")
 
 
+@test_context(
+    purpose="Тестирует __not lookup оператор для отрицания условий фильтрации",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_018_special_lookups.SpecialLookupsTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики __not оператора или добавлении новых типов полей",
+        "when_to_delete": "Если __not оператор будет заменен на exclude() метод",
+        "when_to_add": "При добавлении поддержки __not для новых типов данных"
+    }
+)
 class TestNotLookup(SpecialLookupsTestBase):
     """Test cases for __not lookup operator."""
     
@@ -441,6 +494,24 @@ class TestNotLookup(SpecialLookupsTestBase):
             self.assertNotEqual(result.get("is_resident"), False)
 
 
+@test_context(
+    purpose="Тестирует __date lookup оператор для фильтрации по дате без учета времени",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_018_special_lookups.SpecialLookupsTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При исправлении поддержки __date на сервере или изменении логики",
+        "when_to_delete": "Если __date оператор будет полностью удален из API",
+        "when_to_add": "При добавлении поддержки других временных операторов",
+        "technical_debt": "Сервер не поддерживает __date (HTTP 500), весь класс помечен @skip"
+    }
+)
 @skip("__date lookup не поддерживается сервером (HTTP 500)")
 class TestDateLookup(SpecialLookupsTestBase):
     """Test cases for __date lookup operator."""
@@ -568,6 +639,23 @@ class TestDateLookup(SpecialLookupsTestBase):
             )
 
 
+@test_context(
+    purpose="Тестирует комбинацию специальных lookups операторов в одном запросе",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_018_special_lookups.SpecialLookupsTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики комбинирования операторов или исправлении багов",
+        "when_to_delete": "Если комбинирование специальных операторов будет упрощено",
+        "when_to_add": "При добавлении новых специальных операторов для тестирования комбинаций"
+    }
+)
 class TestCombinedSpecialLookups(SpecialLookupsTestBase):
     """Test cases for combining special lookups."""
     

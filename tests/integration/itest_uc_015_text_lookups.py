@@ -24,6 +24,7 @@ from unittest.mock import patch, Mock
 from typing import Dict, Any, List, Optional
 import json
 
+from tests import test_context
 from b3sdk import B3Client
 from b3sdk.types.exceptions import (
     NetworkError,
@@ -32,6 +33,25 @@ from b3sdk.types.exceptions import (
 )
 
 
+@test_context(
+    purpose="Тестирует базовую инфраструктуру для интеграционных тестов text lookups с реальными HTTP запросами",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.ValidationError",
+        "unittest.TestCase",
+        "unittest.mock.patch",
+        "unittest.mock.Mock"
+    ],
+    patterns=["integration", "transport"],
+    ai_hints={
+        "when_to_modify": "При изменении структуры интеграционных тестов или базовых методов валидации",
+        "when_to_delete": "Если отказались от интеграционных тестов или изменилась архитектура тестирования",
+        "when_to_add": "При добавлении новых helper методов для валидации результатов запросов"
+    }
+)
 class IntegrationTestBase(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов text lookups.
@@ -150,6 +170,23 @@ class IntegrationTestBase(unittest.TestCase):
                 )
 
 
+@test_context(
+    purpose="Тестирует базовые Django text lookups (exact, contains) через реальные HTTP запросы к Platform API",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики exact и contains lookups или их URL-кодирования",
+        "when_to_delete": "Если базовые text lookups больше не поддерживаются API",
+        "when_to_add": "При добавлении новых базовых текстовых операторов поиска"
+    }
+)
 class TestTextLookupsBasic(IntegrationTestBase):
     """Тесты базовых text lookups: exact и contains."""
     
@@ -235,6 +272,23 @@ class TestTextLookupsBasic(IntegrationTestBase):
             self._assert_text_contains(results, "name", "e", case_sensitive=False)
 
 
+@test_context(
+    purpose="Тестирует регистронезависимые Django text lookups (iexact, icontains) через реальные HTTP запросы",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики регистронезависимого поиска или поддержки Unicode",
+        "when_to_delete": "Если API перестал поддерживать case-insensitive поиск",
+        "when_to_add": "При добавлении поддержки новых языков или алфавитов"
+    }
+)
 class TestTextLookupsCaseInsensitive(IntegrationTestBase):
     """Тесты регистронезависимых text lookups."""
     
@@ -297,6 +351,23 @@ class TestTextLookupsCaseInsensitive(IntegrationTestBase):
         )
 
 
+@test_context(
+    purpose="Тестирует позиционные Django text lookups (startswith, endswith, istartswith) через HTTP запросы",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики префиксного/суффиксного поиска или URL-encoding правил",
+        "when_to_delete": "Если позиционные lookups больше не поддерживаются Platform API",
+        "when_to_add": "При добавлении новых позиционных операторов поиска"
+    }
+)
 class TestTextLookupsPositional(IntegrationTestBase):
     """Тесты позиционных lookups: startswith и endswith."""
     
@@ -346,6 +417,24 @@ class TestTextLookupsPositional(IntegrationTestBase):
             self._assert_text_ends_with(results, "name", suffix, case_sensitive=False)
 
 
+@test_context(
+    purpose="Тестирует граничные случаи text lookups (пустые строки, null значения, длинные строки)",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении обработки null значений или валидации длины строк",
+        "when_to_delete": "Если API стал строже валидировать входные данные",
+        "when_to_add": "При обнаружении новых граничных случаев в production",
+        "edge_cases": "Пустые строки, null поля, очень длинные строки, одиночные символы"
+    }
+)
 class TestTextLookupsEdgeCases(IntegrationTestBase):
     """Тесты граничных случаев для text lookups."""
     
@@ -405,6 +494,24 @@ class TestTextLookupsEdgeCases(IntegrationTestBase):
             )
 
 
+@test_context(
+    purpose="Тестирует обработку специальных символов в text lookups (URL encoding, SQL wildcards, кавычки)",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении URL encoding логики или обработки специальных символов",
+        "when_to_delete": "Если API стал автоматически экранировать все специальные символы",
+        "when_to_add": "При обнаружении проблем с новыми специальными символами",
+        "edge_cases": "URL-unsafe символы, SQL wildcards, кавычки, regex метасимволы"
+    }
+)
 class TestTextLookupsSpecialChars(IntegrationTestBase):
     """Тесты обработки специальных символов в text lookups."""
     
@@ -478,6 +585,24 @@ class TestTextLookupsSpecialChars(IntegrationTestBase):
                 # Не проверяем результаты, только отсутствие ошибок
 
 
+@test_context(
+    purpose="Тестирует работу text lookups с Unicode текстом (кириллица, смешанные алфавиты, эмодзи)",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении Unicode нормализации или поддержки новых алфавитов",
+        "when_to_delete": "Если API перешел на ASCII-only поиск",
+        "when_to_add": "При добавлении поддержки новых языков или символьных систем",
+        "edge_cases": "Unicode нормализация (NFC/NFD), смешанные алфавиты, эмодзи"
+    }
+)
 class TestTextLookupsUnicode(IntegrationTestBase):
     """Тесты работы с Unicode и различными алфавитами."""
     
@@ -540,6 +665,24 @@ class TestTextLookupsUnicode(IntegrationTestBase):
         self.assertIsInstance(results_nfd, list)
 
 
+@test_context(
+    purpose="Тестирует производительность text lookups операций с временными ограничениями",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении SLA или обнаружении деградации производительности",
+        "when_to_delete": "Если производительные тесты перенесены в отдельную систему мониторинга",
+        "when_to_add": "При добавлении новых производительных метрик или SLA",
+        "performance_notes": "Лимиты времени: 3-5 сек для запросов, отслеживание больших результатов"
+    }
+)
 class TestTextLookupsPerformance(IntegrationTestBase):
     """Тесты производительности text lookups."""
     
@@ -604,6 +747,24 @@ class TestTextLookupsPerformance(IntegrationTestBase):
         self.assertLessEqual(len(results), 100, "Limit should be respected")
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок в text lookups (невалидные lookups, некорректный синтаксис)",
+    covers=["b3sdk.core.query_builder.QuerySet"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
+    ],
+    patterns=["integration", "query-building", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении валидации lookup синтаксиса или error handling логики",
+        "when_to_delete": "Если API стал более строгим в валидации и больше не принимает невалидные запросы",
+        "when_to_add": "При обнаружении новых типов ошибок или некорректного поведения API",
+        "common_failures": "HTTP 500 для невалидных lookups, различное поведение API для malformed запросов"
+    }
+)
 class TestTextLookupsErrors(IntegrationTestBase):
     """Тесты обработки ошибок в text lookups."""
     

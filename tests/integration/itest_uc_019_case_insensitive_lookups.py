@@ -21,10 +21,30 @@ import random
 # Добавляем корневую директорию в путь для импортов
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
+from tests import test_context
 from b3sdk import B3Client
 from b3sdk.types.exceptions import NetworkError, ValidationError, AuthenticationError
 
 
+@test_context(
+    purpose="Тестирует базовую инфраструктуру для регистронезависимых lookup операций",
+    covers=["b3sdk.client.B3Client"],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building", "configuration"],
+    ai_hints={
+        "when_to_modify": "При изменении механизма подключения к Platform API или конфигурации окружения",
+        "when_to_delete": "Если базовый класс больше не нужен или заменен другой архитектурой",
+        "when_to_add": "При добавлении новой общей функциональности для case-insensitive тестов",
+        "common_failures": "Недоступность тестового сервера, неправильные credentials",
+        "edge_cases": "Тестирование без переменных окружения, таймауты соединения"
+    }
+)
 class CaseInsensitiveLookupsTestBase(unittest.TestCase):
     """Base class for case-insensitive lookups integration tests."""
     
@@ -138,6 +158,26 @@ class CaseInsensitiveLookupsTestBase(unittest.TestCase):
         )
 
 
+@test_context(
+    purpose="Тестирует оператор __iexact для точного совпадения без учета регистра",
+    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    depends_on=[
+        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.itest_uc_019_case_insensitive_lookups.CaseInsensitiveLookupsTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики __iexact оператора или Django lookup API",
+        "when_to_delete": "Если __iexact оператор больше не поддерживается",
+        "when_to_add": "При добавлении новых регистронезависимых операторов точного совпадения",
+        "common_failures": "Изменение в Platform API, неконсистентность между регистрами",
+        "edge_cases": "Пустые строки, NULL значения, специальные символы"
+    }
+)
 class TestIExactLookup(CaseInsensitiveLookupsTestBase):
     """Test cases for __iexact lookup operator."""
     
@@ -227,6 +267,26 @@ class TestIExactLookup(CaseInsensitiveLookupsTestBase):
                 self.assertEqual(value, "", f"Expected empty string in {self.test_field}")
 
 
+@test_context(
+    purpose="Тестирует оператор __icontains для поиска подстроки без учета регистра",
+    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    depends_on=[
+        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.itest_uc_019_case_insensitive_lookups.CaseInsensitiveLookupsTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики __icontains оператора или алгоритма поиска подстрок",
+        "when_to_delete": "Если __icontains оператор больше не поддерживается",
+        "when_to_add": "При добавлении новых операторов поиска подстрок",
+        "common_failures": "Изменение в Platform API, неправильная обработка специальных символов",
+        "edge_cases": "Пустые подстроки, Unicode символы, очень длинные строки"
+    }
+)
 class TestIContainsLookup(CaseInsensitiveLookupsTestBase):
     """Test cases for __icontains lookup operator."""
     
@@ -279,6 +339,26 @@ class TestIContainsLookup(CaseInsensitiveLookupsTestBase):
         self.assertGreater(len(results), 0, "Empty icontains should return records")
 
 
+@test_context(
+    purpose="Тестирует оператор __istartswith для поиска по началу строки без учета регистра",
+    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    depends_on=[
+        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.itest_uc_019_case_insensitive_lookups.CaseInsensitiveLookupsTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики __istartswith оператора или алгоритма поиска префиксов",
+        "when_to_delete": "Если __istartswith оператор больше не поддерживается",
+        "when_to_add": "При добавлении новых операторов поиска по префиксам",
+        "common_failures": "Изменение в Platform API, неправильная обработка начальных символов",
+        "edge_cases": "Пустые префиксы, короткие строки, специальные символы в начале"
+    }
+)
 class TestIStartsWithLookup(CaseInsensitiveLookupsTestBase):
     """Test cases for __istartswith lookup operator."""
     
@@ -321,6 +401,26 @@ class TestIStartsWithLookup(CaseInsensitiveLookupsTestBase):
                     )
 
 
+@test_context(
+    purpose="Тестирует оператор __iendswith для поиска по концу строки без учета регистра",
+    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    depends_on=[
+        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.itest_uc_019_case_insensitive_lookups.CaseInsensitiveLookupsTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики __iendswith оператора или алгоритма поиска суффиксов",
+        "when_to_delete": "Если __iendswith оператор больше не поддерживается",
+        "when_to_add": "При добавлении новых операторов поиска по суффиксам",
+        "common_failures": "Изменение в Platform API, неправильная обработка конечных символов",
+        "edge_cases": "Пустые суффиксы, короткие строки, специальные символы в конце"
+    }
+)
 class TestIEndsWithLookup(CaseInsensitiveLookupsTestBase):
     """Test cases for __iendswith lookup operator."""
     
@@ -361,6 +461,26 @@ class TestIEndsWithLookup(CaseInsensitiveLookupsTestBase):
                 )
 
 
+@test_context(
+    purpose="Тестирует комбинированное использование регистронезависимых lookup операторов",
+    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    depends_on=[
+        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk.client.B3Client",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "tests.integration.itest_uc_019_case_insensitive_lookups.CaseInsensitiveLookupsTestBase"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики комбинирования lookup операторов или добавлении новых комбинаций",
+        "when_to_delete": "Если комбинирование case-insensitive операторов больше не поддерживается",
+        "when_to_add": "При добавлении новых способов комбинирования операторов",
+        "common_failures": "Конфликты между операторами, неправильная логика AND/OR",
+        "edge_cases": "Противоречивые условия, пересекающиеся операторы, производительность сложных запросов"
+    }
+)
 class TestCombinedCaseInsensitiveLookups(CaseInsensitiveLookupsTestBase):
     """Test cases for combining case-insensitive lookups."""
     

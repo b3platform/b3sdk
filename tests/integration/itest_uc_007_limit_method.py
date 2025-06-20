@@ -51,6 +51,7 @@ import uuid
 # Добавляем путь к b3sdk в Python path для импорта
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
+from tests import test_context
 from b3sdk import B3Client
 from b3sdk.api.query import F
 from b3sdk.types.exceptions import (
@@ -62,6 +63,31 @@ from b3sdk.types.exceptions import (
 )
 
 
+@test_context(
+    purpose="Тестирует базовый функционал integration тестов для метода limit() с реальными HTTP запросами",
+    covers=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.datasets.DatasetRepository"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError",
+        "unittest.TestCase"
+    ],
+    patterns=["integration", "query-building", "configuration"],
+    ai_hints={
+        "when_to_modify": "При изменении базового класса для integration тестов или архитектуры тестирования limit()",
+        "when_to_delete": "Если отказались от integration тестов или изменили архитектуру базовых классов",
+        "when_to_add": "При добавлении новых helper методов для тестирования limit() или других QuerySet методов",
+        "common_failures": "Проблемы с credentials, недоступность API, изменение структуры данных"
+    }
+)
 class BaseLimitIntegrationTest(unittest.TestCase):
     """
     Базовый класс для интеграционных тестов limit().
@@ -170,6 +196,31 @@ class BaseLimitIntegrationTest(unittest.TestCase):
             )
 
 
+@test_context(
+    purpose="Тестирует основную функциональность метода limit() для ограничения количества записей в QuerySet",
+    covers=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.api.datasets.DatasetRepository"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики работы метода limit() или добавлении новых параметров ограничения",
+        "when_to_delete": "Если метод limit() заменен другим механизмом ограничения результатов",
+        "when_to_add": "При добавлении новых способов ограничения результатов или edge cases для limit()",
+        "edge_cases": "limit=0, limit больше total_count, очень большие значения limit"
+    }
+)
 class TestLimitMethod(BaseLimitIntegrationTest):
     """Основные тесты метода limit()."""
     
@@ -279,6 +330,30 @@ class TestLimitMethod(BaseLimitIntegrationTest):
         )
 
 
+@test_context(
+    purpose="Тестирует цепочки вызовов метода limit() с другими методами QuerySet для сложных запросов",
+    covers=[
+        "b3sdk.core.query_builder.QuerySet"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "query-building"],
+    ai_hints={
+        "when_to_modify": "При изменении логики цепочек методов QuerySet или добавлении новых методов для комбинации с limit()",
+        "when_to_delete": "Если изменилась архитектура Fluent API или цепочек методов QuerySet",
+        "when_to_add": "При добавлении новых методов QuerySet которые должны работать в цепочке с limit()",
+        "edge_cases": "Переопределение limit, комбинация с order_by, filter, offset, only"
+    }
+)
 class TestLimitChaining(BaseLimitIntegrationTest):
     """Тесты цепочек вызовов с limit()."""
     
@@ -411,6 +486,31 @@ class TestLimitChaining(BaseLimitIntegrationTest):
             )
 
 
+@test_context(
+    purpose="Тестирует обработку ошибок и валидацию параметров метода limit() на стороне клиента",
+    covers=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.core.validators"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "validation", "error-handling"],
+    ai_hints={
+        "when_to_modify": "При изменении правил валидации параметров limit() или добавлении новых типов ошибок",
+        "when_to_delete": "Если валидация перенесена на сервер или изменилась стратегия обработки ошибок",
+        "when_to_add": "При добавлении новых типов валидации или edge cases для обработки ошибок limit()",
+        "common_failures": "TypeError для неправильных типов, ValueError для отрицательных значений"
+    }
+)
 class TestLimitErrorHandling(BaseLimitIntegrationTest):
     """Тесты обработки ошибок в методе limit()."""
     
@@ -520,6 +620,32 @@ class TestLimitErrorHandling(BaseLimitIntegrationTest):
         self.assertIn("list", error_message.lower())
 
 
+@test_context(
+    purpose="Тестирует продвинутые сценарии использования limit() включая пагинацию и производительность",
+    covers=[
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.transport.http.HttpTransport"
+    ],
+    depends_on=[
+        "b3sdk.client.B3Client",
+        "b3sdk.api.query.F",
+        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk.api.datasets.DatasetRepository",
+        "b3sdk.transport.http.HttpTransport",
+        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk.types.exceptions.NotFoundError"
+    ],
+    patterns=["integration", "query-building", "performance-testing"],
+    ai_hints={
+        "when_to_modify": "При изменении механизмов пагинации, оптимизации производительности или формирования URL параметров",
+        "when_to_delete": "Если изменилась архитектура пагинации или механизмы оптимизации запросов",
+        "when_to_add": "При добавлении новых механизмов пагинации или оптимизации производительности с limit()",
+        "performance_notes": "Проверка времени выполнения < 5 секунд, эффективность пагинации, immutability QuerySet"
+    }
+)
 class TestLimitAdvanced(BaseLimitIntegrationTest):
     """Продвинутые сценарии использования limit()."""
     
