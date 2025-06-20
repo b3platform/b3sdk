@@ -24,26 +24,26 @@ from itest_uc_020_1_method_chaining import MethodChainingTestBase
 
 class TestChainingPerformance(MethodChainingTestBase):
     """Тесты, сосредоточенные на аспектах производительности method chaining."""
-    
+
     def test_count_before_large_execute(self):
         """Тест проверки count перед загрузкой больших датасетов."""
-        # Arrange
-        # Create a query that might return many results
+        # Подготовка
+        # Создаем запрос, который может вернуть много результатов
         query = self.dataset.all().all()
-        
+
         if self.boolean_fields:
-            # Use a common boolean value to get more results
+            # Используем распространенное логическое значение для получения большего количества результатов
             query = query.filter(**{self.boolean_fields[0]: True})
-        
-        # Act
-        # First check the count
+
+        # Выполнение
+        # Сначала проверяем количество
         start_time = time.time()
         total_count = query.count()
         count_time = time.time() - start_time
-        
-        # Decide based on count
+
+        # Принимаем решение на основе количества
         if total_count > 100:
-            # Too many results, limit them
+            # Слишком много результатов, ограничиваем их
             start_time = time.time()
             results = query.order_by("-id" if "id" in self.available_fields else None)\
                           .limit(100)\
@@ -51,144 +51,144 @@ class TestChainingPerformance(MethodChainingTestBase):
             exec_time = time.time() - start_time
             expected_count = 100
         else:
-            # Reasonable number, get all
+            # Разумное количество, получаем все
             start_time = time.time()
             results = query.execute()
             exec_time = time.time() - start_time
             expected_count = total_count
-        
+
         # Проверка
         self.assertIsInstance(total_count, int)
         self.assertIsInstance(results, list)
         self.assertEqual(len(results), min(expected_count, total_count))
-        
-        # Count should be faster than full execute
+
+        # Count должен быть быстрее, чем полное выполнение
         if total_count > 100:
             self.assertLess(
                 count_time, exec_time,
-                "count() should be faster than execute() for large datasets"
+                "count() должен быть быстрее, чем execute() для больших наборов данных"
             )
-        
-        # Both operations should complete in reasonable time
-        self.assertLess(count_time, 5.0, "count() should be fast")
-        self.assertLess(exec_time, 10.0, "execute() should complete in reasonable time")
-    
+
+        # Обе операции должны выполняться за разумное время
+        self.assertLess(count_time, 5.0, "count() должен быть быстрым")
+        self.assertLess(exec_time, 10.0, "execute() должен выполняться за разумное время")
+
     def test_exists_for_quick_check(self):
         """Тест использования exists() для быстрых проверок существования."""
-        # Arrange
-        # Test various conditions
+        # Подготовка
+        # Тестируем различные условия
         test_conditions = []
-        
-        # Condition that likely exists
+
+        # Условие, которое, вероятно, существует
         if self.boolean_fields:
             test_conditions.append({self.boolean_fields[0]: True})
-        
-        # Condition that might not exist
+
+        # Условие, которое, возможно, не существует
         if self.text_fields:
             test_conditions.append({
                 self.text_fields[0]: "very_unlikely_value_12345"
             })
-        
-        # Complex condition
+
+        # Сложное условие
         if len(self.numeric_fields) >= 1:
             test_conditions.append({
                 f"{self.numeric_fields[0]}__gt": 999999999
             })
-        
+
         for condition in test_conditions:
             with self.subTest(condition=condition):
-                # Act
+                # Выполнение
                 query = self.dataset.all().filter(**condition)
-                
-                # Check if exists() method is available
+
+                # Проверяем доступность метода exists()
                 if hasattr(query, 'exists'):
                     start_time = time.time()
                     exists = query.exists()
                     exists_time = time.time() - start_time
-                    
-                    # Compare with count
+
+                    # Сравниваем с count
                     start_time = time.time()
                     count = query.count()
                     count_time = time.time() - start_time
-                    
+
                     # Проверка
                     self.assertIsInstance(exists, bool)
                     self.assertEqual(exists, count > 0, 
-                                   "exists() should match count > 0")
-                    
-                    # exists() should be as fast or faster than count()
+                                   "exists() должен соответствовать count > 0")
+
+                    # exists() должен быть таким же быстрым или быстрее, чем count()
                     self.assertLessEqual(
                         exists_time, count_time * 1.5,
-                        "exists() should not be much slower than count()"
+                        "exists() не должен быть намного медленнее, чем count()"
                     )
                 else:
-                    # Fallback to count() > 0
+                    # Запасной вариант - использовать count() > 0
                     count = query.count()
                     self.assertIsInstance(count, int)
-    
+
     def test_chunked_processing(self):
         """Тест обработки больших датасетов по частям."""
-        # Arrange
+        # Подготовка
         chunk_size = 50
-        max_chunks = 3  # Limit for testing
-        
+        max_chunks = 3  # Ограничение для тестирования
+
         query = self.dataset.all()
         if self.boolean_fields:
             query = query.filter(**{self.boolean_fields[0]: True})
-        
-        # Act - process in chunks
+
+        # Выполнение - обработка по частям
         all_ids = []
         chunks_processed = 0
         total_time = 0
-        
+
         for chunk_num in range(max_chunks):
             start_time = time.time()
-            
+
             chunk = query.limit(chunk_size)\
                         .offset(chunk_num * chunk_size)\
                         .execute()
-            
+
             chunk_time = time.time() - start_time
             total_time += chunk_time
-            
+
             if not chunk:
-                break  # No more data
-            
-            # Process chunk (just collect IDs for testing)
+                break  # Больше нет данных
+
+            # Обрабатываем часть (просто собираем ID для тестирования)
             chunk_ids = [r.get("id") for r in chunk if "id" in r]
             all_ids.extend(chunk_ids)
             chunks_processed += 1
-        
+
         # Проверка
-        self.assertGreater(chunks_processed, 0, "Should process at least one chunk")
+        self.assertGreater(chunks_processed, 0, "Должна быть обработана хотя бы одна часть")
         self.assertLessEqual(chunks_processed, max_chunks)
-        
-        # Check for duplicate IDs (shouldn't have any)
+
+        # Проверяем дублирующиеся ID (их не должно быть)
         self.assertEqual(len(all_ids), len(set(all_ids)), 
-                        "Should not have duplicate records across chunks")
-        
-        # Average time per chunk should be reasonable
+                        "Не должно быть дублирующихся записей между частями")
+
+        # Среднее время обработки части должно быть разумным
         avg_time = total_time / chunks_processed
         self.assertLess(avg_time, 5.0, 
-                       "Average chunk processing time should be reasonable")
-    
+                       "Среднее время обработки части должно быть разумным")
+
     def test_query_execution_time(self):
         """Тест и измерение времени выполнения для различных сложностей запросов."""
-        # Arrange
+        # Подготовка
         queries = []
-        
-        # Simple query
+
+        # Простой запрос
         simple = self.dataset.all().limit(10)
         queries.append(("simple", simple))
-        
-        # Medium complexity
+
+        # Средняя сложность
         if self.boolean_fields:
             medium = self.dataset.filter(**{self.boolean_fields[0]: True})\
                                 .order_by("-id" if "id" in self.available_fields else None)\
                                 .limit(50)
             queries.append(("medium", medium))
-        
-        # Complex query
+
+        # Сложный запрос
         complex_query = self.dataset.all()
         if self.boolean_fields:
             complex_query = complex_query.filter(**{self.boolean_fields[0]: True})
@@ -206,76 +206,76 @@ class TestChainingPerformance(MethodChainingTestBase):
         complex_query = complex_query.order_by("-id" if "id" in self.available_fields else None)\
                                     .limit(100)
         queries.append(("complex", complex_query))
-        
-        # Act & Assert
+
+        # Выполнение и проверка
         execution_times = {}
-        
+
         for name, query in queries:
             start_time = time.time()
             results = query.execute()
             exec_time = time.time() - start_time
             execution_times[name] = exec_time
-            
-            # Проверка basic correctness
+
+            # Проверка базовой корректности
             self.assertIsInstance(results, list)
-            
-            # Проверка reasonable execution time
+
+            # Проверка разумного времени выполнения
             self.assertLess(exec_time, 10.0, 
-                           f"{name} query should complete within 10 seconds")
-        
-        # Complex queries might be slower but not dramatically
+                           f"Запрос {name} должен выполняться в пределах 10 секунд")
+
+        # Сложные запросы могут быть медленнее, но не драматически
         if "simple" in execution_times and "complex" in execution_times:
             ratio = execution_times["complex"] / execution_times["simple"]
             self.assertLess(ratio, 10.0, 
-                           "Complex query should not be 10x slower than simple")
-    
+                           "Сложный запрос не должен быть в 10 раз медленнее простого")
+
     def test_single_http_request(self):
         """Тест того, что цепочки методов приводят к одному HTTP запросу."""
         # Это скорее поведенческий тест - мы не можем напрямую проверить HTTP запросы
         # но мы можем проверить что построение цепочки быстрое (никаких запросов) и только
         # execute() занимает время (фактический запрос)
-        
+
         # Arrange
         chain_operations = []
-        
+
         # Выполнение - строим цепочку и измеряем время каждой операции
         start = time.time()
         query = self.dataset.all()
         chain_operations.append(("initial", time.time() - start))
-        
+
         if self.boolean_fields:
             start = time.time()
             query = query.filter(**{self.boolean_fields[0]: True})
             chain_operations.append(("filter", time.time() - start))
-        
+
         if self.text_fields:
             start = time.time()
             query = query.exclude(**{self.text_fields[0]: ""})
             chain_operations.append(("exclude", time.time() - start))
-        
+
         start = time.time()
         query = query.order_by("-id" if "id" in self.available_fields else None)
         chain_operations.append(("order_by", time.time() - start))
-        
+
         start = time.time()
         query = query.limit(10)
         chain_operations.append(("limit", time.time() - start))
-        
+
         # Теперь выполняем - это должно быть единственной медленной операцией
         start = time.time()
         results = query.execute()
         execute_time = time.time() - start
-        
+
         # Проверка
         # Все операции цепочки должны быть очень быстрыми (< 10мс каждая)
         for op_name, op_time in chain_operations:
             self.assertLess(op_time, 0.01, 
-                           f"{op_name} should not make HTTP request (too slow: {op_time}s)")
-        
+                           f"{op_name} не должен выполнять HTTP запрос (слишком медленно: {op_time}с)")
+
         # Execute должен занимать больше времени (фактический HTTP запрос)
         self.assertGreater(execute_time, 0.01, 
-                          "execute() should take time for HTTP request")
-        
+                          "execute() должен занимать время для HTTP запроса")
+
         # Результаты должны быть допустимыми
         self.assertIsInstance(results, list)
         self.assertLessEqual(len(results), 10)
@@ -283,12 +283,12 @@ class TestChainingPerformance(MethodChainingTestBase):
 
 class TestChainingEdgeCases(MethodChainingTestBase):
     """Тесты для edge cases и сценариев ошибок в method chaining."""
-    
+
     def test_empty_results_from_conflicts(self):
         """Тест цепочек, которые продуцируют пустые результаты из-за конфликтующих условий."""
         # Arrange
         conflicting_queries = []
-        
+
         # Конфликты числовых значений
         if self.numeric_fields:
             field = self.numeric_fields[0]
@@ -297,7 +297,7 @@ class TestChainingEdgeCases(MethodChainingTestBase):
                 self.dataset.filter(**{f"{field}__lt": 18})\
                            .filter(**{f"{field}__gt": 65})
             )
-        
+
         # Конфликты строковых значений  
         if self.text_fields:
             field = self.text_fields[0]
@@ -306,7 +306,7 @@ class TestChainingEdgeCases(MethodChainingTestBase):
                 self.dataset.filter(**{field: "value1"})\
                            .filter(**{field: "value2"})
             )
-        
+
         # Конфликты логических значений
         if self.boolean_fields:
             field = self.boolean_fields[0]
@@ -315,29 +315,29 @@ class TestChainingEdgeCases(MethodChainingTestBase):
                 self.dataset.filter(**{field: True})\
                            .filter(**{field: False})
             )
-        
-        # Act & Assert
+
+        # Выполнение и проверка
         for query in conflicting_queries:
             with self.subTest(query=query):
                 results = query.execute()
-                
+
                 # Должно вернуть пустой список, а не ошибку
                 self.assertIsInstance(results, list)
                 self.assertEqual(len(results), 0, 
-                               "Conflicting conditions should return empty results")
-    
+                               "Конфликтующие условия должны возвращать пустые результаты")
+
     def test_zero_limit_handling(self):
         """Тест поведения при установке limit в 0."""
-        # Arrange
+        # Подготовка
         query = self.dataset.all().limit(0)
-        
-        # Act
+
+        # Выполнение
         results = query.execute()
-        
+
         # Проверка
         self.assertIsInstance(results, list)
-        self.assertEqual(len(results), 0, "limit(0) should return empty list")
-        
+        self.assertEqual(len(results), 0, "limit(0) должен возвращать пустой список")
+
         # Тестируем отрицательный лимит (должен либо выдавать ошибку либо обрабатываться как отсутствие лимита)
         try:
             negative_results = self.dataset.all().limit(-1).execute()
@@ -346,22 +346,22 @@ class TestChainingEdgeCases(MethodChainingTestBase):
         except (ValueError, ValidationError):
             # Ошибка также является приемлемым поведением
             pass
-    
+
     def test_duplicate_order_by(self):
         """Тест поведения с дублирующимися или конфликтующими order_by клозами."""
         if not self.numeric_fields:
             self.skipTest("No numeric fields for ordering")
-        
+
         field = self.numeric_fields[0]
-        
+
         # Тест 1: То же поле, то же направление
         query1 = self.dataset.all().order_by(field).order_by(field).limit(10)
         results1 = query1.execute()
-        
+
         # Тест 2: То же поле, противоположные направления  
         query2 = self.dataset.all().order_by(field).order_by(f"-{field}").limit(10)
         results2 = query2.execute()
-        
+
         # Тест 3: Несколько полей
         if len(self.numeric_fields) > 1:
             field2 = self.numeric_fields[1]
@@ -369,24 +369,24 @@ class TestChainingEdgeCases(MethodChainingTestBase):
             results3 = query3.execute()
         else:
             results3 = []
-        
+
         # Проверка - все должно работать без ошибок
         self.assertIsInstance(results1, list)
         self.assertIsInstance(results2, list)
-        
+
         # Последний order_by должен перекрывать предыдущие
         if len(results2) > 1:
             values = [r.get(field) for r in results2 if r.get(field) is not None]
             if len(values) > 1:
                 # Должно быть в убывающем порядке (последний order_by был отрицательным)
                 self.assertGreaterEqual(values[0], values[-1], 
-                                      "Should respect last order_by direction")
-    
+                                      "Должен соблюдаться порядок сортировки последнего order_by")
+
     def test_invalid_field_in_only(self):
         """Тест использования only() с несуществующими полями."""
         # Arrange
         # Метод only() является частью QuerySet, а не DatasetRepository
-        
+
         # Смешиваем допустимые и недопустимые поля
         valid_field = self.available_fields[0] if self.available_fields else "id"
         query = self.dataset.all().only(
@@ -394,32 +394,32 @@ class TestChainingEdgeCases(MethodChainingTestBase):
             "non_existent_field_xyz",
             "another_fake_field"
         ).limit(5)
-        
+
         # Act
         try:
             results = query.execute()
-            
+
             # Проверка - если успешно, проверяем результаты
             self.assertIsInstance(results, list)
-            
+
             # Допустимое поле должно присутствовать
             for result in results:
                 self.assertIn(valid_field, result, 
-                             "Valid field should be in results")
-                
+                             "Допустимое поле должно присутствовать в результатах")
+
             # Недопустимые поля могут быть проигнорированы или вызвать частичные результаты
             # Основное то что тест не должен падать
-            
+
         except ValidationError:
             # Некоторые реализации могут проверять поля
             # Это также приемлемое поведение
             pass
-    
+
     def test_extremely_long_chain(self):
         """Тест цепочки с 20+ вызовов методов."""
         # Подготовка - строим очень длинную цепочку
         query = self.dataset.all()
-        
+
         # Добавляем много фильтров
         for i in range(10):
             if self.boolean_fields and i < len(self.boolean_fields):
@@ -429,41 +429,41 @@ class TestChainingEdgeCases(MethodChainingTestBase):
             elif i == 0 and self.boolean_fields:
                 # Хотя бы один фильтр
                 query = query.filter(**{self.boolean_fields[0]: True})
-        
+
         # Добавляем несколько exclude
         if self.text_fields:
             for i in range(3):
                 query = query.exclude(**{f"{self.text_fields[0]}": f"excluded_{i}"})
-        
+
         # Добавляем поиск если доступен
         if hasattr(query, 'search'):
             query = query.search("test")
-        
+
         # Несколько order_by
         if self.numeric_fields:
             for field in self.numeric_fields[:3]:
                 query = query.order_by(f"-{field}")
-        
+
         # Выбор полей
         if hasattr(query, 'only') and len(self.available_fields) > 2:
             query = query.only(*self.available_fields[:3])
-        
+
         # Итоговый лимит
         query = query.limit(5)
-        
+
         # Act
         start_time = time.time()
         results = query.execute()
         exec_time = time.time() - start_time
-        
+
         # Проверка
         self.assertIsInstance(results, list)
         self.assertLessEqual(len(results), 5)
-        
+
         # Даже длинные цепочки должны выполняться за разумное время
         self.assertLess(exec_time, 30.0, 
-                       "Long chain should still execute in reasonable time")
-    
+                       "Длинная цепочка всё равно должна выполняться за разумное время")
+
     def test_special_characters_in_values(self):
         """Тест значений фильтров, содержащих специальные символы."""
         # Arrange
@@ -477,12 +477,12 @@ class TestChainingEdgeCases(MethodChainingTestBase):
             "тест unicode",  # Unicode
             "",  # Пустая строка
         ]
-        
+
         if not self.text_fields:
             self.skipTest("No text fields for testing special characters")
-        
+
         field = self.text_fields[0]
-        
+
         # Act & Assert
         for special_value in special_values:
             with self.subTest(value=special_value):
@@ -490,10 +490,10 @@ class TestChainingEdgeCases(MethodChainingTestBase):
                     # Пытаемся фильтровать по специальному значению
                     query = self.dataset.all().filter(**{field: special_value}).limit(5)
                     results = query.execute()
-                    
+
                     # Не должно падать
                     self.assertIsInstance(results, list)
-                    
+
                     # Если мы получаем результаты, они должны соответствовать
                     for result in results:
                         # Платформа может нормализовать пустые строки
@@ -501,57 +501,57 @@ class TestChainingEdgeCases(MethodChainingTestBase):
                             # Принимаем нормализованные пустые строки
                             continue
                         self.assertEqual(result.get(field), special_value)
-                        
+
                 except ValidationError:
                     # Некоторые специальные символы могут быть отклонены
                     # Это приемлемо
                     pass
-    
+
     @unittest.skip("isnull lookup not supported by platform")
     def test_null_handling_in_chains(self):
         """Тест того, как цепочки обрабатывают NULL/None значения."""
         # Arrange
         if not self.text_fields:
             self.skipTest("No fields for NULL testing")
-        
+
         field = self.text_fields[0]
-        
-        # Test different NULL-related queries
+
+        # Тестируем различные запросы, связанные с NULL
         test_queries = [
-            # Filter for NULL
+            # Фильтр для NULL
             self.dataset.all().filter(**{f"{field}__isnull": True}).limit(10),
-            
-            # Filter for NOT NULL
+
+            # Фильтр для NOT NULL
             self.dataset.all().filter(**{f"{field}__isnull": False}).limit(10),
-            
-            # Exclude NULL
+
+            # Исключить NULL
             self.dataset.all().exclude(**{f"{field}__isnull": True}).limit(10),
-            
-            # Filter by None value (might be different from isnull)
+
+            # Фильтр по значению None (может отличаться от isnull)
             self.dataset.all().filter(**{field: None}).limit(10),
         ]
-        
-        # Act & Assert
+
+        # Выполнение и проверка
         for i, query in enumerate(test_queries):
             with self.subTest(query_index=i):
                 try:
                     results = query.execute()
                     self.assertIsInstance(results, list)
-                    
-                    # Verify NULL handling
-                    if i == 0:  # NULL values
+
+                    # Проверка обработки NULL
+                    if i == 0:  # NULL значения
                         for r in results:
                             self.assertIsNone(r.get(field))
-                    elif i == 1 or i == 2:  # NOT NULL values
+                    elif i == 1 or i == 2:  # NOT NULL значения
                         for r in results:
-                            # Field should exist and not be None
+                            # Поле должно существовать и не быть None
                             if field in r:
                                 self.assertIsNotNone(r[field])
-                                
+
                 except ValidationError:
-                    # Some queries might not be supported
+                    # Некоторые запросы могут не поддерживаться
                     pass
-    
+
     def test_unicode_in_search_terms(self):
         """Тест поиска/фильтрации с Unicode символами."""
         # Arrange
@@ -562,7 +562,7 @@ class TestChainingEdgeCases(MethodChainingTestBase):
             "café",  # Символы с акцентами
             "Ñoño",  # Испанский
         ]
-        
+
         # Act & Assert
         for term in unicode_terms:
             with self.subTest(term=term):
@@ -572,7 +572,7 @@ class TestChainingEdgeCases(MethodChainingTestBase):
                         query = self.dataset.all().search(term).limit(5)
                         results = query.execute()
                         self.assertIsInstance(results, list)
-                    
+
                     # Пытаемся фильтровать с unicode
                     if self.text_fields:
                         query = self.dataset.all().filter(**{
@@ -580,7 +580,7 @@ class TestChainingEdgeCases(MethodChainingTestBase):
                         }).limit(5)
                         results = query.execute()
                         self.assertIsInstance(results, list)
-                        
+
                 except (ValidationError, UnicodeError):
                     # Некоторые системы могут не обрабатывать все Unicode
                     pass
@@ -588,91 +588,91 @@ class TestChainingEdgeCases(MethodChainingTestBase):
 
 class TestQuerySetImmutability(MethodChainingTestBase):
     """Тесты для immutability QuerySet и thread safety."""
-    
+
     def test_queryset_immutability(self):
         """Тест того, что QuerySet методы возвращают новые экземпляры без изменения оригинала."""
         # Arrange
         original = self.dataset.all()
-        
+
         # Сохраняем оригинальное состояние (если можем к нему обратиться)
         original_str = str(original)
-        
+
         # Выполнение - применяем различные операции
         filtered = original.filter(**{self.boolean_fields[0]: True}) if self.boolean_fields else original
         excluded = original.exclude(**{self.text_fields[0]: ""}) if self.text_fields else original
         ordered = original.order_by("-id") if "id" in self.available_fields else original
         limited = original.limit(10)
-        
+
         # Выполняем на модифицированных версиях
         limited_results = limited.execute()
-        
+
         # Пытаемся выполнить оригинал - должен по-прежнему работать неизмененным
         original_results = original.limit(5).execute()
-        
+
         # Проверка
         # Все должны быть разными объектами
         # ПРИМЕЧАНИЕ: В текущей реализации методы могут возвращать тот же экземпляр
         # если не применяется никаких изменений. Это допустимая оптимизация.
         # Главное - оригинальный QuerySet не изменяется
         if filtered != original and self.boolean_fields:
-            self.assertIsNot(filtered, original, "filter() should return new QuerySet")
+            self.assertIsNot(filtered, original, "filter() должен возвращать новый QuerySet")
         if excluded != original and self.text_fields:
-            self.assertIsNot(excluded, original, "exclude() should return new QuerySet")
+            self.assertIsNot(excluded, original, "exclude() должен возвращать новый QuerySet")
         if ordered != original and "id" in self.available_fields:
-            self.assertIsNot(ordered, original, "order_by() should return new QuerySet")
-        self.assertIsNot(limited, original, "limit() should always return new QuerySet")
-        
+            self.assertIsNot(ordered, original, "order_by() должен возвращать новый QuerySet")
+        self.assertIsNot(limited, original, "limit() всегда должен возвращать новый QuerySet")
+
         # Оригинал должен по-прежнему работать
         self.assertIsInstance(original_results, list)
-        
+
         # Строковое представление может быть таким же для оригинала
         self.assertEqual(str(original), original_str, 
-                        "Original QuerySet should remain unchanged")
-    
+                        "Оригинальный QuerySet должен оставаться неизменным")
+
     def test_independent_branches(self):
         """Тест того, что ветки от одного QuerySet независимы."""
         # Arrange
         base = self.dataset.all()
-        
+
         if self.boolean_fields:
             base = base.filter(**{self.boolean_fields[0]: True})
-        
+
         # Выполнение - создаем две независимые ветки
         branch1 = base.order_by("id").limit(10)
         branch2 = base.order_by("-id").limit(5)
-        
+
         # Выполняем обе
         results1 = branch1.execute()
         results2 = branch2.execute()
-        
+
         # Проверка
         self.assertEqual(len(results1), min(10, len(results1)))
         self.assertEqual(len(results2), min(5, len(results2)))
-        
+
         # Если у нас есть результаты в обеих, проверяем сортировку
         if len(results1) > 1 and len(results2) > 1:
             # Ветка 1 должна быть по возрастанию
             ids1 = [r["id"] for r in results1 if "id" in r]
             if len(ids1) > 1:
                 self.assertLessEqual(ids1[0], ids1[-1], 
-                                   "Branch 1 should be in ascending order")
-            
+                                   "Ветка 1 должна быть в порядке возрастания")
+
             # Ветка 2 должна быть по убыванию
             ids2 = [r["id"] for r in results2 if "id" in r]
             if len(ids2) > 1:
                 self.assertGreaterEqual(ids2[0], ids2[-1], 
-                                      "Branch 2 should be in descending order")
-    
+                                      "Ветка 2 должна быть в порядке убывания")
+
     def test_concurrent_chain_building(self):
         """Тест построения цепочек одновременно от одного базового QuerySet."""
         # Arrange
         base = self.dataset.all()
         if self.boolean_fields:
             base = base.filter(**{self.boolean_fields[0]: True})
-        
+
         results = {}
         errors = []
-        
+
         def build_and_execute_chain(name, chain_func):
             """Строим и выполняем цепочку в потоке."""
             try:
@@ -681,20 +681,20 @@ class TestQuerySetImmutability(MethodChainingTestBase):
                 results[name] = result
             except Exception as e:
                 errors.append((name, str(e)))
-        
+
         # Определяем различные цепочки для построения
         def chain1(base_query):
             return base_query.order_by("id").limit(10)
-        
+
         def chain2(base_query):
             return base_query.order_by("-id").limit(15)
-        
+
         def chain3(base_query):
             q = base_query
             if self.text_fields:
                 q = q.exclude(**{self.text_fields[0]: ""})
             return q.limit(20)
-        
+
         # Выполнение - строим цепочки параллельно
         with ThreadPoolExecutor(max_workers=3) as executor:
             futures = [
@@ -702,20 +702,20 @@ class TestQuerySetImmutability(MethodChainingTestBase):
                 executor.submit(build_and_execute_chain, "chain2", chain2),
                 executor.submit(build_and_execute_chain, "chain3", chain3),
             ]
-            
+
             # Ждем завершения всех
             for future in futures:
                 future.result()
-        
+
         # Проверка
-        self.assertEqual(len(errors), 0, f"No errors should occur: {errors}")
-        self.assertEqual(len(results), 3, "All chains should complete")
-        
+        self.assertEqual(len(errors), 0, f"Не должно возникать ошибок: {errors}")
+        self.assertEqual(len(results), 3, "Все цепочки должны завершиться")
+
         # Каждая цепочка должна иметь правильное количество результатов
         self.assertLessEqual(len(results["chain1"]), 10)
         self.assertLessEqual(len(results["chain2"]), 15)
         self.assertLessEqual(len(results["chain3"]), 20)
-    
+
     def test_chain_state_isolation(self):
         """Тест того, что состояние цепочки изолировано между экземплярами."""
         # Arrange
@@ -724,87 +724,87 @@ class TestQuerySetImmutability(MethodChainingTestBase):
         if self.boolean_fields:
             chain1 = chain1.filter(**{self.boolean_fields[0]: True})
         chain1 = chain1.limit(5)
-        
+
         # Создаем вторую цепочку с другими фильтрами
         chain2 = self.dataset.all()
         if self.boolean_fields:
             chain2 = chain2.filter(**{self.boolean_fields[0]: False})
         chain2 = chain2.limit(10)
-        
+
         # Act
         results1 = chain1.execute()
         results2 = chain2.execute()
-        
+
         # Дополнительно модифицируем chain1
         chain1_extended = chain1.order_by("-id")
         results1_extended = chain1_extended.execute()
-        
+
         # Выполняем chain2 снова - должен остаться неизменным
         results2_again = chain2.execute()
-        
+
         # Проверка
         # Результаты должны быть согласованными
         self.assertEqual(len(results1), len(results1_extended), 
-                        "Same base chain should give same count")
-        
+                        "Одна и та же базовая цепочка должна давать одинаковое количество")
+
         # Chain2 не должен быть затронут
         self.assertEqual(len(results2), len(results2_again), 
-                        "Chain2 should not be affected by chain1 modifications")
-        
+                        "Chain2 не должен быть затронут модификациями chain1")
+
         # Разные фильтры должны давать разные результаты
         # (если только набор данных не очень мал)
         if self.total_records > 20:
             self.assertNotEqual(
                 [r.get("id") for r in results1],
                 [r.get("id") for r in results2],
-                "Different filters should give different results"
+                "Разные фильтры должны давать разные результаты"
             )
-    
+
     def test_deep_copy_behavior(self):
         """Тест поведения копирования QuerySet с глубокими цепочками."""
         # Arrange
         # Строим умеренно сложную цепочку
         chain = self.dataset.all()
-        
+
         if self.boolean_fields:
             chain = chain.filter(**{self.boolean_fields[0]: True})
-        
+
         if self.numeric_fields:
             chain = chain.order_by(self.numeric_fields[0])
-        
+
         chain = chain.limit(50)
-        
+
         # Act
         # Создаем вариации из цепочки
         variation1 = chain.limit(10)  # Переопределяем лимит
         variation2 = chain.offset(10)  # Добавляем смещение
-        
+
         if self.text_fields:
             variation3 = chain.exclude(**{self.text_fields[0]: ""})  # Добавляем exclude
         else:
             variation3 = chain.limit(30)  # Другой лимит
-        
+
         # Выполняем все вариации
         base_results = chain.execute()
         results1 = variation1.execute()
         results2 = variation2.execute()
         results3 = variation3.execute()
-        
+
         # Проверка
         self.assertEqual(len(base_results), min(50, self.total_records))
         self.assertEqual(len(results1), min(10, self.total_records))
-        
+
         # Вариация 2 должна пропустить первые 10
         if len(base_results) > 10:
             # Проверяем что results2 не содержит первые 10 ID из base
             base_ids = [r.get("id") for r in base_results[:10] if "id" in r]
             results2_ids = [r.get("id") for r in results2 if "id" in r]
-            
+
             if base_ids and results2_ids:
                 overlap = set(base_ids) & set(results2_ids)
                 self.assertEqual(len(overlap), 0, 
-                               "Offset should skip first N results")
-        
+                               "Смещение должно пропускать первые N результатов")
+
         # Все вариации должны работать независимо
         self.assertIsInstance(results3, list)
 
