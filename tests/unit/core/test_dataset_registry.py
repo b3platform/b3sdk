@@ -556,14 +556,14 @@ class TestDatasetRegistryPrivateMethods(BaseDatasetRegistryTest):
         
         self.assertIsNone(result)
     
-    def test_load_schema_file_adds_default_model(self):
-        """_load_schema_file должен добавлять model='docitem' если отсутствует."""
+    def test_load_schema_file_no_default_model(self):
+        """_load_schema_file НЕ должен добавлять model (это делает _normalize_schema_format)."""
         file_path = self.create_schema_file("no_model_dataset.json", SCHEMA_WITHOUT_MODEL)
         
         loaded = DatasetRegistry._load_schema_file(file_path)
         
-        self.assertIn("model", loaded)
-        self.assertEqual(loaded["model"], TestDatasets.DOCITEM.value)
+        # _load_schema_file больше не добавляет model
+        self.assertNotIn("model", loaded)
     
     def test_scan_directory_finds_schema_files(self):
         """_scan_directory должен находить файлы *_dataset.json."""
@@ -1052,15 +1052,15 @@ class TestDatasetRegistryEdgeCases(BaseDatasetRegistryTest):
         self.assertEqual(len(schemas), 1)
         self.assertIn(TestDatasets.TEST_MODEL.value, schemas)
     
-    def test_no_model_field_defaults_to_docitem(self):
-        """ADR-012: Схема без model должна использовать docitem по умолчанию."""
+    def test_no_model_field_defaults_to_doc_type(self):
+        """Схема без model должна использовать doc_type по умолчанию."""
         self.create_schema_file("docitem_dataset.json", SCHEMA_WITHOUT_MODEL)
         
         schemas = DatasetRegistry.discover_datasets()
         
         self.assertEqual(len(schemas), 1)
         self.assertIn(TestDatasets.DOCITEM.value, schemas)
-        self.assertEqual(schemas[TestDatasets.DOCITEM.value].model_code, TestDatasets.DOCITEM.value)
+        self.assertEqual(schemas[TestDatasets.DOCITEM.value].model_code, "doc_type")
     
     def test_empty_environment_variable_uses_defaults(self):
         """Пустая переменная окружения должна использовать значения по умолчанию."""

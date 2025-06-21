@@ -114,7 +114,15 @@ class test_context:
     
     def _save_to_registry(self, key: str, context: dict):
         """Save context to persistent registry file."""
-        registry_path = Path("tests/.test_registry.json")
+        # Найти корень проекта (где находится pyproject.toml или setup.py)
+        current_path = Path(__file__).resolve()
+        project_root = current_path.parent.parent  # tests/../
+        
+        # Построить путь относительно корня проекта
+        registry_path = project_root / "wd" / "ai-context" / "testing" / ".generated" / "test_registry.json"
+        
+        # Ensure directory exists
+        registry_path.parent.mkdir(parents=True, exist_ok=True)
         
         # Load existing registry
         registry = {}

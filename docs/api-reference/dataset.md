@@ -164,6 +164,98 @@ territories.delete(123)
 print("Территория успешно удалена")
 ```
 
+### bulk_create
+
+Массовое создание объектов в dataset.
+
+```python
+def bulk_create(
+    self, 
+    data_list: List[Dict[str, Any]], 
+    *, 
+    batch_size: Optional[int] = None,
+    ignore_errors: bool = False
+) -> Union[List[Dict[str, Any]], Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]]
+```
+
+> **Важно**: Текущая реализация использует цикл с отдельными POST запросами. В будущем будет оптимизирована при поддержке bulk эндпоинта платформой.
+
+#### Параметры
+
+| Параметр | Тип | Описание | По умолчанию |
+|----------|-----|----------|--------------|
+| `data_list` | `List[Dict[str, Any]]` | Список словарей с данными для создания | Обязательный |
+| `batch_size` | `Optional[int]` | Размер батча (зарезервировано для будущего) | `None` |
+| `ignore_errors` | `bool` | Продолжать при ошибках | `False` |
+
+#### Возвращает
+
+- Если `ignore_errors=False`: `List[Dict[str, Any]]` — список созданных объектов
+- Если `ignore_errors=True`: `Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]` — кортеж (успешные_объекты, список_ошибок)
+
+#### Исключения
+
+| Исключение | Когда возникает |
+|------------|-----------------|
+| `DatasetFieldValidationError` | При невалидных данных (если `ignore_errors=False`) |
+| `ValidationError` | При ошибках создания на сервере (если `ignore_errors=False`) |
+
+#### Примеры
+
+```python
+# Простое массовое создание
+new_cities = territories.bulk_create([
+    {
+        "name": "Город 1",
+        "type": "city",
+        "population": 50000,
+        "federal_district": "ЦФО"
+    },
+    {
+        "name": "Город 2", 
+        "type": "city",
+        "population": 75000,
+        "federal_district": "ЦФО"
+    }
+])
+print(f"Создано {len(new_cities)} городов")
+
+# С обработкой ошибок
+data_list = [
+    {"name": "Валидный город", "type": "city"},
+    {"invalid_field": "Невалидные данные"},
+    {"name": "Ещё один город", "type": "city"}
+]
+
+success, errors = territories.bulk_create(data_list, ignore_errors=True)
+print(f"Успешно создано: {len(success)}")
+print(f"Ошибок: {len(errors)}")
+
+for error in errors:
+    print(f"Ошибка в записи {error['index']}: {error['error']}")
+    print(f"Данные: {error['data']}")
+
+# Импорт данных из CSV
+import csv
+
+with open('cities.csv', 'r', encoding='utf-8') as f:
+    reader = csv.DictReader(f)
+    cities_data = []
+    for row in reader:
+        cities_data.append({
+            "name": row['name'],
+            "type": "city",
+            "population": int(row['population']),
+            "federal_district": row['district']
+        })
+    
+    # Создаём батчами по 100
+    for i in range(0, len(cities_data), 100):
+        batch = cities_data[i:i+100]
+        created = territories.bulk_create(batch)
+        print(f"Создано записей {i+1}-{i+len(created)}")
+```
+
 ### list
 
 Получение списка объектов с пагинацией.

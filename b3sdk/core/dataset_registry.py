@@ -230,17 +230,11 @@ class DatasetRegistry:
         """
         Загружает и обрабатывает JSON файл схемы.
         
-        Добавляет model="docitem" если поле отсутствует (ADR-012).
-        
         Raises:
             json.JSONDecodeError: При невалидном JSON
         """
         with open(path, 'r', encoding='utf-8') as f:
             data = json.load(f)
-        
-        # Добавляем model по умолчанию если отсутствует
-        if 'model' not in data:
-            data['model'] = 'docitem'
             
         return data
     
@@ -286,6 +280,9 @@ class DatasetRegistry:
         try:
             # Загружаем и парсим схему
             schema_dict = DatasetRegistry._load_schema_file(schema_file)
+            
+            # Нормализуем формат (поддержка doc_type схем)
+            schema_dict = DatasetRegistry._normalize_schema_format(schema_dict)
             
             # Валидируем структуру
             if not DatasetRegistry._validate_schema_structure(schema_dict):
@@ -380,6 +377,55 @@ class DatasetRegistry:
             "path_check_timeout": cls.PATH_CHECK_TIMEOUT
         }
     
+    @staticmethod
+    def _normalize_schema_format(schema_dict: Dict) -> Dict:
+        """
+        Нормализует формат схемы к единому виду.
+        
+        Преобразует разные форматы схем к единому виду:
+        - doc_type формат (файл = один датасет) -> добавляется обертка datasets
+        - multi-dataset формат (файл с полем datasets) -> остается как есть
+        
+        Args:
+            schema_dict: Словарь схемы (может быть doc_type или multi-dataset формат)
+            
+        Returns:
+            Нормализованный словарь схемы в новом формате
+            
+        Архитектурное решение:
+        - Простая нормализация на месте загрузки
+        - Схемы doc_type формата (один датасет в файле) - основной формат для гибких датасетов
+        - Схемы с полем datasets (несколько датасетов в файле) - для связанных моделей
+        - Все схемы без явного model получают model="doc_type" по умолчанию
+        - Migration path: при добавлении новых форматов выделить в SchemaAdapter
+        """
+        # Если есть поле datasets - это уже новый формат
+        if "datasets" in schema_dict:
+            # Добавляем model по умолчанию если отсутствует
+            if 'model' not in schema_dict:
+                schema_dict['model'] = 'doc_type'
+            return schema_dict
+        
+        # Формат doc_type (один датасет в файле) - преобразуем к единой структуре
+        # Определяем model: если явно указан - используем, иначе doc_type
+        model = schema_dict.get("model", "doc_type")
+        
+        # Создаем новую структуру
+        normalized = {
+            "model": model,
+            "datasets": [schema_dict.copy()]  # Весь старый формат становится одним датасетом
+        }
+        
+        # Удаляем model из датасета если был (он теперь на верхнем уровне)
+        if "model" in normalized["datasets"][0]:
+            del normalized["datasets"][0]["model"]
+        
+        # Добавляем пустой список attributes если его нет
+        if "attributes" not in normalized["datasets"][0]:
+            normalized["datasets"][0]["attributes"] = []
+            
+        return normalized
+
     @staticmethod
     def _validate_schema_structure(schema_dict: Dict) -> bool:
         """

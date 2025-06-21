@@ -13,7 +13,7 @@ Query Builder интеграция:
 - exclude(), search(), all() для удобства
 - Обратная совместимость с существующими методами
 """
-from typing import Dict, Any, List, Optional, Union, TYPE_CHECKING
+from typing import Dict, Any, List, Optional, Union, Tuple, TYPE_CHECKING
 from b3sdk.transport.base import Transport
 from b3sdk.types.exceptions import ValidationError, NotFoundError, PermissionError
 
@@ -78,6 +78,13 @@ class DatasetRepository:
             json=data,
             headers={'Content-Type': 'application/json'}
         )
+        
+        # Проверяем успешность запроса
+        if not response.get('success', True):
+            # Если есть информация об ошибке в ответе
+            error_info = response.get('json', {})
+            error_msg = error_info.get('error', 'Creation failed')
+            raise ValidationError(f"Failed to create object: {error_msg}")
         
         return response['json']
     
@@ -335,6 +342,75 @@ class DatasetRepository:
         # Возвращаем только данные без метаинформации
         result = response['json']
         return result.get('data', result)
+    
+    def bulk_create(
+        self, 
+        data_list: List[Dict[str, Any]], 
+        *, 
+        batch_size: Optional[int] = None,
+        ignore_errors: bool = False
+    ) -> Union[List[Dict[str, Any]], Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]]:
+        """
+        Массовое создание объектов в dataset.
+        
+        ВАЖНО: Текущая реализация использует цикл с отдельными POST запросами.
+        В будущем будет оптимизирована при поддержке bulk эндпоинта платформой.
+        
+        Args:
+            data_list: Список словарей с данными для создания
+            batch_size: Размер батча (зарезервировано для будущего использования)
+            ignore_errors: Если True, продолжает при ошибках и возвращает (успешные, ошибки)
+            
+        Returns:
+            Если ignore_errors=False: список созданных объектов
+            Если ignore_errors=True: кортеж (успешные_объекты, список_ошибок)
+            
+        Raises:
+            ValidationError: При ошибках валидации (если ignore_errors=False)
+            DatasetFieldValidationError: При ошибках валидации полей
+            
+        Examples:
+            # Простое использование
+            objects = dataset.bulk_create([
+                {"name": "Объект 1", "status": 1},
+                {"name": "Объект 2", "status": 1}
+            ])
+            
+            # С обработкой ошибок
+            success, errors = dataset.bulk_create(data_list, ignore_errors=True)
+            for error in errors:
+                print(f"Ошибка в записи {error['index']}: {error['error']}")
+        """
+        if not data_list:
+            return [] if not ignore_errors else ([], [])
+        
+        created_objects = []
+        errors = []
+        
+        # TODO: Когда платформа поддержит bulk эндпоинт, заменить на:
+        # POST /api/wf__model__dataset/bulk/
+        # с телом: {"objects": data_list}
+        
+        for index, data in enumerate(data_list):
+            try:
+                # Создание через обычный create (он сам валидирует)
+                created_obj = self.create(data)
+                created_objects.append(created_obj)
+                
+            except Exception as e:
+                if ignore_errors:
+                    errors.append({
+                        "index": index,
+                        "data": data,
+                        "error": str(e)
+                    })
+                else:
+                    # При первой ошибке прерываем выполнение
+                    raise
+        
+        if ignore_errors:
+            return created_objects, errors
+        return created_objects
     
     def get_schema(self) -> Optional['DatasetSchema']:
         """

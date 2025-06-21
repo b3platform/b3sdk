@@ -1,0 +1,100 @@
+{
+  "code": "camera",
+  "name": "Фотоаппарат",
+  "attributes": [
+    {
+      "code": "release_end__datetime",
+      "enum_values": [],
+      "is_multiple": false,
+      "name": "release_end__datetime",
+      "ref": null,
+      "type": "date_time"
+    },
+    {
+      "code": "release_datetime",
+      "enum_values": [],
+      "is_multiple": false,
+      "name": "время начала продаж",
+      "ref": null,
+      "type": "date_time"
+    },
+    {
+      "code": "kit",
+      "enum_values": [],
+      "is_multiple": false,
+      "name": "Китовый объектив",
+      "ref": null,
+      "type": "bool"
+    },
+    {
+      "code": "test_photo_matrix_size",
+      "enum_values": [],
+      "is_multiple": false,
+      "name": "Количество пикселей",
+      "ref": null,
+      "type": "float"
+    },
+    {
+      "code": "matrix",
+      "enum_values": [],
+      "is_multiple": false,
+      "name": "Матрица",
+      "ref": null,
+      "type": "text"
+    },
+    {
+      "code": "test_photo_attr",
+      "enum_values": [],
+      "is_multiple": false,
+      "name": "Тестовый атрибут для фотоаппарата",
+      "ref": null,
+      "type": "text"
+    },
+    {
+      "code": "viewfinder_enum_attr",
+      "enum_values": [
+        "видоискатель",
+        "зеркальный видоискатель",
+        "электронный видоискатель"
+      ],
+      "is_multiple": false,
+      "name": "Тип видоискателя",
+      "ref": null,
+      "type": "enum"
+    }
+  ],
+  "default_status": "v-remonte",
+  "forms": [
+    {
+      "code": "test_ue_camera_list",
+      "name": "[test ue] Фотоаппарат",
+      "type": 2
+    },
+    {
+      "code": "camera_list",
+      "name": "Фотоаппарат",
+      "type": 2
+    },
+    {
+      "code": "forma-dlya-operacii-fotoapparaty",
+      "name": "Форма для операции фотоаппараты",
+      "type": 1
+    },
+    {
+      "code": "forma-perehoda-fotoapparat",
+      "name": "Форма перехода фотоаппарат",
+      "type": 1
+    },
+    {
+      "code": "camera_object",
+      "name": "Фотоаппарат",
+      "type": 1
+    },
+    {
+      "code": "test_ue_camera_object",
+      "name": "[test ue] Фотоаппарат",
+      "type": 1
+    }
+  ],
+  "status_transitions": []
+}

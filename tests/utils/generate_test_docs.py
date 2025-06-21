@@ -8,6 +8,7 @@ Part of TDaC (Test Documentation as Code) implementation.
 import json
 import yaml
 import sys
+import logging
 from pathlib import Path
 from datetime import datetime
 from typing import Dict, List, Set, Tuple
@@ -17,23 +18,43 @@ import argparse
 class TestDocumentationGenerator:
     """Generates documentation from test context annotations."""
     
-    def __init__(self, project_root: Path = None):
+    def __init__(self, project_root: Path = None, verbose: bool = False):
         """Initialize generator with project root."""
         self.project_root = project_root or Path.cwd()
-        self.registry_path = self.project_root / "tests" / ".test_registry.json"
+        self.registry_path = self.project_root / "wd" / "ai-context" / "testing" / ".generated" / "test_registry.json"
         self.output_dir = self.project_root / "wd" / "ai-context" / "testing"
         self.generated_dir = self.output_dir / ".generated"
         
-    def generate_all(self):
+        # Настройка логирования
+        self.logger = logging.getLogger(__name__)
+        if verbose:
+            self.logger.setLevel(logging.DEBUG)
+        else:
+            self.logger.setLevel(logging.INFO)
+        
+    def generate_all(self, clean_registry=False):
         """Generate all documentation artifacts."""
+        self.logger.info("🚀 Starting test documentation generation...")
         print("🚀 Starting test documentation generation...")
+        
+        # Clean registry if requested
+        if clean_registry:
+            print("🧹 Cleaning registry...")
+            if self.registry_path.exists():
+                self.registry_path.unlink()
+            print("  ✓ Registry cleaned")
         
         # Load registry
         registry = self._load_registry()
         if not registry:
+            self.logger.error("No test registry found. Run annotated tests first.")
             print("❌ No test registry found. Run annotated tests first.")
             return False
         
+        # Validate and clean stale entries
+        registry = self._validate_registry(registry)
+        
+        self.logger.info(f"Found {len(registry)} annotated tests")
         print(f"📊 Found {len(registry)} annotated tests")
         
         # Create output directories
@@ -47,6 +68,7 @@ class TestDocumentationGenerator:
         self._generate_coverage_report(registry)
         self._generate_duplication_report(registry)
         
+        self.logger.info("Documentation generation complete!")
         print("✅ Documentation generation complete!")
         return True
     
@@ -59,8 +81,77 @@ class TestDocumentationGenerator:
             with open(self.registry_path, 'r', encoding='utf-8') as f:
                 return json.load(f)
         except (json.JSONDecodeError, IOError) as e:
+            self.logger.error(f"Error loading registry: {e}")
             print(f"❌ Error loading registry: {e}")
             return {}
+    
+    def _validate_registry(self, registry: Dict) -> Dict:
+        """Validate registry entries and remove stale ones."""
+        self.logger.debug("Validating registry entries...")
+        print("🔍 Validating registry entries...")
+        
+        valid_registry = {}
+        removed_count = 0
+        
+        for test_key, context in registry.items():
+            # Extract module path from test key (e.g., "tests.unit.test_client.TestClient")
+            try:
+                module_path = ".".join(test_key.split(".")[:-1])  # Remove class name
+                
+                # Skip __main__ entries (temporary test runs)
+                if module_path.startswith("__main__"):
+                    removed_count += 1
+                    continue
+                
+                # Проверяем существование файла теста вместо опасного импорта
+                if "test_file" in context:
+                    test_file_path = Path(context["test_file"])
+                    # Если путь относительный, строим от корня проекта
+                    if not test_file_path.is_absolute():
+                        test_file_path = self.project_root / test_file_path
+                    
+                    if not test_file_path.exists():
+                        print(f"  ⚠️  Removing {test_key}: file {test_file_path} not found")
+                        removed_count += 1
+                        continue
+                    
+                    # Дополнительная проверка: файл должен быть Python модулем
+                    if not test_file_path.suffix == '.py':
+                        print(f"  ⚠️  Removing {test_key}: {test_file_path} is not a Python file")
+                        removed_count += 1
+                        continue
+                    
+                    valid_registry[test_key] = context
+                else:
+                    # Если нет информации о файле, удаляем запись
+                    print(f"  ⚠️  Removing {test_key}: no test_file information")
+                    removed_count += 1
+                    continue
+                    
+            except Exception as e:
+                print(f"  ⚠️  Removing {test_key}: validation error {e}")
+                removed_count += 1
+                continue
+        
+        if removed_count > 0:
+            print(f"  🗑️  Removed {removed_count} stale entries")
+            # Save cleaned registry back
+            self._save_registry(valid_registry)
+        else:
+            print("  ✅ All entries valid")
+        
+        return valid_registry
+    
+    def _save_registry(self, registry: Dict):
+        """Save registry to file."""
+        try:
+            # Ensure directory exists
+            self.registry_path.parent.mkdir(parents=True, exist_ok=True)
+            
+            with open(self.registry_path, 'w', encoding='utf-8') as f:
+                json.dump(registry, f, indent=2, ensure_ascii=False)
+        except IOError as e:
+            print(f"❌ Error saving registry: {e}")
     
     def _generate_coverage_markdown(self, registry: Dict):
         """Generate human-readable coverage documentation."""
@@ -112,7 +203,7 @@ class TestDocumentationGenerator:
             lines.append("")
         
         # Save file
-        output_path = self.output_dir / "test_coverage.md"
+        output_path = self.generated_dir / "test_coverage.md"
         with open(output_path, 'w', encoding='utf-8') as f:
             f.write('\n'.join(lines))
         
@@ -184,7 +275,7 @@ class TestDocumentationGenerator:
                 ai_context["test_lifecycle_hints"][test_key] = context['ai_hints']
         
         # Save as YAML
-        output_path = self.output_dir / "ai_context.yaml"
+        output_path = self.generated_dir / "ai_context.yaml"
         with open(output_path, 'w', encoding='utf-8') as f:
             yaml.dump(ai_context, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
         
@@ -256,6 +347,8 @@ class TestDocumentationGenerator:
                 edge_id += 1
                 
                 if dependency in graph["nodes"]:
+                    if "depended_by" not in graph["nodes"][dependency]:
+                        graph["nodes"][dependency]["depended_by"] = []
                     graph["nodes"][dependency]["depended_by"].append(test_key)
         
         # Update metadata
@@ -384,7 +477,9 @@ class TestDocumentationGenerator:
                 # Calculate similarity
                 similarity = self._calculate_similarity(context1, context2)
                 
-                if similarity > 0.8:  # 80% threshold
+                # Only report real duplicates (same covers and patterns from different files)
+                if (similarity >= 0.95 and 
+                    test1_key.split('.')[:-1] != test2_key.split('.')[:-1]):  # Different files
                     duplicates.append({
                         "test1": test1_key,
                         "test2": test2_key,
@@ -452,14 +547,23 @@ class TestDocumentationGenerator:
         if not covers1 or not covers2:
             return 0.0
         
-        covers_similarity = len(covers1 & covers2) / len(covers1 | covers2)
+        # Защита от деления на ноль
+        covers_union = covers1 | covers2
+        if not covers_union:
+            covers_similarity = 0.0
+        else:
+            covers_similarity = len(covers1 & covers2) / len(covers_union)
         
         # Compare patterns
         patterns1 = set(context1["patterns"])
         patterns2 = set(context2["patterns"])
         
         if patterns1 and patterns2:
-            patterns_similarity = len(patterns1 & patterns2) / len(patterns1 | patterns2)
+            patterns_union = patterns1 | patterns2
+            if patterns_union:
+                patterns_similarity = len(patterns1 & patterns2) / len(patterns_union)
+            else:
+                patterns_similarity = 0.0
         else:
             patterns_similarity = 0.0
         
@@ -482,14 +586,30 @@ def main():
         action="store_true",
         help="Force full regeneration"
     )
+    parser.add_argument(
+        "--clean",
+        action="store_true",
+        help="Clean registry before generation (removes all cached test data)"
+    )
+    parser.add_argument(
+        "-v", "--verbose",
+        action="store_true",
+        help="Enable verbose logging"
+    )
     
     args = parser.parse_args()
     
+    # Настройка базового логирования
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    )
+    
     # Create generator
-    generator = TestDocumentationGenerator(args.project_root)
+    generator = TestDocumentationGenerator(args.project_root, verbose=args.verbose)
     
     # Generate documentation
-    success = generator.generate_all()
+    success = generator.generate_all(clean_registry=args.clean)
     
     return 0 if success else 1
 
