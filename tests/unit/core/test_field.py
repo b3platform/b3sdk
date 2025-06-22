@@ -516,25 +516,20 @@ class TestFieldEnumValidation(unittest.TestCase):
         self.enum_field.validate("pending")
     
     def test_validate_enum_field_rejects_invalid_values(self):
-        """Enum поле отклоняет значения не из списка."""
-        # Act & Assert
-        with self.assertRaises(DatasetFieldValidationError) as ctx:
-            self.enum_field.validate("unknown")
-        
-        error = ctx.exception
-        self.assertEqual(error.field_name, "status")
-        self.assertIn("must be one of", error.message)
-        self.assertIn("['active', 'inactive', 'pending']", error.message)
-        self.assertEqual(error.value, "unknown")
+        """Enum поле теперь НЕ валидирует значения (валидация на сервере)."""
+        # Act - теперь enum поля не валидируются на клиенте
+        # Должно пройти без исключений
+        self.enum_field.validate("unknown")
+        self.enum_field.validate("любое значение")
+        self.enum_field.validate(123)  # даже не строка
     
     def test_validate_enum_field_case_sensitive(self):
-        """Enum валидация чувствительна к регистру."""
-        # Act & Assert - "ACTIVE" != "active"
-        with self.assertRaises(DatasetFieldValidationError):
-            self.enum_field.validate("ACTIVE")
-        
-        with self.assertRaises(DatasetFieldValidationError):
-            self.enum_field.validate("Active")
+        """Enum поля теперь НЕ проверяют регистр (валидация на сервере)."""
+        # Act - теперь enum поля не валидируются на клиенте
+        # Все должно пройти без исключений
+        self.enum_field.validate("ACTIVE")
+        self.enum_field.validate("Active")
+        self.enum_field.validate("active")
     
     def test_validate_enum_field_without_enum_values_metadata(self):
         """Enum поле без metadata['enum_values'] работает как обычное строковое."""
@@ -668,7 +663,7 @@ class TestFieldEdgeCases(unittest.TestCase):
         self.assertEqual(original_value, "test value")
     
     def test_field_with_empty_enum_values_list(self):
-        """Enum поле с пустым списком значений всегда fail."""
+        """Enum поле с пустым списком значений теперь НЕ валидируется."""
         # Arrange
         field = Field(
             code="category",
@@ -678,11 +673,11 @@ class TestFieldEdgeCases(unittest.TestCase):
             metadata={"enum_values": []}  # Пустой список
         )
         
-        # Act & Assert - любое значение должно fail
-        with self.assertRaises(DatasetFieldValidationError) as ctx:
-            field.validate("anything")
-        
-        self.assertIn("must be one of []", ctx.exception.message)
+        # Act - теперь enum поля не валидируются на клиенте
+        # Должно пройти без исключений
+        field.validate("anything")
+        field.validate("")
+        field.validate(None)  # None все еще проверяется для required полей
     
     def test_field_handles_complex_metadata(self):
         """Field корректно хранит сложную metadata."""
