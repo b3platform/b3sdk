@@ -1060,7 +1060,7 @@ class TestDatasetRegistryEdgeCases(BaseDatasetRegistryTest):
         
         self.assertEqual(len(schemas), 1)
         self.assertIn(TestDatasets.DOCITEM.value, schemas)
-        self.assertEqual(schemas[TestDatasets.DOCITEM.value].model_code, "doc_type")
+        self.assertEqual(schemas[TestDatasets.DOCITEM.value].model_code, "doc_item")
     
     def test_empty_environment_variable_uses_defaults(self):
         """Пустая переменная окружения должна использовать значения по умолчанию."""

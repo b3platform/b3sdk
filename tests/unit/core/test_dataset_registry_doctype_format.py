@@ -8,7 +8,7 @@ Unit тесты для поддержки doc_type формата схем да�
 
 Архитектурное решение:
 - Тестируем нормализацию doc_type формата к единому виду
-- Проверяем что model по умолчанию = "doc_type" для doc_type схем
+- Проверяем что model по умолчанию = "doc_item" для doc_type схем
 - Валидируем работу с обоими форматами одновременно
 """
 import unittest
@@ -114,7 +114,7 @@ class TestDocTypeFormatNormalization(BaseDatasetRegistryTest):
         
         # Проверяем структуру нормализованной схемы
         self.assertIn("model", normalized)
-        self.assertEqual(normalized["model"], "doc_type")  # По умолчанию для всех doc_type схем
+        self.assertEqual(normalized["model"], "doc_item")  # По умолчанию для всех doc_type схем
         
         self.assertIn("datasets", normalized)
         self.assertIsInstance(normalized["datasets"], list)
@@ -152,10 +152,10 @@ class TestDocTypeFormatNormalization(BaseDatasetRegistryTest):
         self.assertEqual(normalized, MULTI_DATASET_SCHEMA)
     
     def test_normalize_adds_model_doc_type_for_doctype_format(self):
-        """Схемы doc_type формата всегда получают model='doc_type'."""
+        """Схемы doc_type формата всегда получают model='doc_item'."""
         normalized = DatasetRegistry._normalize_schema_format(DOCTYPE_PRINTER_SCHEMA.copy())
         
-        self.assertEqual(normalized["model"], "doc_type")
+        self.assertEqual(normalized["model"], "doc_item")
         # Код датасета остается оригинальным
         self.assertEqual(normalized["datasets"][0]["code"], "printer")
 
@@ -190,7 +190,7 @@ class TestDocTypeSchemaDiscovery(BaseDatasetRegistryTest):
         schema = schemas["camera"]
         self.assertIsInstance(schema, DatasetSchema)
         self.assertEqual(schema.dataset_code, "camera")
-        self.assertEqual(schema.model_code, "doc_type")  # Важно!
+        self.assertEqual(schema.model_code, "doc_item")  # Важно!
         self.assertEqual(schema.dataset_name, "Фотоаппарат")
     
     def test_doctype_schema_fields_loaded(self):
@@ -226,7 +226,7 @@ class TestDocTypeSchemaDiscovery(BaseDatasetRegistryTest):
         self.assertIn("participants", schemas)
         
         # Проверяем model коды
-        self.assertEqual(schemas["camera"].model_code, "doc_type")
+        self.assertEqual(schemas["camera"].model_code, "doc_item")
         self.assertEqual(schemas["participants"].model_code, "participant")
     
     def test_multiple_doctype_schemas(self):
@@ -241,8 +241,8 @@ class TestDocTypeSchemaDiscovery(BaseDatasetRegistryTest):
         self.assertIn("printer", schemas)
         
         # Оба должны иметь model=doc_type
-        self.assertEqual(schemas["camera"].model_code, "doc_type")
-        self.assertEqual(schemas["printer"].model_code, "doc_type")
+        self.assertEqual(schemas["camera"].model_code, "doc_item")
+        self.assertEqual(schemas["printer"].model_code, "doc_item")
 
 
 @test_context(
@@ -337,7 +337,7 @@ class TestDatasetSchemaWithDocType(BaseDatasetRegistryTest):
         # Создаем DatasetSchema
         schema = DatasetSchema(normalized, "camera")
         
-        self.assertEqual(schema.model_code, "doc_type")
+        self.assertEqual(schema.model_code, "doc_item")
         self.assertEqual(schema.dataset_code, "camera")
         self.assertEqual(schema.dataset_name, "Фотоаппарат")
         
@@ -353,7 +353,7 @@ class TestDatasetSchemaWithDocType(BaseDatasetRegistryTest):
         
         self.assertIsNotNone(schema)
         self.assertIsInstance(schema, DatasetSchema)
-        self.assertEqual(schema.model_code, "doc_type")
+        self.assertEqual(schema.model_code, "doc_item")
         self.assertEqual(schema.dataset_code, "camera")
 
 

@@ -396,19 +396,18 @@ class DatasetRegistry:
         - Простая нормализация на месте загрузки
         - Схемы doc_type формата (один датасет в файле) - основной формат для гибких датасетов
         - Схемы с полем datasets (несколько датасетов в файле) - для связанных моделей
-        - Все схемы без явного model получают model="doc_type" по умолчанию
+        - Все схемы без явного model получают model="doc_item" по умолчанию
         - Migration path: при добавлении новых форматов выделить в SchemaAdapter
         """
         # Если есть поле datasets - это уже новый формат
         if "datasets" in schema_dict:
             # Добавляем model по умолчанию если отсутствует
             if 'model' not in schema_dict:
-                schema_dict['model'] = 'doc_type'
+                schema_dict['model'] = 'doc_item'
             return schema_dict
-        
         # Формат doc_type (один датасет в файле) - преобразуем к единой структуре
         # Определяем model: если явно указан - используем, иначе doc_type
-        model = schema_dict.get("model", "doc_type")
+        model = schema_dict.get("model", "doc_item")
         
         # Создаем новую структуру
         normalized = {
