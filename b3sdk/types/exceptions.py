@@ -53,6 +53,14 @@ class NetworkError(B3SDKException):
         self.status_code = status_code
 
 
+class ServerError(B3SDKException):
+    """Серверная ошибка при выполнении запроса."""
+
+    def __init__(self, status_code: int, message: str):
+        super().__init__(message, {'status_code': status_code})
+        self.status_code = status_code
+
+
 class SchemaValidationError(B3SDKException):
     """Ошибка валидации схемы интеграции."""
     

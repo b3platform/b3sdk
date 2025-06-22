@@ -48,6 +48,10 @@ class Field:
         if value is None:
             return
         
+        # Пропускаем валидацию типа для enum полей - сервер сам обработает
+        if self.type_string == "enum":
+            return
+        
         # Проверка типа
         if not self._check_type(value):
             raise DatasetFieldValidationError(
@@ -55,16 +59,6 @@ class Field:
                 message=f"Field '{self.name}' expects type '{self.type_string}' but got '{type(value).__name__}'",
                 value=value
             )
-        
-        # Специфичные проверки для типов Big3
-        if self.type_string == "enum" and "enum_values" in self.metadata:
-            allowed_values = self.metadata["enum_values"]
-            if value not in allowed_values:
-                raise DatasetFieldValidationError(
-                    field_name=self.code,
-                    message=f"Field '{self.name}' must be one of {allowed_values}",
-                    value=value
-                )
     
     def _check_type(self, value: Any) -> bool:
         """Проверяет соответствие типа с учетом особенностей Big3."""

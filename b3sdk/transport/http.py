@@ -13,13 +13,16 @@ import json
 from typing import Optional, Dict, Any
 from urllib.parse import urljoin
 
+
 try:
     import requests
 except ImportError:
     # Fallback для unittest окружения
     requests = None
 
-from b3sdk.types.exceptions import NetworkError, ValidationError, NotFoundError, PermissionError
+from b3sdk.types.exceptions import (
+    NetworkError, ValidationError, NotFoundError, PermissionError, ServerError
+)
 
 
 class HttpTransport:
@@ -138,6 +141,8 @@ class HttpTransport:
 
             # Выполнение запроса через session
             session = self._session if self._session else requests
+
+            print("Параметры запроса: ", method, url, params, json, request_headers,)
             response = session.request(
                 method=method.upper(),
                 url=url,
@@ -146,6 +151,7 @@ class HttpTransport:
                 headers=request_headers,
                 timeout=self.timeout
             )
+            print("Ответ от сервера", response.status_code, response.json(),)
             
             # Парсинг ответа
             try:
@@ -181,6 +187,8 @@ class HttpTransport:
         elif status_code == 403:
             required_permission = response_json.get('required_permission', 'unknown')
             raise PermissionError(required_permission, error_message)
+        elif status_code == 500:
+            raise ServerError(status_code, str(response_json))
         else:
             raise NetworkError(status_code, error_message)
     
