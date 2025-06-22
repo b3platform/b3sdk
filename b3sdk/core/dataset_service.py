@@ -74,7 +74,7 @@ class DatasetRepository:
         
         response = self.transport.request(
             'POST',
-            f'/{self.full_dataset_code}/',
+            f'/api/{self.full_dataset_code}/',
             json=data,
             headers={'Content-Type': 'application/json'}
         )
