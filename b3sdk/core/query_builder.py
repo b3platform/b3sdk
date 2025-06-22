@@ -576,7 +576,30 @@ class QuerySet:
             
         Returns:
             Новый QuerySet с ограниченными полями
+            
+        Raises:
+            ValidationError: Если есть дублирующиеся поля
         """
+        # Проверка на дубликаты
+        seen = set()
+        duplicates = set()
+        
+        for field in fields:
+            if field in seen:
+                duplicates.add(field)
+            else:
+                seen.add(field)
+        
+        if duplicates:
+            from b3sdk.types.exceptions import ValidationError
+            # Сортируем для консистентности вывода
+            duplicates_list = sorted(duplicates)
+            error_message = f"Duplicate fields found in only(): {', '.join(duplicates_list)}. Each field should be specified only once."
+            validation_errors = {
+                'fields': [f"Duplicate field: {field}" for field in duplicates_list]
+            }
+            raise ValidationError(validation_errors, error_message)
+        
         new_qs = QuerySet(self.full_dataset_code, self.transport)
         new_qs._filters = self._filters.copy()
         new_qs._excludes = self._excludes.copy()
