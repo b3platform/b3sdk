@@ -16,7 +16,7 @@ import time
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
 from b3sdk import B3Client, F
-from itest_uc_020_1_method_chaining import MethodChainingTestBase
+from tests.integration.itest_uc_020_1_method_chaining import MethodChainingTestBase
 from tests import test_context
 
 
@@ -365,7 +365,7 @@ class TestComplexChaining(MethodChainingTestBase):
         selected_fields = ["id"] + self.available_fields[1:4]
 
         # Act
-        query = self.dataset.all().all().limit(5)
+        query = self.dataset.all().limit(5)
 
         if hasattr(query, 'only'):
             query = query.only(*selected_fields)
@@ -479,7 +479,7 @@ class TestConditionalChaining(MethodChainingTestBase):
         for params in test_cases:
             with self.subTest(params=params):
                 # Act - строим запрос условно
-                query = self.dataset.all().all()
+                query = self.dataset.all()
                 filters_applied = 0
 
                 # Добавляем условия на основе параметров
