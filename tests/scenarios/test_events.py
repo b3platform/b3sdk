@@ -17,10 +17,43 @@ import sys
 import os
 
 
-from test_factories import (
-    EventDataFactory, ContactFactory, TerritoryFactory, 
-    MockTransportFactory
-)
+# Временные заглушки для отсутствующих фабрик
+class EventDataFactory:
+    @staticmethod
+    def create(**kwargs):
+        return {
+            'id': kwargs.get('id', 1),
+            'name': kwargs.get('name', 'Test Event'),
+            'timestamp': kwargs.get('timestamp', datetime.now()),
+            **kwargs
+        }
+
+class ContactFactory:
+    @staticmethod
+    def create(**kwargs):
+        return {
+            'id': kwargs.get('id', 1),
+            'name': kwargs.get('name', 'Test Contact'),
+            'email': kwargs.get('email', 'test@example.com'),
+            **kwargs
+        }
+
+class TerritoryFactory:
+    @staticmethod
+    def create(**kwargs):
+        return {
+            'id': kwargs.get('id', 1),
+            'name': kwargs.get('name', 'Test Territory'),
+            'code': kwargs.get('code', 'TEST'),
+            **kwargs
+        }
+
+class MockTransportFactory:
+    @staticmethod
+    def create(**kwargs):
+        mock = Mock()
+        mock.request.return_value = {'json': {'success': True}}
+        return mock
 
 
 class MockEventBus:
@@ -210,12 +243,10 @@ def on_delete(dataset_code: Optional[str] = None):
     return decorator
 
 
-def on_init():
+def on_init(func: Callable) -> Callable:
     """Декоратор для обработки события инициализации."""
-    def decorator(func: Callable) -> Callable:
-        _event_bus.register_handler('init', None, func)
-        return func
-    return decorator
+    _event_bus.register_handler('init', None, func)
+    return func
 
 
 def retry_on_failure(max_retries: int = 3, backoff_factor: float = 2):

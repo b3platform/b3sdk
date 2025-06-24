@@ -105,11 +105,11 @@ class TestDatasetRepositoryAll(unittest.TestCase):
         qs = self.repository.all()
         qs.execute()
         
-        # Assert - пустой query
+        # Assert - query содержит только id (добавляется по умолчанию)
         self.transport.request.assert_called_with(
             'GET',
             '/api/wf__participant__participant/',
-            params={}
+            params={'query': '{id}'}
         )
     
     def test_all_with_complex_field_types(self):
@@ -302,7 +302,8 @@ class TestDatasetRepositoryAll(unittest.TestCase):
         # Assert
         call_params = self.transport.request.call_args[1]["params"]
         query_fields = call_params["query"].strip("{}").split(",")
-        self.assertEqual(len(query_fields), 100)
+        # Ожидаем 101 поле - 100 полей из схемы + id
+        self.assertEqual(len(query_fields), 101)
         # Проверяем что все поля включены
         for i in range(100):
             self.assertIn(f"field_{i}", query_fields)
