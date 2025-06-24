@@ -61,6 +61,15 @@ cities = territories.filter(
     type="city",
     population__gte=1000000
 ).execute()
+
+# Массовое обновление объектов
+updated_count = territories.filter(
+    status="draft"
+).update(
+    status="published",
+    published_at="2024-06-24"
+)
+print(f"Обновлено записей: {updated_count}")
 ```
 
 ## Основные возможности

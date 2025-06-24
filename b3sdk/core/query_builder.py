@@ -33,6 +33,8 @@ from abc import ABC, abstractmethod
 
 if TYPE_CHECKING:
     from b3sdk.transport.base import Transport
+    
+from b3sdk.types.exceptions import ValidationError
 
 
 class FilterExpression(ABC):
@@ -591,7 +593,6 @@ class QuerySet:
                 seen.add(field)
         
         if duplicates:
-            from b3sdk.types.exceptions import ValidationError
             # Сортируем для консистентности вывода
             duplicates_list = sorted(duplicates)
             error_message = f"Duplicate fields found in only(): {', '.join(duplicates_list)}. Each field should be specified only once."
@@ -796,8 +797,6 @@ class QuerySet:
         )
         
         if not response['success']:
-            from b3sdk.types.exceptions import ValidationError
-            
             if response['status_code'] == 400:
                 error_data = response['json']
                 if 'unknown_field' in error_data.get('error', ''):
@@ -875,6 +874,76 @@ class QuerySet:
         if response['success']:
             return response['json'].get('count', 0)
         return 0
+    
+    def update(self, **fields) -> int:
+        """
+        Обновляет все объекты, соответствующие запросу.
+        
+        ВАЖНО: Текущая реализация использует цикл с отдельными PUT запросами.
+        В будущем будет оптимизирована при поддержке bulk update платформой.
+        
+        Args:
+            **fields: Поля для обновления (field=value)
+            
+        Returns:
+            Количество обновленных объектов
+            
+        Raises:
+            ValidationError: При ошибках валидации
+            PermissionError: При недостатке прав
+            
+        Examples:
+            # Простое обновление
+            count = dataset.filter(status="draft").update(status="active")
+            
+            # Сложная фильтрация
+            count = dataset.filter(
+                F("population") > 1000000
+            ).update(
+                category="megapolis",
+                verified=True
+            )
+            
+        Архитектурное решение:
+        - Используем цикл с отдельными PUT запросами (как в bulk_create)
+        - Причина: платформа не поддерживает bulk update
+        - Migration path: когда появится bulk эндпоинт, заменим внутреннюю реализацию
+        - Fail-fast стратегия: останавливаемся на первой ошибке
+        """
+        # Если нет полей для обновления, возвращаем 0
+        if not fields:
+            return 0
+            
+        # Получаем объекты для обновления
+        objects = self.execute()
+        updated_count = 0
+        
+        # TODO (2024-06): Когда платформа поддержит bulk update, заменить на:
+        # POST /api/{self.full_dataset_code}/bulk_update/
+        # с телом: {"filter": self._build_params(), "update": fields}
+        
+        for obj in objects:
+            obj_id = obj.get('id')
+            if obj_id:
+                response = self.transport.request(
+                    'PUT',
+                    f'/api/{self.full_dataset_code}/{obj_id}/',
+                    json=fields,
+                    headers={'Content-Type': 'application/json'}
+                )
+                
+                if response.get('success'):
+                    updated_count += 1
+                else:
+                    # Fail-fast стратегия
+                    error_msg = response.get('json', {}).get('error', 'Update failed')
+                    validation_errors = {'update': [error_msg]}
+                    raise ValidationError(
+                        validation_errors, 
+                        f"Failed to update object {obj_id}: {error_msg}"
+                    )
+        
+        return updated_count
 
 
 def F(field_path: str) -> FieldExpression:

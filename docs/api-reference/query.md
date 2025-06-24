@@ -225,6 +225,65 @@ city_count = territories.filter(type="city").count()
 print(f"Всего городов: {city_count}")
 ```
 
+#### update
+
+Массовое обновление объектов, соответствующих запросу.
+
+```python
+def update(self, **fields) -> int
+```
+
+**Параметры:**
+- `**fields` — поля для обновления в формате field=value
+
+**Возвращает:**
+- Количество обновленных объектов
+
+**Важно:** 
+- Текущая реализация использует цикл с отдельными PUT запросами
+- В будущем будет оптимизирована при поддержке bulk update платформой
+- Использует fail-fast стратегию: останавливается при первой ошибке
+
+**Примеры:**
+
+```python
+# Простое обновление статуса
+updated = territories.filter(status="draft").update(
+    status="active",
+    updated_at="2024-06-24"
+)
+print(f"Обновлено территорий: {updated}")
+
+# Обновление с условиями
+updated = territories.filter(
+    F("population") > 1000000,
+    type="city"
+).update(
+    category="megapolis",
+    is_capital=False
+)
+
+# Обновление с Django lookups
+updated = territories.filter(
+    name__startswith="Санкт"
+).update(
+    region="northwest",
+    timezone="UTC+3"
+)
+
+# Цепочка методов с update
+updated = territories.filter(
+    type="city"
+).exclude(
+    status="archived"
+).only(
+    "id", "name", "status"
+).update(
+    verified=True,
+    verification_date="2024-06-24"
+)
+```
+
 ## F выражения
 
 ### Функция F
