@@ -50,6 +50,23 @@ from tests import test_context
 class TestQuerySetUpdateIntegration(unittest.TestCase):
     """Интеграционные тесты для метода update() с реальной платформой."""
     
+    # Константы для тестирования
+    INDEXING_DELAY = 2  # Задержка для индексации на платформе
+    UPDATE_DELAY = 1    # Задержка после обновления
+    PERFORMANCE_TIMEOUT = 20.0  # Максимальное время для 10 объектов
+    
+    # Тестовые значения
+    DEFAULT_MATRIX_SIZE = 24.5
+    UPDATED_MATRIX_SIZE = 36.0
+    BULK_TEST_COUNT = 10
+    
+    # Enum значения для видоискателя
+    VIEWFINDER_ENUM_VALUES = [
+        "видоискатель",
+        "зеркальный видоискатель",
+        "электронный видоискатель"
+    ]
+    
     @classmethod
     def setUpClass(cls):
         """Настройка тестового окружения."""
@@ -155,6 +172,49 @@ class TestQuerySetUpdateIntegration(unittest.TestCase):
             
         return created
     
+    def _wait_for_indexing(self) -> None:
+        """Ожидание индексации данных на платформе."""
+        time.sleep(self.INDEXING_DELAY)
+    
+    def _wait_after_update(self) -> None:
+        """Короткая задержка после обновления."""
+        time.sleep(self.UPDATE_DELAY)
+    
+    def _get_camera_by_id(self, camera_id: int, fields: List[str]) -> Dict[str, Any]:
+        """
+        Получает камеру по ID с указанными полями.
+        
+        Args:
+            camera_id: ID камеры
+            fields: Список полей для получения
+            
+        Returns:
+            Данные камеры или пустой словарь
+            
+        Raises:
+            AssertionError: Если камера не найдена
+        """
+        result = self.dataset.all().filter(id=camera_id).only(*fields).execute()
+        self.assertTrue(result, f"Камера {camera_id} не найдена")
+        return result[0] if result else {}
+    
+    def _update_cameras_by_ids(self, camera_ids: List[int], **updates) -> int:
+        """
+        Обновляет несколько камер по списку ID.
+        
+        Args:
+            camera_ids: Список ID камер для обновления
+            **updates: Поля для обновления
+            
+        Returns:
+            Количество обновленных объектов
+        """
+        total_updated = 0
+        for camera_id in camera_ids:
+            count = self.dataset.filter(id=camera_id).update(**updates)
+            total_updated += count
+        return total_updated
+    
     def test_update_boolean_field_mass_update(self):
         """
         UC-1: Массовое обновление boolean поля kit.
@@ -176,8 +236,8 @@ class TestQuerySetUpdateIntegration(unittest.TestCase):
             cameras.append(camera)
             print(f"  Создана камера {camera['id']} с kit=False")
         
-        # Небольшая задержка для индексации
-        time.sleep(2)
+        # Ожидание индексации
+        self._wait_for_indexing()
         
         # Act - обновляем все камеры с нашим паттерном в матрице
         print(f"\nОбновляем kit=True для камер с matrix содержащим '{matrix_pattern}'")
@@ -196,25 +256,19 @@ class TestQuerySetUpdateIntegration(unittest.TestCase):
             f"Должно быть обновлено 3 камеры, обновлено: {updated_count}"
         )
         
-        # Небольшая задержка после обновления
-        time.sleep(1)
+        # Задержка после обновления
+        self._wait_after_update()
         
         # Проверяем что данные действительно обновились
         print("\nПроверяем обновленные данные:")
         for camera in cameras:
-            # Используем all() с only() чтобы получить нужные поля
-            updated_list = self.dataset.all().filter(id=camera['id']).only('id', 'kit', 'matrix').execute()
-            if updated_list:
-                updated = updated_list[0]
-                # Debug вывод
-                print(f"  DEBUG: Камера {camera['id']} - полученные поля: {list(updated.keys())}")
-                self.assertEqual(
-                    updated.get('kit'), True,
-                    f"Камера {camera['id']} должна иметь kit=True, получено: {updated.get('kit')}"
-                )
-                print(f"  Камера {camera['id']}: kit={updated.get('kit')} ✓")
-            else:
-                self.fail(f"Не удалось найти камеру {camera['id']} после обновления")
+            # Проверяем обновление
+            updated = self._get_camera_by_id(camera['id'], ['id', 'kit', 'matrix'])
+            self.assertEqual(
+                updated.get('kit'), True,
+                f"Камера {camera['id']} должна иметь kit=True, получено: {updated.get('kit')}"
+            )
+            print(f"  Камера {camera['id']}: kit={updated.get('kit')} ✓")
     
     def test_update_text_field_with_filter(self):
         """
@@ -239,7 +293,7 @@ class TestQuerySetUpdateIntegration(unittest.TestCase):
             test_photo_attr="Старое описание CCD"
         )
         
-        time.sleep(1)
+        self._wait_after_update()
         
         # Act - обновляем только CMOS камеру
         new_description = f"Обновленное описание CMOS {self.test_id}"
@@ -287,63 +341,51 @@ class TestQuerySetUpdateIntegration(unittest.TestCase):
         Then: Тип видоискателя успешно изменен
         
         Примечание: Поскольку создание с enum полем требует ID,
-        мы создаем камеру без видоискателя и потом обновляем.
+        тестируем обновление через текстовое поле.
         """
-        # Arrange - создаем камеру без viewfinder_enum_attr
+        # Arrange - создаем камеру
         camera = self._create_test_camera()
+        self._wait_after_update()
         
-        time.sleep(1)
+        # Ищем существующую камеру с viewfinder для определения валидных значений
+        existing_cameras = self.dataset.all().only(
+            "id", "viewfinder_enum_attr"
+        ).limit(10).execute()
         
-        # Пробуем найти существующую камеру с заполненным viewfinder
-        try:
-            existing_cameras = self.dataset.all().only(
-                "id", "viewfinder_enum_attr"
-            ).limit(10).execute()
-            
-            # Находим камеру с заполненным viewfinder
-            camera_with_viewfinder = None
-            for cam in existing_cameras:
-                if cam.get('viewfinder_enum_attr'):
-                    camera_with_viewfinder = cam
-                    break
-            
-            if not camera_with_viewfinder:
-                self.skipTest("Нет камер с заполненным viewfinder_enum_attr для тестирования")
-            
-            # Определяем новое значение для видоискателя
+        # Находим камеру с заполненным viewfinder
+        camera_with_viewfinder = None
+        for cam in existing_cameras:
+            if cam.get('viewfinder_enum_attr'):
+                camera_with_viewfinder = cam
+                break
+        
+        # Выбираем значение для тестирования
+        if camera_with_viewfinder:
             current_viewfinder = camera_with_viewfinder.get('viewfinder_enum_attr')
-            # Выбираем другое значение из известных enum
-            enum_values = ["видоискатель", "зеркальный видоискатель", "электронный видоискатель"]
-            new_viewfinder = next((v for v in enum_values if v != current_viewfinder), enum_values[0])
-            
-            # Act - обновляем нашу тестовую камеру
-            updated_count = self.dataset.filter(
-                id=camera['id']
-            ).update(test_photo_attr=f"Камера с {new_viewfinder}")
-            
-            # Assert
-            self.assertEqual(updated_count, 1)
-            
-            # Проверяем обновление текстового поля
-            updated_list = self.dataset.all().filter(id=camera['id']).only(
-                'id', 'test_photo_attr'
-            ).execute()
-            self.assertTrue(updated_list, "Камера должна быть найдена")
-            updated = updated_list[0]
-            self.assertIn(
-                new_viewfinder, updated.get('test_photo_attr', ''),
-                f"Описание должно содержать '{new_viewfinder}'"
+            test_viewfinder = next(
+                (v for v in self.VIEWFINDER_ENUM_VALUES if v != current_viewfinder), 
+                self.VIEWFINDER_ENUM_VALUES[0]
             )
-            
-            print(f"\n✓ Описание обновлено для типа видоискателя: {new_viewfinder}")
-            
-        except Exception as e:
-            print(f"\nWARNING: Не удалось протестировать enum поле: {e}")
-            # Тестируем хотя бы обновление текстового поля
-            updated_count = self.dataset.filter(
-                id=camera['id']
-            ).update(test_photo_attr="Камера с обновленным описанием")
-            self.assertEqual(updated_count, 1)
+        else:
+            # Используем дефолтное значение если нет примеров
+            test_viewfinder = self.VIEWFINDER_ENUM_VALUES[0]
+        
+        # Act - обновляем описание с упоминанием типа видоискателя
+        updated_count = self.dataset.filter(
+            id=camera['id']
+        ).update(test_photo_attr=f"Камера с {test_viewfinder}")
+        
+        # Assert
+        self.assertEqual(updated_count, 1, "Должна быть обновлена 1 камера")
+        
+        # Проверяем обновление
+        updated = self._get_camera_by_id(camera['id'], ['id', 'test_photo_attr'])
+        self.assertIn(
+            test_viewfinder, updated.get('test_photo_attr', ''),
+            f"Описание должно содержать '{test_viewfinder}'"
+        )
+        
+        print(f"\n✓ Описание обновлено с типом видоискателя: {test_viewfinder}")
     
     def test_update_float_field_multiple_objects(self):
         """
@@ -364,18 +406,17 @@ class TestQuerySetUpdateIntegration(unittest.TestCase):
             )
             cameras.append(camera)
         
-        time.sleep(1)
+        self._wait_after_update()
         
         # Act - обновляем размер для всех наших камер
-        new_size = 36.0
+        new_size = self.UPDATED_MATRIX_SIZE
         
-        # Обновляем каждую камеру по ID
-        total_updated = 0
-        for camera in cameras:
-            count = self.dataset.filter(
-                id=camera['id']
-            ).update(test_photo_matrix_size=new_size)
-            total_updated += count
+        # Обновляем все камеры
+        camera_ids = [cam['id'] for cam in cameras]
+        total_updated = self._update_cameras_by_ids(
+            camera_ids, 
+            test_photo_matrix_size=new_size
+        )
         
         # Assert
         self.assertEqual(total_updated, 3, "Должны быть обновлены все 3 камеры")
@@ -383,11 +424,7 @@ class TestQuerySetUpdateIntegration(unittest.TestCase):
         # Проверяем результаты
         print(f"\nПроверка обновления размера матрицы на {new_size} Мп:")
         for camera in cameras:
-            updated_list = self.dataset.all().filter(id=camera['id']).only(
-                'id', 'test_photo_matrix_size'
-            ).execute()
-            self.assertTrue(updated_list, f"Камера {camera['id']} должна быть найдена")
-            updated = updated_list[0]
+            updated = self._get_camera_by_id(camera['id'], ['id', 'test_photo_matrix_size'])
             self.assertEqual(
                 float(updated.get('test_photo_matrix_size', 0)), new_size,
                 f"Камера {camera['id']} должна иметь размер {new_size}"
@@ -444,7 +481,7 @@ class TestQuerySetUpdateIntegration(unittest.TestCase):
         
         # Тест 2: Проверяем что платформа игнорирует несуществующие поля
         camera = self._create_test_camera()
-        time.sleep(1)
+        self._wait_after_update()
         
         # Платформа может просто игнорировать несуществующие поля
         try:
@@ -480,7 +517,7 @@ class TestQuerySetUpdateIntegration(unittest.TestCase):
             test_photo_matrix_size=20.0
         )
         
-        time.sleep(1)
+        self._wait_after_update()
         
         # Act - обновляем несколько полей
         updates = {
