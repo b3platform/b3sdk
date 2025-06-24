@@ -1,22 +1,23 @@
 """
-Интеграционные тесты для UC-010: Метод update() - массовое обновление объектов.
+Сценарные тесты для метода update() - массовое обновление объектов.
 
-Тестирует реальное взаимодействие с Platform API для обновления объектов через QuerySet.
-Проверяет построение запросов, отправку PUT запросов, обработку ответов и подсчет обновлений.
+Тестирует различные сценарии использования метода update() в QuerySet.
+Проверяет взаимодействие компонентов SDK: QuerySet, Transport, фильтры.
 
 Архитектурное решение:
-- Минимум моков - только для критических сценариев
-- Реальные HTTP запросы к mock серверу в unit окружении  
-- Тестовые данные создаются для каждого теста
+- Mock транспорт для изоляции от внешнего API
+- Проверка правильности формирования запросов
+- Тестирование различных комбинаций методов QuerySet
 - Фокус на реальных сценариях использования
-- Используем dataset camera для тестов
+- Используем dataset camera для примеров
 
 Test coverage:
 - Обновление одного и нескольких объектов
-- Обновление с фильтрацией по различным критериям
+- Обновление с различными типами фильтрации
+- Цепочки методов QuerySet
 - Обработка пустых выборок
-- Валидация данных при обновлении
-- Fail-fast стратегия при ошибках
+- Обработка ошибок валидации
+- Сохранение immutability
 """
 import unittest
 from unittest.mock import Mock
@@ -28,7 +29,7 @@ from b3sdk.core.query_builder import QuerySet, F
 
 
 @test_context(
-    purpose="Тестирует массовое обновление объектов через метод update() в реальных условиях",
+    purpose="Тестирует различные сценарии использования метода update() в QuerySet",
     covers=["b3sdk.core.query_builder.QuerySet.update"],
     depends_on=[
         "b3sdk.core.query_builder.QuerySet",
@@ -37,16 +38,16 @@ from b3sdk.core.query_builder import QuerySet, F
         "unittest.TestCase",
         "unittest.mock.Mock"
     ],
-    patterns=["integration", "update", "fluent-api"],
+    patterns=["scenarios", "update", "fluent-api"],
     ai_hints={
-        "when_to_modify": "При изменении логики массового обновления или API платформы",
+        "when_to_modify": "При изменении логики метода update() или добавлении новых возможностей",
         "when_to_delete": "Если откажемся от поддержки update() в fluent API",
-        "when_to_add": "При добавлении новых стратегий обновления (bulk, batch, async)",
-        "common_failures": "Таймауты при большом количестве объектов, проблемы с правами доступа"
+        "when_to_add": "При добавлении новых сценариев использования update()",
+        "common_failures": "Изменения в логике преобразования boolean значений, обработки ошибок"
     }
 )
-class TestQuerySetUpdateIntegration(unittest.TestCase):
-    """Интеграционные тесты для метода update() в QuerySet."""
+class TestQuerySetUpdateScenarios(unittest.TestCase):
+    """Сценарные тесты для метода update() в QuerySet."""
     
     def setUp(self):
         """Подготовка тестового окружения."""
