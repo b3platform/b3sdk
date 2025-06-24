@@ -30,6 +30,7 @@ from tests import test_context
 from b3sdk import B3Client
 from b3sdk.types.exceptions import (
     NetworkError,
+    ServerError,
     B3SDKException,
     ValidationError
 )
@@ -627,7 +628,7 @@ class TestNumericLookupsTypes(IntegrationTestBase):
                     lambda x: x > test_value,
                     f"Float comparison on int field failed"
                 )
-            except NetworkError as e:
+            except (NetworkError, ServerError) as e:
                 # API не поддерживает float значения для integer полей
                 self.assertEqual(e.status_code, 500,
                                "API returns HTTP 500 for float values on integer fields")
@@ -973,11 +974,11 @@ class TestNumericLookupsErrors(IntegrationTestBase):
         
         # Act & Assert
         # API возвращает HTTP 500 для некорректных значений
-        with self.assertRaises((ValueError, ValidationError, TypeError, NetworkError)) as cm:
+        with self.assertRaises((ValueError, ValidationError, TypeError, NetworkError, ServerError)) as cm:
             self.dataset.filter(**{f"{test_field}__gt": non_numeric_value}).execute()
         
         # Проверяем что получили ошибку
-        if isinstance(cm.exception, NetworkError):
+        if isinstance(cm.exception, (NetworkError, ServerError)):
             self.assertEqual(cm.exception.status_code, 500,
                            "API should return HTTP 500 for non-numeric value")
         else:
@@ -1000,9 +1001,9 @@ class TestNumericLookupsErrors(IntegrationTestBase):
             # Если не выбросило исключение, проверяем что это обработано каким-то образом
             self.assertIsInstance(results, list)
             # API может интерпретировать это как exact match для поля "id__greater"
-        except (ValueError, ValidationError, NetworkError) as e:
+        except (ValueError, ValidationError, NetworkError, ServerError) as e:
             # Или может выбросить ошибку
-            if isinstance(e, NetworkError):
+            if isinstance(e, (NetworkError, ServerError)):
                 # API возвращает HTTP 500 для неподдерживаемых lookups
                 self.assertEqual(e.status_code, 500,
                                f"Expected HTTP 500 for invalid lookup, got {e.status_code}")
@@ -1053,9 +1054,9 @@ class TestNumericLookupsErrors(IntegrationTestBase):
                     if malformed == "":
                         # Пустая строка может вернуть все или ничего
                         pass
-                except (ValueError, ValidationError, TypeError, NetworkError) as e:
+                except (ValueError, ValidationError, TypeError, NetworkError, ServerError) as e:
                     # Ожидаемое поведение - ошибка
-                    if isinstance(e, NetworkError):
+                    if isinstance(e, (NetworkError, ServerError)):
                         self.assertEqual(e.status_code, 500,
                                        f"Expected HTTP 500 for malformed number '{malformed}'")
                     else:
@@ -1073,7 +1074,7 @@ class TestNumericLookupsErrors(IntegrationTestBase):
             results = self.dataset.filter(**{f"{test_field}__lt": float('inf')}).execute()
             # Если поддерживается, все записи должны быть меньше бесконечности
             self.assertGreater(len(results), 0)
-        except (ValueError, ValidationError, NetworkError):
+        except (ValueError, ValidationError, NetworkError, ServerError):
             # API может не поддерживать Infinity
             pass
         

@@ -112,7 +112,10 @@ class DatasetSchema:
                 field.validate(value)
             else:
                 # Строгий режим - неизвестные поля вызывают ошибку
-                raise ValueError(f"Unknown field '{field_code}' in dataset '{self.dataset_code}'")
+                raise DatasetFieldValidationError(
+                    field_name=field_code,
+                    message=f"Unknown field '{field_code}' in dataset '{self.dataset_code}'"
+                )
     
     def _get_dataset_info(self) -> Dict[str, Any]:
         """

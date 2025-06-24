@@ -28,6 +28,7 @@ from tests import test_context
 from b3sdk import B3Client
 from b3sdk.types.exceptions import (
     NetworkError,
+    ServerError,
     B3SDKException,
     ValidationError
 )
@@ -528,7 +529,7 @@ class TestTextLookupsSpecialChars(IntegrationTestBase):
                         name__contains=f"test{char}value"
                     ).limit(1).execute()
                     self.assertIsInstance(results, list)
-                except (NetworkError, ValidationError) as e:
+                except (NetworkError, ServerError, ValidationError) as e:
                     # API может отклонить некоторые символы
                     print(f"Special char '{char}' caused error: {e}")
     
@@ -565,7 +566,7 @@ class TestTextLookupsSpecialChars(IntegrationTestBase):
                         comment__contains=quote_string
                     ).limit(1).execute()
                     self.assertIsInstance(results, list)
-                except (NetworkError, ValidationError) as e:
+                except (NetworkError, ServerError, ValidationError) as e:
                     print(f"Quote test '{description}' caused error: {e}")
     
     def test_regex_metacharacters(self):
@@ -794,7 +795,7 @@ class TestTextLookupsErrors(IntegrationTestBase):
             # Идеальное поведение - валидационная ошибка
             error_str = str(e).lower()
             self.assertIn("lookup", error_str)
-        except NetworkError as e:
+        except (NetworkError, ServerError) as e:
             # Текущее поведение API - возвращает HTTP 500
             self.assertEqual(e.status_code, 500, 
                            f"Expected HTTP 500 for invalid lookup, got {e.status_code}")
@@ -810,7 +811,7 @@ class TestTextLookupsErrors(IntegrationTestBase):
         except (ValueError, ValidationError) as e:
             # Идеальное поведение - валидационная ошибка
             self.assertIn("lookup", str(e).lower())
-        except NetworkError as e:
+        except (NetworkError, ServerError) as e:
             # API может вернуть HTTP 500 для некорректного синтаксиса
             self.assertEqual(e.status_code, 500,
                            f"Expected HTTP 500 for malformed lookup, got {e.status_code}")
