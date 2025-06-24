@@ -925,22 +925,35 @@ class QuerySet:
         for obj in objects:
             obj_id = obj.get('id')
             if obj_id:
-                response = self.transport.request(
-                    'PUT',
-                    f'/api/{self.full_dataset_code}/{obj_id}/',
-                    json=fields,
-                    headers={'Content-Type': 'application/json'}
-                )
-                
-                if response.get('success'):
-                    updated_count += 1
-                else:
-                    # Fail-fast стратегия
-                    error_msg = response.get('json', {}).get('error', 'Update failed')
-                    validation_errors = {'update': [error_msg]}
+                try:
+                    response = self.transport.request(
+                        'PUT',
+                        f'/api/{self.full_dataset_code}/{obj_id}/',
+                        json=fields,
+                        headers={'Content-Type': 'application/json'}
+                    )
+                    
+                    # PUT успешно возвращает объект с id 
+                    # если есть 'json' и там есть 'id', значит обновление успешно
+                    if response.get('json', {}).get('id') == obj_id:
+                        updated_count += 1
+                    else:
+                        # Если вернулось что-то другое, это ошибка
+                        error_msg = "Unexpected response from server"
+                        validation_errors = {'update': [error_msg]}
+                        raise ValidationError(
+                            validation_errors, 
+                            f"Failed to update object {obj_id}: {error_msg}"
+                        )
+                except ValidationError:
+                    # Пробрасываем ValidationError дальше
+                    raise
+                except Exception as e:
+                    # Любые другие ошибки превращаем в ValidationError
+                    validation_errors = {'update': [str(e)]}
                     raise ValidationError(
-                        validation_errors, 
-                        f"Failed to update object {obj_id}: {error_msg}"
+                        validation_errors,
+                        f"Failed to update object {obj_id}: {e}"
                     )
         
         return updated_count

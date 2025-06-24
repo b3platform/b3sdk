@@ -109,7 +109,7 @@ class DatasetRepository:
         
         response = self.transport.request(
             'GET',
-            f'/{self.full_dataset_code}/{obj_id}/',
+            f'/api/{self.full_dataset_code}/{obj_id}/',
             params=params
         )
         
@@ -136,7 +136,7 @@ class DatasetRepository:
         
         response = self.transport.request(
             'PUT',
-            f'/{self.full_dataset_code}/{obj_id}/',
+            f'/api/{self.full_dataset_code}/{obj_id}/',
             json=data,
             headers={'Content-Type': 'application/json'}
         )
@@ -156,7 +156,7 @@ class DatasetRepository:
         """
         self.transport.request(
             'DELETE',
-            f'/{self.full_dataset_code}/{obj_id}/'
+            f'/api/{self.full_dataset_code}/{obj_id}/'
         )
     
     def list(
@@ -192,7 +192,7 @@ class DatasetRepository:
         
         response = self.transport.request(
             'GET',
-            f'/{self.full_dataset_code}/',
+            f'/api/{self.full_dataset_code}/',
             params=params
         )
         
@@ -335,7 +335,7 @@ class DatasetRepository:
         
         response = self.transport.request(
             'GET',
-            f'/{self.full_dataset_code}/',
+            f'/api/{self.full_dataset_code}/',
             params=params
         )
         
