@@ -933,16 +933,25 @@ class QuerySet:
                         headers={'Content-Type': 'application/json'}
                     )
                     
-                    # PUT успешно возвращает объект с id 
-                    # если есть 'json' и там есть 'id', значит обновление успешно
-                    if response.get('json', {}).get('id') == obj_id:
-                        updated_count += 1
+                    # Проверяем успешность запроса
+                    if response.get('success', False):
+                        # PUT успешно возвращает объект с id 
+                        if response.get('json', {}).get('id') == obj_id:
+                            updated_count += 1
+                        else:
+                            # Успешный ответ, но без ожидаемого id
+                            error_msg = "Unexpected response from server"
+                            validation_errors = {'update': [error_msg]}
+                            raise ValidationError(
+                                validation_errors, 
+                                f"Failed to update object {obj_id}: {error_msg}"
+                            )
                     else:
-                        # Если вернулось что-то другое, это ошибка
-                        error_msg = "Unexpected response from server"
+                        # Сервер вернул ошибку
+                        error_msg = response.get('json', {}).get('error', 'Unknown error')
                         validation_errors = {'update': [error_msg]}
                         raise ValidationError(
-                            validation_errors, 
+                            validation_errors,
                             f"Failed to update object {obj_id}: {error_msg}"
                         )
                 except ValidationError:
