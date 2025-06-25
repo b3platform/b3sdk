@@ -151,7 +151,12 @@ class HttpTransport:
                 headers=request_headers,
                 timeout=self.timeout
             )
-            print("Ответ от сервера", response.status_code, response.json(),)
+
+            if isinstance(response.json(), list):
+                for i in response.json():
+                    print(i)
+            else:
+                print("Ответ от сервера", response.status_code, response.json(), )
             
             # Парсинг ответа
             try:
