@@ -169,3 +169,45 @@ class DatasetFieldValidationError(B3SDKException):
         super().__init__(full_message)
         # Сохраняем оригинальное сообщение для обратной совместимости
         self.message = message
+
+
+# Исключения для Query API
+
+class FieldError(B3SDKException):
+    """
+    Ошибка обращения к несуществующему полю в запросе.
+    
+    Возникает когда в фильтре используется поле, которого нет в датасете.
+    """
+    
+    def __init__(self, field: str, available_fields: List[str]):
+        """
+        Инициализация ошибки поля.
+        
+        Args:
+            field: Имя несуществующего поля
+            available_fields: Список доступных полей в датасете
+        """
+        self.field = field
+        self.available_fields = available_fields
+        super().__init__(f"Field '{field}' does not exist in dataset")
+
+
+class QueryError(B3SDKException):
+    """
+    Ошибка в построении или выполнении запроса.
+    
+    Возникает при синтаксических ошибках в filter_expression или других проблемах запроса.
+    """
+    
+    def __init__(self, message: str, problematic_expression: str = ""):
+        """
+        Инициализация ошибки запроса.
+        
+        Args:
+            message: Описание ошибки
+            problematic_expression: Проблемное выражение фильтра (если доступно)
+        """
+        self.message = message
+        self.problematic_expression = problematic_expression
+        super().__init__(message)

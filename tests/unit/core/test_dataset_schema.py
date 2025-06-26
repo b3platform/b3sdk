@@ -13,7 +13,7 @@ import unittest
 from typing import Dict, Any
 
 from b3sdk.core.dataset_schema import DatasetSchema
-from b3sdk.core.field import Field
+from b3sdk.types.field import Field
 from b3sdk.types.exceptions import DatasetFieldValidationError
 from tests import test_context
 

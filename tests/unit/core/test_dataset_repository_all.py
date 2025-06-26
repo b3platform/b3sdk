@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 from tests import test_context
 from b3sdk.core.dataset_service import DatasetRepository
-from b3sdk.core.field import Field
+from b3sdk.types.field import Field
 from b3sdk.core.query_builder import QuerySet
 
 

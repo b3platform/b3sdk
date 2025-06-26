@@ -31,7 +31,7 @@ Query Builder Example:
 from b3sdk.client import B3Client
 
 # Query Builder
-from b3sdk.api.query import F, FieldError, QueryError
+from b3sdk.api.query import F
 
 # Исключения  
 from b3sdk.types.exceptions import (
@@ -48,7 +48,9 @@ from b3sdk.types.exceptions import (
     AuthenticationError,
     TokenExpiredError,
     InvalidCredentialsError,
-    JWTError
+    JWTError,
+    FieldError,
+    QueryError
 )
 
 # Публичный API
