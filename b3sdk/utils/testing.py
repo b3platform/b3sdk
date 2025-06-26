@@ -5,8 +5,7 @@
 интеграционных тестов и обработки особых случаев.
 """
 from functools import wraps
-from typing import Callable, List
-from b3sdk.types.exceptions import NotFoundError
+from typing import Callable, List, Type, Optional
 
 
 def expected_not_implemented(*endpoints: str) -> Callable:
@@ -41,21 +40,24 @@ def expected_not_implemented(*endpoints: str) -> Callable:
         def wrapper(test_instance):
             try:
                 return test_func(test_instance)
-            except NotFoundError as e:
-                # Проверяем как сообщение об ошибке, так и resource_id
-                error_message = str(e).lower()
-                
-                # Безопасно получаем resource_id из details
-                details = getattr(e, 'details', {})
-                resource_id = details.get('resource_id', '') if details else ''
-                resource_id_str = str(resource_id).lower()
-                
-                for endpoint in endpoints:
-                    endpoint_lower = endpoint.lower()
-                    if endpoint_lower in error_message or endpoint_lower in resource_id_str:
-                        test_instance.skipTest(
-                            f"Endpoint {endpoint} еще не реализован на сервере"
-                        )
+            except Exception as e:
+                # Используем duck typing вместо прямого импорта
+                # Проверяем, что это NotFoundError по имени класса
+                if e.__class__.__name__ == 'NotFoundError':
+                    # Проверяем как сообщение об ошибке, так и resource_id
+                    error_message = str(e).lower()
+                    
+                    # Безопасно получаем resource_id из details
+                    details = getattr(e, 'details', {})
+                    resource_id = details.get('resource_id', '') if details else ''
+                    resource_id_str = str(resource_id).lower()
+                    
+                    for endpoint in endpoints:
+                        endpoint_lower = endpoint.lower()
+                        if endpoint_lower in error_message or endpoint_lower in resource_id_str:
+                            test_instance.skipTest(
+                                f"Endpoint {endpoint} еще не реализован на сервере"
+                            )
                 # Если ошибка не связана с ожидаемыми endpoints, пробрасываем
                 raise
         return wrapper
