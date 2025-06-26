@@ -1,4 +1,4 @@
-# "8?K 8 8A:;NG5=8O
+# Типы и исключения
 from b3sdk.types.exceptions import (
     B3SDKException,
     ValidationError,
@@ -11,7 +11,24 @@ from b3sdk.types.exceptions import (
     InitializationError
 )
 
+from b3sdk.types.field import Field
+from b3sdk.types.query_types import (
+    FilterOperator,
+    QueryParam,
+    SortDirection,
+    FilterExpression,
+    SortExpression,
+    QueryParams,
+    FieldCondition,
+    LogicalOperator,
+    LogicalExpressionType,
+    FilterOperatorCompat,
+    is_valid_operator,
+    normalize_operator,
+)
+
 __all__ = [
+    # Exceptions
     'B3SDKException',
     'ValidationError',
     'NotFoundError', 
@@ -20,5 +37,22 @@ __all__ = [
     'SchemaValidationError',
     'PermissionDeniedError',
     'ConfigurationError',
-    'InitializationError'
+    'InitializationError',
+    
+    # Field types
+    'Field',
+    
+    # Query types
+    'FilterOperator',
+    'QueryParam',
+    'SortDirection',
+    'FilterExpression',
+    'SortExpression',
+    'QueryParams',
+    'FieldCondition',
+    'LogicalOperator',
+    'LogicalExpressionType',
+    'FilterOperatorCompat',
+    'is_valid_operator',
+    'normalize_operator',
 ]

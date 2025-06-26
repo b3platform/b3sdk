@@ -67,6 +67,7 @@ class TestDocumentationGenerator:
         self._generate_dependency_graph(registry)
         self._generate_coverage_report(registry)
         self._generate_duplication_report(registry)
+        self._generate_dependency_analysis()
         
         self.logger.info("Documentation generation complete!")
         print("✅ Documentation generation complete!")
@@ -508,6 +509,50 @@ class TestDocumentationGenerator:
         
         print(f"  ✓ Found {len(duplicates)} potential duplicates")
         print(f"  ✓ Saved to {output_path}")
+    
+    def _generate_dependency_analysis(self):
+        """Генерирует анализ зависимостей между модулями."""
+        print("\n🔍 Generating dependency analysis...")
+        
+        try:
+            from b3sdk.utils.analyze_dependencies import DependencyAnalyzer
+            
+            analyzer = DependencyAnalyzer(str(self.project_root))
+            analyzer.analyze()
+            
+            # Сохраняем JSON отчет
+            deps_json = analyzer.generate_json()
+            deps_path = self.generated_dir / "dependencies.json"
+            with open(deps_path, "w", encoding="utf-8") as f:
+                f.write(deps_json)
+            
+            # Сохраняем DOT файл
+            deps_dot = analyzer.generate_dot()
+            dot_path = self.generated_dir / "dependencies.dot"
+            with open(dot_path, "w", encoding="utf-8") as f:
+                f.write(deps_dot)
+            
+            # Проверяем циклы
+            cycles = analyzer.find_cycles()
+            violations = analyzer.check_layer_violations()
+            
+            print(f"  ✓ Analyzed {len(analyzer.dependencies)} modules")
+            if cycles:
+                print(f"  ⚠️  Found {len(cycles)} circular dependencies")
+            else:
+                print("  ✓ No circular dependencies found")
+            
+            if violations:
+                print(f"  ⚠️  Found {len(violations)} layer violations")
+            else:
+                print("  ✓ No layer violations found")
+                
+            print(f"  ✓ Saved to {deps_path}")
+            print(f"  ✓ Saved graph to {dot_path}")
+            
+        except Exception as e:
+            print(f"  ❌ Error analyzing dependencies: {e}")
+            self.logger.error(f"Error analyzing dependencies: {e}", exc_info=True)
     
     def _build_coverage_map(self, registry: Dict) -> Dict[str, List]:
         """Build map of modules to tests that cover them."""

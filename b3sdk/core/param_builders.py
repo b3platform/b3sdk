@@ -9,10 +9,12 @@
 - Единая точка сборки через build_all()
 - Цикломатическая сложность < 5 для каждого builder
 """
-from typing import Any, Dict, List, Optional, TYPE_CHECKING
+from typing import Any, Dict, List, Optional, Protocol
 
-if TYPE_CHECKING:
-    from b3sdk.core.query_builder import FilterCondition
+
+class FilterConditionProtocol(Protocol):
+    """Протокол для объектов с методом to_param."""
+    def to_param(self) -> tuple[str, Any]: ...
 
 
 class ParamBuilders:
@@ -20,7 +22,7 @@ class ParamBuilders:
     
     @staticmethod
     def build_all(
-        filters: Optional[List['FilterCondition']] = None,
+        filters: Optional[List[FilterConditionProtocol]] = None,
         excludes: Optional[List[Any]] = None,
         only_fields: Optional[List[str]] = None,
         order_by_fields: Optional[List[str]] = None,
@@ -56,7 +58,7 @@ class ParamBuilders:
         return params
     
     @staticmethod
-    def _build_filter_params(params: Dict[str, Any], filters: Optional[List['FilterCondition']]) -> None:
+    def _build_filter_params(params: Dict[str, Any], filters: Optional[List[FilterConditionProtocol]]) -> None:
         """
         Построение параметров фильтрации.
         

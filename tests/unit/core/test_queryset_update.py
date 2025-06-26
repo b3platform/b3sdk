@@ -7,7 +7,8 @@
 import unittest
 from unittest.mock import Mock, call
 from tests import test_context
-from b3sdk.core.query_builder import QuerySet, F
+from b3sdk.core.query_builder import QuerySet
+from b3sdk.core.field_function import F
 from b3sdk.types.exceptions import ValidationError
 
 

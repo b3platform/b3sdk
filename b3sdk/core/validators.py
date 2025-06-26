@@ -21,6 +21,11 @@
 """
 import warnings
 from typing import Any, Dict, List, Optional, Tuple, Union
+from b3sdk.types.query_types import (
+    FilterOperator, FilterOperatorCompat, 
+    is_valid_operator as is_valid_operator_impl,
+    normalize_operator
+)
 
 
 # Поддерживаемые лукапы
@@ -84,13 +89,16 @@ def is_valid_lookup(lookup: str) -> bool:
     """
     Проверяет, является ли лукап валидным.
     
+    Теперь использует централизованную проверку из query_types.
+    
     Args:
         lookup: Название лукапа для проверки
         
     Returns:
         True если лукап поддерживается, False иначе
     """
-    return lookup in VALID_LOOKUPS
+    # Для обратной совместимости проверяем в обоих местах
+    return lookup in VALID_LOOKUPS or is_valid_operator_impl(lookup)
 
 
 def validate_lookup(field: str, lookup: str) -> None:
@@ -233,6 +241,16 @@ def get_operator_for_lookup(lookup: str) -> str:
     Raises:
         ValueError: Если лукап неизвестен
     """
+    # Сначала пробуем нормализовать через query_types
+    try:
+        normalized = normalize_operator(lookup)
+        # Если нормализация прошла, используем маппинг
+        if normalized in LOOKUP_TO_OPERATOR:
+            return LOOKUP_TO_OPERATOR[normalized]
+    except ValueError:
+        pass
+    
+    # Обратная совместимость
     if lookup not in LOOKUP_TO_OPERATOR:
         raise ValueError(f"Unknown lookup: {lookup}")
     return LOOKUP_TO_OPERATOR[lookup]

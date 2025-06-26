@@ -35,6 +35,12 @@ if TYPE_CHECKING:
     from b3sdk.transport.base import Transport
     
 from b3sdk.types.exceptions import ValidationError
+from b3sdk.types.query_types import (
+    FilterOperator, 
+    QueryParam,
+    FieldCondition as FieldConditionType,
+    FilterOperatorCompat
+)
 
 
 class FilterExpression(ABC):
@@ -59,7 +65,7 @@ class FilterCondition:
         value: Значение для фильтрации
     """
     
-    def __init__(self, field: str, lookup: str, value: Any):
+    def __init__(self, field: str, lookup: FilterOperatorCompat, value: QueryParam):
         """
         Инициализация условия фильтрации.
         
@@ -72,7 +78,7 @@ class FilterCondition:
         self.lookup = lookup or "exact"
         self.value = value
     
-    def to_param(self) -> Tuple[str, Any]:
+    def to_param(self) -> Tuple[str, QueryParam]:
         """
         Преобразование в URL параметр.
         
@@ -95,7 +101,7 @@ class FilterCondition:
         
         return param_name, param_value
     
-    def _transform_value(self) -> Any:
+    def _transform_value(self) -> QueryParam:
         """
         Преобразование значения в зависимости от типа lookup.
         
@@ -127,7 +133,7 @@ class FieldExpression(FilterExpression):
             field_path: Путь к полю с опциональным lookup (например, "name__icontains")
         """
         self.field_path = field_path
-        self.conditions: List[Dict[str, Any]] = []
+        self.conditions: List[FieldConditionType] = []
         self._parse_field_path()
     
     def _parse_field_path(self) -> None:
@@ -155,7 +161,7 @@ class FieldExpression(FilterExpression):
         """Обратная совместимость - возвращает имя поля."""
         return self.field
     
-    def __eq__(self, value: Any) -> 'FieldExpression':
+    def __eq__(self, value: QueryParam) -> 'FieldExpression':
         """
         Оператор равенства с поддержкой Django lookups.
         
@@ -175,13 +181,13 @@ class FieldExpression(FilterExpression):
         expr.conditions = self.conditions + [{'operator': operator, 'value': processed_value}]
         return expr
     
-    def __ne__(self, value: Any) -> 'FieldExpression':
+    def __ne__(self, value: QueryParam) -> 'FieldExpression':
         """Оператор неравенства."""
         expr = FieldExpression(self.field_name)
         expr.conditions = self.conditions + [{'operator': '!=', 'value': value}]
         return expr
     
-    def __gt__(self, value: Any) -> 'FieldExpression':
+    def __gt__(self, value: QueryParam) -> 'FieldExpression':
         """Оператор больше (только для полей без явного lookup)."""
         if "__" in self.field_path and self.lookup != "exact":
             raise ValueError(
@@ -192,7 +198,7 @@ class FieldExpression(FilterExpression):
         expr.conditions = self.conditions + [{'operator': '>', 'value': value}]
         return expr
     
-    def __ge__(self, value: Any) -> 'FieldExpression':
+    def __ge__(self, value: QueryParam) -> 'FieldExpression':
         """Оператор больше или равно (только для полей без явного lookup)."""
         if "__" in self.field_path and self.lookup != "exact":
             raise ValueError(
@@ -203,7 +209,7 @@ class FieldExpression(FilterExpression):
         expr.conditions = self.conditions + [{'operator': '>=', 'value': value}]
         return expr
     
-    def __lt__(self, value: Any) -> 'FieldExpression':
+    def __lt__(self, value: QueryParam) -> 'FieldExpression':
         """Оператор меньше (только для полей без явного lookup)."""
         if "__" in self.field_path and self.lookup != "exact":
             raise ValueError(
@@ -214,7 +220,7 @@ class FieldExpression(FilterExpression):
         expr.conditions = self.conditions + [{'operator': '<', 'value': value}]
         return expr
     
-    def __le__(self, value: Any) -> 'FieldExpression':
+    def __le__(self, value: QueryParam) -> 'FieldExpression':
         """Оператор меньше или равно (только для полей без явного lookup)."""
         if "__" in self.field_path and self.lookup != "exact":
             raise ValueError(
@@ -239,13 +245,13 @@ class FieldExpression(FilterExpression):
         expr.conditions = self.conditions + [{'operator': 'icontains', 'value': value}]
         return expr
     
-    def contains(self, value: Any) -> 'FieldExpression':
+    def contains(self, value: QueryParam) -> 'FieldExpression':
         """Проверка содержания (для массивов/JSON)."""
         expr = FieldExpression(self.field_name)
         expr.conditions = self.conditions + [{'operator': 'contains', 'value': value}]
         return expr
     
-    def in_(self, values: List[Any]) -> 'FieldExpression':
+    def in_(self, values: List[QueryParam]) -> 'FieldExpression':
         """Оператор IN."""
         expr = FieldExpression(self.field_name)
         expr.conditions = self.conditions + [{'operator': 'in', 'value': values}]
