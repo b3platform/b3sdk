@@ -275,68 +275,23 @@ class FieldExpression(FilterExpression):
         return expr
     
     def to_filter_expression(self) -> str:
-        """Преобразование в строковое представление фильтра."""
+        """
+        Преобразование в строковое представление фильтра.
+        
+        Использует LookupRegistry для декомпозиции сложной логики.
+        Цикломатическая сложность снижена с 32 до < 10.
+        """
+        from b3sdk.core.lookup_registry import LookupRegistry
+        
         parts = []
         for condition in self.conditions:
             field_ref = f"data.{self.field}"
             op = condition['operator']
             value = condition['value']
             
-            # Базовые операторы
-            if op == '==':
-                if isinstance(value, str):
-                    parts.append(f'{field_ref} == "{value}"')
-                else:
-                    parts.append(f'{field_ref} == {value}')
-            elif op == '!=':
-                if isinstance(value, str):
-                    parts.append(f'{field_ref} != "{value}"')
-                else:
-                    parts.append(f'{field_ref} != {value}')
-            elif op in ['>', '>=', '<', '<=']:
-                parts.append(f'{field_ref} {op} {value}')
-            
-            # Django lookups
-            elif op == 'iexact':
-                parts.append(f'{field_ref}.iexact("{value}")')
-            elif op == 'contains':
-                if isinstance(value, list):
-                    formatted_list = [f'"{v}"' if isinstance(v, str) else str(v) for v in value]
-                    parts.append(f'{field_ref}.contains([{", ".join(formatted_list)}])')
-                else:
-                    parts.append(f'{field_ref}.contains("{value}")')
-            elif op == 'icontains':
-                parts.append(f'{field_ref}.icontains("{value}")')
-            elif op == 'startswith':
-                parts.append(f'{field_ref}.startswith("{value}")')
-            elif op == 'istartswith':
-                parts.append(f'{field_ref}.istartswith("{value}")')
-            elif op == 'endswith':
-                parts.append(f'{field_ref}.endswith("{value}")')
-            elif op == 'iendswith':
-                parts.append(f'{field_ref}.iendswith("{value}")')
-            elif op == 'in':
-                formatted_values = [f'"{v}"' if isinstance(v, str) else str(v) for v in value]
-                parts.append(f'{field_ref} in [{", ".join(formatted_values)}]')
-            elif op == 'not_in':
-                formatted_values = [f'"{v}"' if isinstance(v, str) else str(v) for v in value]
-                parts.append(f'{field_ref} not in [{", ".join(formatted_values)}]')
-            elif op == 'range':
-                parts.append(f'{field_ref}.range({value[0]}, {value[1]})')
-            elif op == 'isnull':
-                if value:
-                    parts.append(f'{field_ref} is null')
-                else:
-                    parts.append(f'{field_ref} is not null')
-            elif op == 'not':
-                if isinstance(value, str):
-                    parts.append(f'NOT ({field_ref} == "{value}")')
-                elif isinstance(value, bool):
-                    parts.append(f'NOT ({field_ref} == {value})')
-                else:
-                    parts.append(f'NOT ({field_ref} == {value})')
-            elif op == 'date':
-                parts.append(f'date({field_ref}) == "{value}"')
+            # Делегируем обработку в LookupRegistry
+            filter_part = LookupRegistry.handle(field_ref, op, value)
+            parts.append(filter_part)
         
         return ' AND '.join(parts) if len(parts) > 1 else parts[0] if parts else ''
 
