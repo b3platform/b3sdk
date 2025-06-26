@@ -162,12 +162,8 @@ class BaseDatasetRegistryTest(BaseUnitTest):
         else:
             env_vars['B3SDK_DATASET_PATHS'] = f"{self.datasets_dir}:{self.home_dir}"
         
-        # Убираем mock transport чтобы не загружались tests/datasets
         self.env_patcher = patch.dict('os.environ', env_vars, clear=False)
         self.env_patcher.start()
-        
-        if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ:
-            del os.environ['B3SDK_USE_MOCK_TRANSPORT']
     
     def create_schema_file(self, filename: str, schema_data: Dict[str, Any], 
                           directory: Path = None) -> Path:

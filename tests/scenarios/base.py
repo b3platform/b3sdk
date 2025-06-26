@@ -31,7 +31,6 @@ class BaseScenarioTest(unittest.TestCase):
         
         # Настраиваем окружение
         os.environ['B3SDK_DATASET_PATHS'] = str(self.schemas_dir)
-        os.environ['B3SDK_USE_MOCK_TRANSPORT'] = 'true'
         
         # Очищаем кеш
         DatasetRegistry.clear_cache()
@@ -49,8 +48,6 @@ class BaseScenarioTest(unittest.TestCase):
         # Восстанавливаем окружение
         if 'B3SDK_DATASET_PATHS' in os.environ:
             del os.environ['B3SDK_DATASET_PATHS']
-        if 'B3SDK_USE_MOCK_TRANSPORT' in os.environ:
-            del os.environ['B3SDK_USE_MOCK_TRANSPORT']
         
     def _copy_real_schemas(self):
         """Копировать реальные схемы в тестовую директорию."""

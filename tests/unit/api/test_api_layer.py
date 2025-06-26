@@ -179,12 +179,9 @@ class TestBackwardCompatibility(BaseUnitTest):
         """Подготовка тестового окружения."""
         super().setUp()  # Вызываем базовую настройку моков
         
-        import os
         from b3sdk import B3Client
         
-        # Включаем mock транспорт для тестов
-        os.environ['B3SDK_USE_MOCK_TRANSPORT'] = 'true'
-        
+        # Mock транспорт включается автоматически в unit тестах
         self.client = B3Client("https://api.test.com", "test_token")
         self.participants = self.client.dataset(TestDatasets.PARTICIPANTS.value)
     
@@ -250,12 +247,9 @@ class TestDatasetAPI(BaseUnitTest):
         """Подготовка тестового окружения."""
         super().setUp()  # Вызываем базовую настройку моков
         
-        import os
         from b3sdk import B3Client
         
-        # Включаем mock транспорт для тестов
-        os.environ['B3SDK_USE_MOCK_TRANSPORT'] = 'true'
-        
+        # Mock транспорт включается автоматически в unit тестах
         self.client = B3Client("https://api.test.com", "test_token")
         self.participants = self.client.dataset(TestDatasets.PARTICIPANTS.value)
     
