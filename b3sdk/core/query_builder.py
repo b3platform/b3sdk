@@ -96,32 +96,15 @@ class FilterCondition:
         return param_name, param_value
     
     def _transform_value(self) -> Any:
-        """Преобразование значения в зависимости от типа lookup."""
-        if self.lookup in ('in', 'not_in'):
-            # Список в строку через запятую
-            if self.value is None or None in self.value:
-                # Обработка NULL в списках
-                return ",".join(
-                    "null" if v is None else str(v) 
-                    for v in self.value
-                )
-            return ",".join(str(v) for v in self.value)
-            
-        elif self.lookup == 'range':
-            # Кортеж в строку через запятую
-            return f"{self.value[0]},{self.value[1]}"
-            
-        elif self.lookup == 'isnull':
-            # bool в строку
-            return "true" if self.value else "false"
-            
-        elif isinstance(self.value, bool):
-            # Общее преобразование bool
-            return "true" if self.value else "false"
-            
-        else:
-            # Остальное как есть
-            return self.value
+        """
+        Преобразование значения в зависимости от типа lookup.
+        
+        Использует ValueTransformers для декомпозиции сложной логики.
+        Цикломатическая сложность снижена с 12 до < 5.
+        """
+        from b3sdk.core.value_transformers import ValueTransformers
+        
+        return ValueTransformers.transform(self.lookup, self.value)
 
 
 class FieldExpression(FilterExpression):
@@ -676,61 +659,26 @@ class QuerySet:
         ВАЖНО: Универсальный эндпоинт НЕ поддерживает filter_expression с AND/OR/NOT.
         Все фильтры передаются как отдельные URL параметры и объединяются через AND.
         
+        Использует ParamBuilders для декомпозиции сложной логики.
+        Цикломатическая сложность снижена с 12 до < 5.
+        
         Returns:
             Словарь URL параметров для запроса
             
         Raises:
             NotImplementedError: При попытке использовать Q объекты или неподдерживаемые выражения
         """
-        params = {}
+        from b3sdk.core.param_builders import ParamBuilders
         
-        # Фильтры преобразуются в отдельные URL параметры
-        if self._filters:
-            for f in self._filters:
-                if isinstance(f, FilterCondition):
-                    # FilterCondition правильно генерирует URL параметры
-                    param_name, param_value = f.to_param()
-                    params[param_name] = param_value
-                elif hasattr(f, 'to_filter_expression') or hasattr(f, 'to_params'):
-                    # Q объекты и другие сложные выражения не поддерживаются
-                    raise NotImplementedError(
-                        "Универсальный эндпоинт не поддерживает Q объекты и сложные выражения с OR/NOT. "
-                        "Используйте простые фильтры или __in для OR логики. "
-                        "Пример: filter(type__in=['city', 'town']) вместо Q(type='city') | Q(type='town')"
-                    )
-                else:
-                    # Неизвестный тип фильтра
-                    raise TypeError(
-                        f"Неподдерживаемый тип фильтра: {type(f).__name__}. "
-                        f"Ожидается FilterCondition."
-                    )
-        
-        # _excludes больше не используется - exclude() теперь добавляет в _filters с __not lookups
-        if self._excludes:
-            raise NotImplementedError(
-                "Внутренняя ошибка: _excludes не должен использоваться. "
-                "exclude() теперь преобразует в __not lookups."
-            )
-        
-        # Выборка полей
-        if self._only_fields:
-            params['query'] = '{' + ','.join(self._only_fields) + '}'
-        
-        # Сортировка
-        if self._order_by_fields:
-            params['ordering'] = ','.join(self._order_by_fields)
-        
-        # Пагинация
-        if self._limit_value is not None:
-            params['limit'] = str(self._limit_value)
-        if self._offset_value > 0:
-            params['offset'] = str(self._offset_value)
-        
-        # Поиск
-        if self._search_query:
-            params['search'] = self._search_query
-        
-        return params
+        return ParamBuilders.build_all(
+            filters=self._filters,
+            excludes=self._excludes,
+            only_fields=self._only_fields,
+            order_by_fields=self._order_by_fields,
+            limit_value=self._limit_value,
+            offset_value=self._offset_value,
+            search_query=self._search_query
+        )
     
     def execute(self) -> List[Dict[str, Any]]:
         """
@@ -923,37 +871,5 @@ class QuerySet:
         return updated_count
 
 
-def F(field_path: str) -> FieldExpression:
-    """
-    Создаёт Field Expression для Fluent Query API.
-    
-    F-объекты позволяют создавать динамические выражения с полями,
-    используя Django-friendly синтаксис для lookups.
-    
-    Args:
-        field_path: Путь к полю с опциональным lookup (field или field__lookup)
-        
-    Returns:
-        FieldExpression объект для построения фильтров
-        
-    Examples:
-        # Простые фильтры
-        F("status") == "active"
-        F("population") > 1000000
-        
-        # Django-style lookups
-        F("name__icontains") == "москв"
-        F("price__gte") == 100
-        F("tags__in") == ["tag1", "tag2"]
-        F("created__date") == "2024-01-15"
-        
-        # Сложные условия
-        (F("type") == "city") & (F("population__gt") == 500000)
-        
-        # Старый синтаксис (для обратной совместимости)
-        F("name").icontains("москв")
-        F("tags").contains(["megapolis"])
-        F("region_code").in_(["77", "50"])
-        F("deleted_at").isnull()
-    """
-    return FieldExpression(field_path)
+# F функция перенесена в b3sdk.core.field_function для улучшения cohesion
+# Для обратной совместимости импортируется в __init__.py

@@ -30,7 +30,8 @@ fluent interface и Django-friendly синтаксиса.
         print(f"Query error: {e.message}")
 """
 from typing import List, Dict, Any, Union
-from b3sdk.core.query_builder import F as _F, FieldExpression, FilterExpression, LogicalExpression
+from b3sdk.core.field_function import F as _F
+from b3sdk.core.query_builder import FieldExpression, FilterExpression, LogicalExpression
 from b3sdk.types.exceptions import B3SDKException, FieldError, QueryError
 
 
