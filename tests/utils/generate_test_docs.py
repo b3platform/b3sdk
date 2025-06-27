@@ -31,17 +31,70 @@ class TestDocumentationGenerator:
     
     def __init__(self, project_root: Path = None, verbose: bool = False):
         """Initialize generator with project root."""
-        self.project_root = project_root or Path.cwd()
-        self.registry_path = self.project_root / "wd" / "ai-context" / "testing" / ".generated" / "test_registry.json"
-        self.output_dir = self.project_root / "wd" / "ai-context" / "testing"
-        self.generated_dir = self.output_dir / ".generated"
-        
-        # Настройка логирования
+        # Сначала настраиваем логирование, чтобы можно было использовать в _find_project_root
         self.logger = logging.getLogger(__name__)
         if verbose:
             self.logger.setLevel(logging.DEBUG)
         else:
             self.logger.setLevel(logging.INFO)
+            
+        # Если project_root не указан, ищем корень проекта автоматически
+        if project_root is None:
+            self.project_root = self._find_project_root()
+            if verbose:
+                print(f"🔍 Auto-detected project root: {self.project_root}")
+        else:
+            self.project_root = project_root
+            
+        self.registry_path = self.project_root / "wd" / "ai-context" / "testing" / ".generated" / "test_registry.json"
+        self.output_dir = self.project_root / "wd" / "ai-context" / "testing"
+        self.generated_dir = self.output_dir / ".generated"
+    
+    def _find_project_root(self) -> Path:
+        """Находит корневую директорию проекта, ища маркеры вверх по дереву.
+        
+        Ищет следующие маркеры в порядке приоритета:
+        1. pyproject.toml - основной файл конфигурации Python проекта
+        2. .git - директория Git репозитория
+        3. setup.py - альтернативный файл конфигурации
+        
+        Returns:
+            Path: Путь к корневой директории проекта
+            
+        Raises:
+            RuntimeError: Если корень проекта не найден
+        """
+        # Начинаем с текущей директории
+        current_path = Path.cwd().resolve()
+        
+        # Маркеры проекта в порядке приоритета
+        markers = ['pyproject.toml', '.git', 'setup.py']
+        
+        # Поднимаемся вверх по дереву директорий
+        while current_path != current_path.parent:
+            for marker in markers:
+                marker_path = current_path / marker
+                if marker_path.exists():
+                    self.logger.debug(f"Found project root marker '{marker}' at {current_path}")
+                    return current_path
+            
+            # Поднимаемся на уровень выше
+            current_path = current_path.parent
+        
+        # Проверяем корневую директорию файловой системы
+        for marker in markers:
+            marker_path = current_path / marker
+            if marker_path.exists():
+                self.logger.debug(f"Found project root marker '{marker}' at {current_path}")
+                return current_path
+        
+        # Если ничего не нашли, возвращаем текущую директорию с предупреждением
+        self.logger.warning(
+            "Could not find project root markers (pyproject.toml, .git, setup.py). "
+            "Using current directory as project root."
+        )
+        print("⚠️  Could not auto-detect project root. Using current directory.")
+        return Path.cwd().resolve()
         
     def generate_all(self, clean_registry=False):
         """Generate all documentation artifacts."""
