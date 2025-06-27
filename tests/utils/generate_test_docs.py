@@ -31,9 +31,9 @@ class TestDocumentationGenerator:
     
     # Уровни дубликатов по умолчанию
     DEFAULT_DUPLICATION_LEVELS = {
-        "strict": 0.95,    # Точные дубликаты (блокировать в CI)
-        "high": 0.85,      # Высокая избыточность (warning)
-        "medium": 0.75,    # Стоит проверить (info)
+        "strict": 1.0,     # Только идеальные клоны (блокировать в CI)
+        "high": 0.95,      # Очень высокая схожесть (warning)
+        "medium": 0.85,    # Высокая избыточность (info)
         "low": 0.65        # Потенциальные кандидаты (debug)
     }
     
@@ -670,14 +670,9 @@ class TestDocumentationGenerator:
                 if level is None:
                     continue
                 
-                # Дополнительная проверка для strict уровня
+                # Получаем множества для анализа
                 covers1_set = set(context1["covers"])
                 covers2_set = set(context2["covers"])
-                
-                # Для strict уровня требуем полное совпадение covers
-                if level == "strict" and covers1_set != covers2_set:
-                    # Понижаем уровень если covers не совпадают полностью
-                    level = "high"
                 
                 # Создаем запись о дубликате
                 duplicate_info = {
@@ -874,19 +869,20 @@ class TestDocumentationGenerator:
         Returns:
             Уровень схожести ('strict', 'high', 'medium', 'low') или None
             
-        Trade-off:
-        - Жёсткие границы vs плавные переходы
-        - Выбрали жёсткие для простоты интерпретации результатов
+        Архитектурное решение:
+        - strict требует ТОЧНО 1.0 (не >= 1.0) для истинных клонов
+        - Остальные уровни используют >= для диапазонов
+        - Это исправляет баг с 20 ложными strict дубликатами
         """
-        # Проходим по уровням от строгого к слабому
-        # Важно: порядок имеет значение для корректной категоризации
-        sorted_levels = sorted(
-            self.DUPLICATION_LEVELS.items(), 
-            key=lambda x: x[1], 
-            reverse=True
-        )
-        
-        for level_name, threshold in sorted_levels:
+        # Специальная проверка для strict - только идеальное совпадение
+        if similarity == 1.0:
+            return "strict"
+            
+        # Для остальных уровней используем пороги
+        # Исключаем strict из проверки, так как он уже обработан
+        for level_name, threshold in self.DUPLICATION_LEVELS.items():
+            if level_name == "strict":
+                continue
             if similarity >= threshold:
                 return level_name
                 
