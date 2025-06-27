@@ -4,6 +4,17 @@ Test Documentation Generator for B3SDK
 
 Generates AI-optimized documentation from test annotations.
 Part of TDaC (Test Documentation as Code) implementation.
+
+Архитектурное решение:
+- Это самодостаточная утилита, не предполагающая расширения
+- Все функции генерации объединены в один класс для простоты
+- Разделение на компоненты НЕ требуется (KISS принцип)
+- При необходимости новых форматов - добавляются методы в этот класс
+
+Trade-offs:
+- Получили: простота использования и поддержки
+- Потеряли: возможность независимого расширения компонентов
+- Оправдано для утилиты в проекте среднего размера
 """
 import json
 import yaml
@@ -11,7 +22,7 @@ import sys
 import logging
 from pathlib import Path
 from datetime import datetime
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Set, Tuple, Optional
 import argparse
 
 
@@ -58,8 +69,12 @@ class TestDocumentationGenerator:
         print(f"📊 Found {len(registry)} annotated tests")
         
         # Create output directories
-        self.output_dir.mkdir(parents=True, exist_ok=True)
-        self.generated_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            self.output_dir.mkdir(parents=True, exist_ok=True)
+            self.generated_dir.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            self._handle_error("Creating output directories", e, critical=True)
+            return False
         
         # Generate artifacts
         self._generate_coverage_markdown(registry)
@@ -81,9 +96,11 @@ class TestDocumentationGenerator:
         try:
             with open(self.registry_path, 'r', encoding='utf-8') as f:
                 return json.load(f)
-        except (json.JSONDecodeError, IOError) as e:
-            self.logger.error(f"Error loading registry: {e}")
-            print(f"❌ Error loading registry: {e}")
+        except json.JSONDecodeError as e:
+            self._handle_error(f"Loading registry (invalid JSON)", e)
+            return {}
+        except IOError as e:
+            self._handle_error(f"Loading registry file", e)
             return {}
     
     def _validate_registry(self, registry: Dict) -> Dict:
@@ -93,6 +110,7 @@ class TestDocumentationGenerator:
         
         valid_registry = {}
         removed_count = 0
+        path_corrections = 0
         
         for test_key, context in registry.items():
             # Extract module path from test key (e.g., "tests.unit.test_client.TestClient")
@@ -104,25 +122,35 @@ class TestDocumentationGenerator:
                     removed_count += 1
                     continue
                 
-                # Проверяем существование файла теста вместо опасного импорта
+                # Проверяем существование файла теста
                 if "test_file" in context:
                     test_file_path = Path(context["test_file"])
                     # Если путь относительный, строим от корня проекта
                     if not test_file_path.is_absolute():
                         test_file_path = self.project_root / test_file_path
                     
+                    # Проверяем существование файла
                     if not test_file_path.exists():
-                        print(f"  ⚠️  Removing {test_key}: file {test_file_path} not found")
-                        removed_count += 1
-                        continue
-                    
-                    # Дополнительная проверка: файл должен быть Python модулем
-                    if not test_file_path.suffix == '.py':
-                        print(f"  ⚠️  Removing {test_key}: {test_file_path} is not a Python file")
-                        removed_count += 1
-                        continue
-                    
-                    valid_registry[test_key] = context
+                        # Попытка исправить путь на основе module_path
+                        corrected_path = self._correct_test_file_path(module_path)
+                        if corrected_path and corrected_path.exists():
+                            # Обновляем путь в контексте
+                            context["test_file"] = str(corrected_path.relative_to(self.project_root))
+                            valid_registry[test_key] = context
+                            path_corrections += 1
+                            self.logger.debug(f"Corrected path for {test_key}: {context['test_file']}")
+                        else:
+                            print(f"  ⚠️  Removing {test_key}: file {test_file_path} not found")
+                            removed_count += 1
+                            continue
+                    else:
+                        # Дополнительная проверка: файл должен быть Python модулем
+                        if not test_file_path.suffix == '.py':
+                            print(f"  ⚠️  Removing {test_key}: {test_file_path} is not a Python file")
+                            removed_count += 1
+                            continue
+                        
+                        valid_registry[test_key] = context
                 else:
                     # Если нет информации о файле, удаляем запись
                     print(f"  ⚠️  Removing {test_key}: no test_file information")
@@ -130,18 +158,65 @@ class TestDocumentationGenerator:
                     continue
                     
             except Exception as e:
+                self.logger.warning(f"Validation error for {test_key}: {e}")
                 print(f"  ⚠️  Removing {test_key}: validation error {e}")
                 removed_count += 1
                 continue
         
+        if path_corrections > 0:
+            print(f"  🔧 Corrected {path_corrections} file paths")
+            
         if removed_count > 0:
             print(f"  🗑️  Removed {removed_count} stale entries")
-            # Save cleaned registry back
+            
+        if path_corrections > 0 or removed_count > 0:
+            # Save cleaned/corrected registry back
             self._save_registry(valid_registry)
         else:
             print("  ✅ All entries valid")
         
         return valid_registry
+    
+    def _handle_error(self, operation: str, error: Exception, critical: bool = False) -> None:
+        """Унифицированная обработка ошибок.
+        
+        Args:
+            operation: Название операции где произошла ошибка
+            error: Исключение
+            critical: Если True, пробрасывает исключение дальше
+        """
+        error_msg = f"{operation}: {error}"
+        
+        # Всегда логируем с полным traceback
+        self.logger.error(f"Error in {operation}", exc_info=True)
+        
+        # Всегда выводим пользователю
+        print(f"❌ {error_msg}")
+        
+        # Если критично - пробрасываем
+        if critical:
+            raise
+    
+    def _correct_test_file_path(self, module_path: str) -> Optional[Path]:
+        """Пытается исправить путь к файлу теста на основе модуля.
+        
+        Например:
+        tests.unit.core.test_field -> tests/unit/core/test_field.py
+        """
+        # Преобразуем модуль в путь
+        path_parts = module_path.split('.')
+        file_path = self.project_root / Path(*path_parts).with_suffix('.py')
+        
+        if file_path.exists():
+            return file_path
+            
+        # Пробуем альтернативные варианты
+        # Может быть __init__.py?
+        init_path = self.project_root / Path(*path_parts) / "__init__.py"
+        if init_path.exists():
+            return init_path
+            
+        return None
     
     def _save_registry(self, registry: Dict):
         """Save registry to file."""
@@ -152,7 +227,9 @@ class TestDocumentationGenerator:
             with open(self.registry_path, 'w', encoding='utf-8') as f:
                 json.dump(registry, f, indent=2, ensure_ascii=False)
         except IOError as e:
-            print(f"❌ Error saving registry: {e}")
+            self._handle_error("Saving registry", e)
+        except Exception as e:
+            self._handle_error("Creating registry directory", e)
     
     def _generate_coverage_markdown(self, registry: Dict):
         """Generate human-readable coverage documentation."""
@@ -205,10 +282,12 @@ class TestDocumentationGenerator:
         
         # Save file
         output_path = self.generated_dir / "test_coverage.md"
-        with open(output_path, 'w', encoding='utf-8') as f:
-            f.write('\n'.join(lines))
-        
-        print(f"  ✓ Saved to {output_path}")
+        try:
+            with open(output_path, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(lines))
+            print(f"  ✓ Saved to {output_path}")
+        except IOError as e:
+            self._handle_error(f"Saving {output_path.name}", e)
     
     def _generate_ai_context(self, registry: Dict):
         """Generate AI-optimized context file."""
@@ -277,10 +356,12 @@ class TestDocumentationGenerator:
         
         # Save as YAML
         output_path = self.generated_dir / "ai_context.yaml"
-        with open(output_path, 'w', encoding='utf-8') as f:
-            yaml.dump(ai_context, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
-        
-        print(f"  ✓ Saved to {output_path}")
+        try:
+            with open(output_path, 'w', encoding='utf-8') as f:
+                yaml.dump(ai_context, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+            print(f"  ✓ Saved to {output_path}")
+        except (IOError, yaml.YAMLError) as e:
+            self._handle_error(f"Saving {output_path.name}", e)
     
     def _generate_dependency_graph(self, registry: Dict):
         """Generate semantic test graph."""
@@ -358,10 +439,12 @@ class TestDocumentationGenerator:
         
         # Save JSON
         output_path = self.generated_dir / "test_graph.json"
-        with open(output_path, 'w', encoding='utf-8') as f:
-            json.dump(graph, f, indent=2)
-        
-        print(f"  ✓ Saved to {output_path}")
+        try:
+            with open(output_path, 'w', encoding='utf-8') as f:
+                json.dump(graph, f, indent=2)
+            print(f"  ✓ Saved to {output_path}")
+        except IOError as e:
+            self._handle_error(f"Saving {output_path.name}", e)
         
         # Generate Mermaid visualization
         self._generate_mermaid_graph(graph)
@@ -395,7 +478,10 @@ class TestDocumentationGenerator:
         lines.append("    %% Edges")
         
         # Add edges
-        for edge in graph["edges"][:50]:  # Limit to 50 edges for readability
+        # Константы для визуализации
+        MAX_MERMAID_EDGES = 50  # Ограничение для читаемости диаграммы
+        
+        for edge in graph["edges"][:MAX_MERMAID_EDGES]:
             from_id = edge["from"].replace(".", "_")
             to_id = edge["to"].replace(".", "_")
             
@@ -404,17 +490,19 @@ class TestDocumentationGenerator:
             else:
                 lines.append(f'    {from_id} -.->|depends| {to_id}')
         
-        if len(graph["edges"]) > 50:
-            lines.append(f"    %% ... and {len(graph['edges']) - 50} more edges")
+        if len(graph["edges"]) > MAX_MERMAID_EDGES:
+            lines.append(f"    %% ... and {len(graph['edges']) - MAX_MERMAID_EDGES} more edges")
         
         lines.append("```")
         
         # Save file
         output_path = self.generated_dir / "test_graph.mermaid"
-        with open(output_path, 'w', encoding='utf-8') as f:
-            f.write('\n'.join(lines))
-        
-        print(f"  ✓ Saved to {output_path}")
+        try:
+            with open(output_path, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(lines))
+            print(f"  ✓ Saved to {output_path}")
+        except IOError as e:
+            self._handle_error(f"Saving {output_path.name}", e)
     
     def _generate_coverage_report(self, registry: Dict):
         """Generate coverage analysis report."""
@@ -454,13 +542,21 @@ class TestDocumentationGenerator:
         
         # Save report
         output_path = self.generated_dir / "coverage_report.json"
-        with open(output_path, 'w', encoding='utf-8') as f:
-            json.dump(report, f, indent=2)
-        
-        print(f"  ✓ Saved to {output_path}")
+        try:
+            with open(output_path, 'w', encoding='utf-8') as f:
+                json.dump(report, f, indent=2)
+            print(f"  ✓ Saved to {output_path}")
+        except IOError as e:
+            self._handle_error(f"Saving {output_path.name}", e)
     
     def _generate_duplication_report(self, registry: Dict):
-        """Generate test duplication analysis report."""
+        """Generate test duplication analysis report.
+        
+        Обнаруживает тесты с высокой степенью схожести:
+        - Покрывают одни и те же модули
+        - Используют одни и те же паттерны
+        - Находятся в разных файлах (чтобы исключить разные тесты в одном файле)
+        """
         print("🔍 Generating duplication report...")
         
         duplicates = []
@@ -478,20 +574,31 @@ class TestDocumentationGenerator:
                 # Calculate similarity
                 similarity = self._calculate_similarity(context1, context2)
                 
+                # Константа для порога дублирования
+                DUPLICATION_THRESHOLD = 0.95
+                
                 # Only report real duplicates (same covers and patterns from different files)
-                if (similarity >= 0.95 and 
+                if (similarity >= DUPLICATION_THRESHOLD and 
                     test1_key.split('.')[:-1] != test2_key.split('.')[:-1]):  # Different files
-                    duplicates.append({
-                        "test1": test1_key,
-                        "test2": test2_key,
-                        "similarity": similarity,
-                        "shared_covers": list(
-                            set(context1["covers"]) & set(context2["covers"])
-                        ),
-                        "shared_patterns": list(
-                            set(context1["patterns"]) & set(context2["patterns"])
-                        )
-                    })
+                    
+                    # Дополнительная проверка: не считать дубликатами тесты
+                    # которые покрывают разные части одного модуля (например, разные исключения)
+                    covers1_set = set(context1["covers"])
+                    covers2_set = set(context2["covers"])
+                    
+                    # Если покрывают разные элементы, это не дубликат
+                    if covers1_set == covers2_set:
+                        duplicates.append({
+                            "test1": test1_key,
+                            "test2": test2_key,
+                            "similarity": similarity,
+                            "shared_covers": list(
+                                set(context1["covers"]) & set(context2["covers"])
+                            ),
+                            "shared_patterns": list(
+                                set(context1["patterns"]) & set(context2["patterns"])
+                            )
+                        })
         
         # Create report
         report = {
@@ -504,14 +611,20 @@ class TestDocumentationGenerator:
         
         # Save report
         output_path = self.generated_dir / "duplication_report.json"
-        with open(output_path, 'w', encoding='utf-8') as f:
-            json.dump(report, f, indent=2)
-        
-        print(f"  ✓ Found {len(duplicates)} potential duplicates")
-        print(f"  ✓ Saved to {output_path}")
+        try:
+            with open(output_path, 'w', encoding='utf-8') as f:
+                json.dump(report, f, indent=2)
+            print(f"  ✓ Found {len(duplicates)} potential duplicates")
+            print(f"  ✓ Saved to {output_path}")
+        except IOError as e:
+            self._handle_error(f"Saving {output_path.name}", e)
     
     def _generate_dependency_analysis(self):
-        """Генерирует анализ зависимостей между модулями."""
+        """Генерирует анализ зависимостей между модулями.
+        
+        Опциональный компонент - выполняется только если доступен DependencyAnalyzer.
+        Не влияет на основную функциональность генератора.
+        """
         print("\n🔍 Generating dependency analysis...")
         
         try:
@@ -523,14 +636,22 @@ class TestDocumentationGenerator:
             # Сохраняем JSON отчет
             deps_json = analyzer.generate_json()
             deps_path = self.generated_dir / "dependencies.json"
-            with open(deps_path, "w", encoding="utf-8") as f:
-                f.write(deps_json)
+            try:
+                with open(deps_path, "w", encoding="utf-8") as f:
+                    f.write(deps_json)
+            except IOError as e:
+                self._handle_error(f"Saving {deps_path.name}", e)
+                return
             
             # Сохраняем DOT файл
             deps_dot = analyzer.generate_dot()
             dot_path = self.generated_dir / "dependencies.dot"
-            with open(dot_path, "w", encoding="utf-8") as f:
-                f.write(deps_dot)
+            try:
+                with open(dot_path, "w", encoding="utf-8") as f:
+                    f.write(deps_dot)
+            except IOError as e:
+                self._handle_error(f"Saving {dot_path.name}", e)
+                return
             
             # Проверяем циклы
             cycles = analyzer.find_cycles()
@@ -539,20 +660,26 @@ class TestDocumentationGenerator:
             print(f"  ✓ Analyzed {len(analyzer.dependencies)} modules")
             if cycles:
                 print(f"  ⚠️  Found {len(cycles)} circular dependencies")
+                self.logger.warning(f"Found {len(cycles)} circular dependencies")
             else:
                 print("  ✓ No circular dependencies found")
             
             if violations:
                 print(f"  ⚠️  Found {len(violations)} layer violations")
+                self.logger.warning(f"Found {len(violations)} layer violations")
             else:
                 print("  ✓ No layer violations found")
                 
             print(f"  ✓ Saved to {deps_path}")
             print(f"  ✓ Saved graph to {dot_path}")
             
+        except ImportError:
+            # Это не ошибка, а отсутствие опциональной зависимости
+            print("  ℹ️  Dependency analysis skipped (DependencyAnalyzer not available)")
+            self.logger.info("Dependency analysis skipped - module not available")
         except Exception as e:
-            print(f"  ❌ Error analyzing dependencies: {e}")
-            self.logger.error(f"Error analyzing dependencies: {e}", exc_info=True)
+            # Некритичная ошибка - не останавливаем генерацию
+            self._handle_error("Analyzing dependencies", e, critical=False)
     
     def _build_coverage_map(self, registry: Dict) -> Dict[str, List]:
         """Build map of modules to tests that cover them."""
@@ -584,7 +711,12 @@ class TestDocumentationGenerator:
         return pattern_map
     
     def _calculate_similarity(self, context1: Dict, context2: Dict) -> float:
-        """Calculate similarity between two test contexts."""
+        """Calculate similarity between two test contexts.
+        
+        Формула схожести:
+        - 70% вес - совпадение covers (что тестируется)
+        - 30% вес - совпадение patterns (как тестируется)
+        """
         # Compare covers
         covers1 = set(context1["covers"])
         covers2 = set(context2["covers"])

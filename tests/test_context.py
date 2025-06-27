@@ -69,7 +69,27 @@ class test_context:
         """Apply decorator to test class."""
         # Extract metadata
         module_path = test_class.__module__
-        file_path = module_path.replace('.', '/') + '.py'
+        
+        # Получаем реальный путь к файлу через inspect
+        try:
+            source_file = inspect.getsourcefile(test_class)
+            if source_file:
+                # Преобразуем в относительный путь от корня проекта
+                file_path = Path(source_file)
+                project_root = Path(__file__).resolve().parent.parent  # tests/../
+                if file_path.is_absolute():
+                    try:
+                        file_path = file_path.relative_to(project_root)
+                    except ValueError:
+                        # Если файл не внутри проекта, используем абсолютный путь
+                        pass
+                file_path = str(file_path)
+            else:
+                # Fallback: строим путь из имени модуля
+                file_path = module_path.replace('.', '/') + '.py'
+        except Exception:
+            # Fallback: строим путь из имени модуля
+            file_path = module_path.replace('.', '/') + '.py'
         
         # Store context in class
         test_class._test_context = {
