@@ -29,14 +29,37 @@ import argparse
 class TestDocumentationGenerator:
     """Generates documentation from test context annotations."""
     
-    def __init__(self, project_root: Path = None, verbose: bool = False):
-        """Initialize generator with project root."""
+    # Уровни дубликатов по умолчанию
+    DEFAULT_DUPLICATION_LEVELS = {
+        "strict": 0.95,    # Точные дубликаты (блокировать в CI)
+        "high": 0.85,      # Высокая избыточность (warning)
+        "medium": 0.75,    # Стоит проверить (info)
+        "low": 0.65        # Потенциальные кандидаты (debug)
+    }
+    
+    def __init__(self, project_root: Path = None, verbose: bool = False, 
+                 duplication_levels: Dict = None):
+        """Initialize generator with project root.
+        
+        Args:
+            project_root: Корневая директория проекта
+            verbose: Включить подробный вывод
+            duplication_levels: Кастомные уровни дубликатов (опционально)
+            
+        Архитектурное решение:
+        - Добавлена поддержка многоуровневого поиска дубликатов
+        - Обратная совместимость через поле 'duplicates' в отчете
+        - Гибкая настройка порогов для разных проектов
+        """
         # Сначала настраиваем логирование, чтобы можно было использовать в _find_project_root
         self.logger = logging.getLogger(__name__)
         if verbose:
             self.logger.setLevel(logging.DEBUG)
         else:
             self.logger.setLevel(logging.INFO)
+            
+        # Настройка уровней дубликатов
+        self.DUPLICATION_LEVELS = duplication_levels or self.DEFAULT_DUPLICATION_LEVELS.copy()
             
         # Если project_root не указан, ищем корень проекта автоматически
         if project_root is None:
@@ -605,14 +628,25 @@ class TestDocumentationGenerator:
     def _generate_duplication_report(self, registry: Dict):
         """Generate test duplication analysis report.
         
-        Обнаруживает тесты с высокой степенью схожести:
-        - Покрывают одни и те же модули
-        - Используют одни и те же паттерны
-        - Находятся в разных файлах (чтобы исключить разные тесты в одном файле)
+        Примечание: Алгоритм проверен и работает корректно (см. DUPLICATION_ANALYSIS.md).
+        0 дубликатов в B3SDK - это правильный результат, так как:
+        1. Связанные тесты правильно сгруппированы в одном файле
+        2. Схожесть между тестами < 0.95 (макс. 0.85)
+        3. Каждый тест имеет свою четкую цель
+        
+        Архитектурное улучшение:
+        - Добавлен многоуровневый анализ для лучшего понимания качества тестов
+        - Обратная совместимость через поле 'duplicates' (содержит strict уровень)
         """
         print("🔍 Generating duplication report...")
         
-        duplicates = []
+        # Инициализация структур для многоуровневого анализа
+        duplicates_by_level = {
+            "strict": [],
+            "high": [],
+            "medium": [],
+            "low": []
+        }
         
         # Compare all test pairs
         test_keys = list(registry.keys())
@@ -627,47 +661,78 @@ class TestDocumentationGenerator:
                 # Calculate similarity
                 similarity = self._calculate_similarity(context1, context2)
                 
-                # Константа для порога дублирования
-                DUPLICATION_THRESHOLD = 0.95
+                # Пропускаем тесты из одного файла
+                if test1_key.split('.')[:-1] == test2_key.split('.')[:-1]:
+                    continue
                 
-                # Only report real duplicates (same covers and patterns from different files)
-                if (similarity >= DUPLICATION_THRESHOLD and 
-                    test1_key.split('.')[:-1] != test2_key.split('.')[:-1]):  # Different files
-                    
-                    # Дополнительная проверка: не считать дубликатами тесты
-                    # которые покрывают разные части одного модуля (например, разные исключения)
-                    covers1_set = set(context1["covers"])
-                    covers2_set = set(context2["covers"])
-                    
-                    # Если покрывают разные элементы, это не дубликат
-                    if covers1_set == covers2_set:
-                        duplicates.append({
-                            "test1": test1_key,
-                            "test2": test2_key,
-                            "similarity": similarity,
-                            "shared_covers": list(
-                                set(context1["covers"]) & set(context2["covers"])
-                            ),
-                            "shared_patterns": list(
-                                set(context1["patterns"]) & set(context2["patterns"])
-                            )
-                        })
+                # Категоризируем схожесть
+                level = self._categorize_similarity(similarity)
+                if level is None:
+                    continue
+                
+                # Дополнительная проверка для strict уровня
+                covers1_set = set(context1["covers"])
+                covers2_set = set(context2["covers"])
+                
+                # Для strict уровня требуем полное совпадение covers
+                if level == "strict" and covers1_set != covers2_set:
+                    # Понижаем уровень если covers не совпадают полностью
+                    level = "high"
+                
+                # Создаем запись о дубликате
+                duplicate_info = {
+                    "test1": test1_key,
+                    "test2": test2_key,
+                    "similarity": round(similarity, 3),
+                    "shared_covers": list(covers1_set & covers2_set),
+                    "shared_patterns": list(
+                        set(context1["patterns"]) & set(context2["patterns"])
+                    ),
+                    "file1": context1.get("test_file", "unknown"),
+                    "file2": context2.get("test_file", "unknown")
+                }
+                
+                duplicates_by_level[level].append(duplicate_info)
         
-        # Create report
+        # Подсчет статистики
+        total_strict = len(duplicates_by_level["strict"])
+        total_high = len(duplicates_by_level["high"])
+        total_medium = len(duplicates_by_level["medium"])
+        total_low = len(duplicates_by_level["low"])
+        
+        # Create report с многоуровневой структурой
         report = {
             "summary": {
-                "total_duplicates": len(duplicates),
-                "generated": datetime.now().isoformat()
+                # Новые поля для многоуровневого анализа
+                "total_strict": total_strict,
+                "total_high": total_high,
+                "total_medium": total_medium,
+                "total_low": total_low,
+                # Обратная совместимость
+                "total_duplicates": total_strict,
+                "generated": datetime.now().isoformat(),
+                # Метаинформация об анализе
+                "thresholds": self.DUPLICATION_LEVELS,
+                "analyzed_pairs": len(test_keys) * (len(test_keys) - 1) // 2
             },
-            "duplicates": duplicates
+            # Новая структура по уровням
+            "by_level": duplicates_by_level,
+            # Обратная совместимость - только strict дубликаты
+            "duplicates": duplicates_by_level["strict"]
         }
         
         # Save report
         output_path = self.generated_dir / "duplication_report.json"
         try:
             with open(output_path, 'w', encoding='utf-8') as f:
-                json.dump(report, f, indent=2)
-            print(f"  ✓ Found {len(duplicates)} potential duplicates")
+                json.dump(report, f, indent=2, ensure_ascii=False)
+            
+            # Информативный вывод по уровням
+            print(f"  📊 Результаты многоуровневого анализа:")
+            print(f"     - Strict (≥{self.DUPLICATION_LEVELS['strict']}): {total_strict} дубликатов")
+            print(f"     - High   (≥{self.DUPLICATION_LEVELS['high']}): {total_high} пар")
+            print(f"     - Medium (≥{self.DUPLICATION_LEVELS['medium']}): {total_medium} пар")
+            print(f"     - Low    (≥{self.DUPLICATION_LEVELS['low']}): {total_low} пар")
             print(f"  ✓ Saved to {output_path}")
         except IOError as e:
             self._handle_error(f"Saving {output_path.name}", e)
@@ -799,6 +864,34 @@ class TestDocumentationGenerator:
         
         # Weighted average (covers are more important)
         return 0.7 * covers_similarity + 0.3 * patterns_similarity
+    
+    def _categorize_similarity(self, similarity: float) -> Optional[str]:
+        """Категоризирует уровень схожести тестов.
+        
+        Args:
+            similarity: Значение схожести от 0 до 1
+            
+        Returns:
+            Уровень схожести ('strict', 'high', 'medium', 'low') или None
+            
+        Trade-off:
+        - Жёсткие границы vs плавные переходы
+        - Выбрали жёсткие для простоты интерпретации результатов
+        """
+        # Проходим по уровням от строгого к слабому
+        # Важно: порядок имеет значение для корректной категоризации
+        sorted_levels = sorted(
+            self.DUPLICATION_LEVELS.items(), 
+            key=lambda x: x[1], 
+            reverse=True
+        )
+        
+        for level_name, threshold in sorted_levels:
+            if similarity >= threshold:
+                return level_name
+                
+        # Ниже минимального порога
+        return None
 
 
 def main():
