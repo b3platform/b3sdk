@@ -69,6 +69,11 @@ results = territories.filter(
     (F("type") == "city") & 
     (F("population") > 500000)
 ).only("id", "name", "population").execute()
+
+# OR логика через __in lookup
+cities_and_towns = territories.filter(
+    type__in=["city", "town"]
+).execute()
 ```
 
 ### Типизация и автодополнение в IDE
@@ -126,18 +131,18 @@ from b3sdk import B3Client
 client = B3Client.from_token("https://api.example.com", token)
 territories = client.dataset("territories")
 
-# Создание записи
+# Создание записи (с автоматической валидацией по схеме)
 new_city = territories.create({
     "name": "Новый город",
     "type": "city",
     "population": 50000
 })
 
-# Получение с фильтрацией
+# Получение с фильтрацией и сортировкой
 big_cities = territories.filter(
     type="city",
     population__gte=100000
-).limit(10).execute()
+).order_by("-population").limit(10).execute()
 ```
 
 ## Основные концепции
@@ -156,8 +161,10 @@ big_cities = territories.filter(
 - `field__exact` — точное совпадение
 - `field__icontains` — поиск подстроки (без учёта регистра)
 - `field__gte` — больше или равно
-- `field__in` — входит в список
+- `field__in` — входит в список (основной способ для OR логики)
 - и другие (всего 18 lookups)
+
+**Важно:** Для OR логики используйте `field__in=[]` вместо Q объектов.
 
 ## Следующие шаги
 

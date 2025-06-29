@@ -314,7 +314,7 @@ F выражения поддерживают стандартные опера�
 | Оператор | Описание | Пример |
 |----------|----------|---------|
 | `&` | И (AND) | `(F("type") == "city") & (F("population") > 1000000)` |
-| `\|` | ИЛИ (OR) | `(F("status") == "new") \| (F("priority") == "high")` |
+| `\|` | ИЛИ (OR) | **НЕ ПОДДЕРЖИВАЕТСЯ** — используйте `field__in=[]` |
 
 ### Примеры использования F
 
@@ -330,11 +330,17 @@ urgent_tasks = dataset.filter(
     (F("deadline") < "2024-12-31")
 )
 
-# Комбинирование с OR
-important_items = dataset.filter(
-    (F("is_featured") == True) | 
-    (F("rating") >= 4.5)
-)
+# OR логика через отдельные запросы или __in lookup
+# Для простых случаев:
+featured_or_highly_rated = dataset.filter(
+    is_featured=True
+).execute()
+# Добавляем высокорейтинговые (исключая дубликаты)
+high_rated = dataset.filter(
+    rating__gte=4.5,
+    is_featured=False  # исключаем уже найденные
+).execute()
+important_items = list(featured_or_highly_rated) + list(high_rated)
 
 # Вложенные поля
 companies = dataset.filter(
@@ -383,12 +389,11 @@ n_cities = territories.filter(
     name__istartswith="н"
 )
 
-# Заканчивается на "burg" или "град"
-territories.filter(
-    name__iendswith="burg"
-) | territories.filter(
-    name__iendswith="град"
-)
+# Заканчивается на "burg" или "град" (через __in с iendswith не работает напрямую)
+# Используйте отдельные запросы
+burg_cities = territories.filter(name__iendswith="burg").execute()
+grad_cities = territories.filter(name__iendswith="град").execute()
+combined_cities = list(burg_cities) + [x for x in grad_cities if x not in burg_cities]
 ```
 
 #### Числовые операции
@@ -510,9 +515,10 @@ client = B3Client.from_token("https://api.example.com", "token")
 orders = client.dataset("orders")
 
 # Сложный запрос с различными условиями
-recent_important_orders = orders.filter(
-    # F выражения для сложной логики
-    (F("priority") == "high") | (F("amount") > 100000),
+# Поскольку OR не поддерживается, разделяем на два запроса
+high_priority_orders = orders.filter(
+    # Высокий приоритет
+    priority="high",
     
     # Field lookups
     status__in=["confirmed", "processing"],
@@ -524,22 +530,33 @@ recent_important_orders = orders.filter(
     # Исключения
 ).exclude(
     payment_status="cancelled"
-    
-    # Выборка полей
 ).only(
     "id", "order_number", "amount", 
     "customer__name", "priority", "status"
-    
-    # Сортировка
-).order_by(
-    "-priority",  # Сначала по приоритету
-    "-amount"     # Потом по сумме
-    
-    # Пагинация
-).limit(20)
+).order_by("-priority", "-amount").limit(20)
 
-# Выполнение
-results = recent_important_orders.execute()
+big_amount_orders = orders.filter(
+    # Большая сумма (исключаем уже найденные высокоприоритетные)
+    F("amount") > 100000,
+    
+    # Field lookups  
+    status__in=["confirmed", "processing"],
+    created_at__gte=(date.today() - timedelta(days=7)).isoformat(),
+    customer__region__code__in=["77", "50", "78"],
+).exclude(
+    payment_status="cancelled",
+    priority="high"  # исключаем дубликаты
+).only(
+    "id", "order_number", "amount", 
+    "customer__name", "priority", "status"
+).order_by("-amount").limit(20)
+
+# Выполнение обоих запросов
+high_priority_results = high_priority_orders.execute()
+big_amount_results = big_amount_orders.execute()
+
+# Объединение результатов
+results = list(high_priority_results) + list(big_amount_results)
 
 # Анализ результатов
 total_amount = sum(order['amount'] for order in results)
@@ -617,9 +634,34 @@ except QueryError as e:
 
 ## Ограничения
 
-1. **Q объекты не поддерживаются** — используйте `__in` для OR логики
-2. **`exclude()` работает только с простыми условиями** — не поддерживает F выражения
+1. **Q объекты НЕ реализованы** — используйте `field__in=[]` для OR логики
+2. **`exclude()` работает только с простыми условиями** — не поддерживает F выражения  
 3. **Все фильтры в одном `filter()` объединяются через AND**
+4. **OR логика ограничена** — только через `__in` lookup, нет сложных OR выражений
+5. **F выражения поддерживают только AND оператор (&)** — OR оператор (|) не работает из-за ограничений универсального эндпоинта
+
+### Рекомендации по работе с ограничениями
+
+**Вместо Q объектов используйте:**
+```python
+# ❌ НЕ работает (Q объекты не реализованы)
+# results = territories.filter(Q(type="city") | Q(type="town"))
+
+# ✅ Используйте __in lookup
+results = territories.filter(type__in=["city", "town"])
+```
+
+**Для сложной OR логики:**
+```python
+# ❌ НЕ работает (OR оператор не поддерживается)  
+# territories.filter((F("type") == "city") | (F("population") > 1000000))
+
+# ✅ Разделите на отдельные запросы и объедините
+cities = territories.filter(type="city").execute()
+big_areas = territories.filter(population__gt=1000000).execute()
+# Объединение в Python коде
+combined = list(cities) + [x for x in big_areas if x not in cities]
+```
 
 ## См. также
 

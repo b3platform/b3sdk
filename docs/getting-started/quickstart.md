@@ -165,23 +165,23 @@ cfo_territories = territories.filter(
 ```python
 from b3sdk import F
 
-# Использование F-выражений
+# Использование F-выражений для AND логики
 results = territories.filter(
     F("type") == "city",
     F("population") > 500000
 ).execute()
 
-# Комбинирование условий
+# Комбинирование условий с AND оператором
 metro_cities = territories.filter(
     (F("type") == "city") & 
     (F("population") > 1000000) & 
     (F("has_metro") == True)
 ).execute()
 
-# Или использование
+# OR логика через __in lookup
 major_territories = territories.filter(
-    (F("type") == "capital") | 
-    (F("population") > 5000000)
+    type__in=["capital", "city"],
+    population__gte=5000000
 ).execute()
 ```
 
@@ -210,9 +210,14 @@ active_territories = territories.filter(
     deleted_at__isnull=True
 ).execute()
 
-# Исключение значений
+# Исключение значений (через exclude)
 territories.exclude(
     status__in=["deleted", "archived"]
+).execute()
+
+# Или через filter с not_in lookup
+territories.filter(
+    status__not_in=["deleted", "archived"]
 ).execute()
 ```
 
@@ -264,11 +269,18 @@ big_search_results = territories.search("Санкт").filter(
 ## Обработка ошибок
 
 ```python
-from b3sdk.types.exceptions import ValidationError, NotFoundError
+from b3sdk.types.exceptions import (
+    ValidationError, 
+    NotFoundError, 
+    DatasetFieldValidationError,
+    SchemaNotFoundError
+)
 
 try:
     # Попытка создать территорию с некорректными данными
     territories.create({"name": ""})  # Пустое имя
+except DatasetFieldValidationError as e:
+    print(f"Ошибка валидации поля '{e.field_name}': {e.message}")
 except ValidationError as e:
     print(f"Ошибка валидации: {e.validation_errors}")
 
@@ -276,7 +288,13 @@ try:
     # Попытка получить несуществующую запись
     territories.get(999999)
 except NotFoundError as e:
-    print(f"Запись не найдена: {e.dataset} ID={e.object_id}")
+    print(f"Запись не найдена: {e.message}")
+
+try:
+    # Попытка работы с датасетом без схемы
+    unknown = client.dataset("unknown_dataset")
+except SchemaNotFoundError as e:
+    print(f"Схема не найдена: {e.dataset_code}")
 ```
 
 ## Использование контекстного менеджера

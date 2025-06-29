@@ -10,11 +10,15 @@
 
 ### Руководства
 - [**Dataset Discovery**](guides/dataset-discovery.md) — автоматическое обнаружение схем и валидация данных
+- [**Mock режим**](guides/mock-mode.md) — тестирование без сервера
 
 ### Справочник API
 - [**B3Client**](api-reference/client.md) — главный класс для работы с API платформы
 - [**DatasetRepository**](api-reference/dataset.md) — CRUD операции с наборами данных
 - [**Query API**](api-reference/query.md) — построение сложных запросов в Django-стиле
+
+### Планы и развитие
+- [**Roadmap**](roadmap.md) — планируемые функции и ограничения текущей версии
 
 ## 🚀 С чего начать?
 
@@ -24,6 +28,7 @@
 2. Пройдите [быстрый старт](getting-started/quickstart.md) для создания первой интеграции
 3. Изучите [Dataset Discovery](guides/dataset-discovery.md) для понимания автоматической валидации
 4. Обратитесь к [справочнику API](api-reference/client.md) для углублённой работы с библиотекой
+5. Ознакомьтесь с [планами развития](roadmap.md) для понимания ограничений и будущих возможностей
 
 ## 💡 Быстрые ссылки
 
