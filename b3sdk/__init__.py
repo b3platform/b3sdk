@@ -81,5 +81,5 @@ __all__ = [
 ]
 
 # Метаинформация
-__version__ = "1.0.0"
-__author__ = "Big3 Platform Team"
+__version__ = "0.1.dev1"
+__author__ = "Нестеренко Михаил Васильевич"
