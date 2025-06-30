@@ -1,6 +1,9 @@
 # b3sdk
 
-Python SDK для интеграции с Платформой BIG3.
+**Python SDK для интеграции с платформой Big3** — превращает сложное API в простой и понятный код.
+
+[![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## Установка
 
@@ -10,93 +13,67 @@ pip install b3sdk
 
 ## Быстрый старт
 
-### 1. Конфигурация (опционально)
-
-Создайте файл `.env` для настройки путей поиска схем:
-
-```bash
-# Включить тестовые схемы для разработки
-B3SDK_DATASET_PATHS=./datasets:./tests/datasets
-```
-
-### 2. Создайте схему набора данных
-
-**datasets/territories_dataset.json**
-```json
-{
-  "model": "territories",
-  "datasets": [{
-    "code": "territories",
-    "name": "Территории",
-    "attributes": [
-      {"code": "name", "name": "Название", "type": "text", "required": true},
-      {"code": "type", "name": "Тип", "type": "enum", 
-       "enum_values": ["city", "town", "village"], "required": true},
-      {"code": "population", "name": "Население", "type": "int", "required": true}
-    ]
-  }]
-}
-```
-
-### 3. Используйте SDK с автоматической валидацией
-
 ```python
 from b3sdk import B3Client
 
-# Инициализация клиента
-client = B3Client.from_token("https://api.example.com", "your-token-here")
+# Простая инициализация
+client = B3Client.from_token("https://api.big3.ru", "your-token")
 
-# SDK автоматически загружает схему и валидирует данные
+# Работа с данными через Django-style API
 territories = client.dataset("territories")
 
-# Создание записи с валидацией
-territory = territories.create({
-    "name": "Москва",
-    "type": "city",  # Проверяется по enum
-    "population": 12500000  # Проверяется тип
-})
-
-# Фильтрация с Fluent Query API
+# Находим города-миллионники и сортируем по населению
 cities = territories.filter(
     type="city",
-    population__gte=1000000
-).execute()
+    population__gte=1_000_000
+).order_by("-population").limit(10)
 
-# Массовое обновление объектов
-updated_count = territories.filter(
-    status="draft"
-).update(
-    status="published",
-    published_at="2024-06-24"
-)
-print(f"Обновлено записей: {updated_count}")
+for city in cities:
+    print(f"{city.name}: {city.population:,} жителей")
 ```
+
+Вот и всё! B3SDK автоматически обработает аутентификацию, валидацию данных и пагинацию.
+
+📖 **[Полное руководство по быстрому старту →](docs/getting-started/quickstart.md)**
+
+## Зачем B3SDK?
+
+Работа с универсальным API Big3 напрямую требует глубокого понимания его специфики. B3SDK решает эту проблему:
+
+| Без B3SDK | С B3SDK |
+|-----------|---------|
+| Изучение документации API — дни | Начало работы — минуты |
+| Ручное формирование URL и параметров | Django-style API |
+| Самостоятельная обработка ошибок | Автоматическая валидация |
+| Отладка через trial & error | Понятные сообщения об ошибках |
 
 ## Основные возможности
 
-- 🚀 Простая инициализация с различными методами авторизации
-- 📋 Автоматическое обнаружение схем наборов данных
-- ✅ Валидация данных перед отправкой на сервер
-- 🔍 Fluent Query API с Django-friendly синтаксисом (19 lookups)
-- 📦 CRUD операции для всех наборов данных
-- 🛡️ Автоматическая обработка ошибок и авторизации
-- 🧪 Имитационный режим для тестирования
+- **Django-style API** — знакомый синтаксис с поддержкой 19 lookups
+- **Автоматическая валидация** — проверка данных перед отправкой
+- **Умная авторизация** — поддержка токенов, JWT и credentials
+- **Имитационный режим** — разработка без подключения к серверу
+- **F-выражения** — динамические запросы как `F("views") > F("likes")`
+- **Массовые операции** — эффективная работа с большими объемами данных
 
 ## Документация
 
-Полная документация доступна в папке [docs/](docs/README.md):
+📊 **[Презентация возможностей](docs/executive-summary.md)** — обзор для руководителей и архитекторов
 
-- [Обзор возможностей](docs/executive-summary.md) — презентация решения для руководителей
-- [Быстрый старт](docs/getting-started/quickstart.md) — создание первой интеграции
-- [Dataset Discovery](docs/guides/dataset-discovery.md) — автоматическое обнаружение схем
-- [API Reference](docs/api-reference/client.md) — полный справочник
+📚 **[Техническая документация](docs/README.md)** — руководства, примеры и справочник API
 
 ## Требования
 
 - Python 3.11+
 - requests
 
+## Поддержка
+
+- 📖 [Документация](docs/README.md)
+- 🐛 [Сообщить об ошибке](https://github.com/your-org/b3sdk/issues)
+- 💬 [Обсуждения](https://github.com/your-org/b3sdk/discussions)
+
 ## Лицензия
 
-MIT
+MIT License — используйте свободно в своих проектах.
 
