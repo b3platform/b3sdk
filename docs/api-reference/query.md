@@ -290,7 +290,7 @@ F выражения поддерживают стандартные опера�
 
 | Оператор | Описание | Пример |
 |----------|----------|---------|
-| `&` | И (AND) | `(F("type") == "city") & (F("population") > 1000000)` |
+| `&` | И (AND) | `F("type") == "city", F("population") > 1000000` |
 
 ### Примеры использования F
 
@@ -302,8 +302,8 @@ active_items = dataset.filter(F("is_active") == True)
 
 # Сложные условия
 urgent_tasks = dataset.filter(
-    (F("priority") == "high") & 
-    (F("deadline") < "2024-12-31")
+    F("priority") == "high",
+    F("deadline") < "2024-12-31",
 )
 
 # OR логика через отдельные запросы или __in lookup

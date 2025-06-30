@@ -157,11 +157,11 @@ results = territories.filter(
     F("population") > 500000
 ).execute()
 
-# Комбинирование условий с AND оператором
+# Комбинирование условий с AND логикой
 metro_cities = territories.filter(
-    (F("type") == "city") & 
-    (F("population") > 1000000) & 
-    (F("has_metro") == True)
+    F("type") == "city",
+    F("population") > 1000000,
+    F("has_metro") == True,
 ).execute()
 
 # OR логика через __in lookup

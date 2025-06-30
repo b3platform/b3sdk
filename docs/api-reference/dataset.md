@@ -393,9 +393,9 @@ modern_cities = territories.filter(
 
 # Комбинирование условий
 metro_cities = territories.filter(
-    (F("type") == "city") & 
-    (F("population") > 1000000) &
-    (F("has_metro") == True)
+    F("type") == "city",
+    F("population") > 1000000,
+    F("has_metro") == True,
 ).execute()
 ```
 
@@ -505,8 +505,8 @@ except NotFoundError as e:
 
 # Сложные запросы - сначала мегаполисы по населению
 megapolises = territories.filter(
-    (F("type") == "city") & 
-    (F("population") > 5000000)
+    F("type") == "city",
+    F("population") > 5000000,
 ).only(
     "id", "name", "population", "is_capital"
 ).order_by(
@@ -515,9 +515,9 @@ megapolises = territories.filter(
 
 # Добавляем столицы если нужно
 capitals = territories.filter(
-    (F("type") == "city") & 
-    (F("is_capital") == True),
-    population__lte=5000000  # исключаем уже найденные
+    F("type") == "city",
+    F("is_capital") == True,
+    population__lte=5000000,  # исключаем уже найденные
 ).only(
     "id", "name", "population", "is_capital"
 ).order_by(

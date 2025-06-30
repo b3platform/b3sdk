@@ -46,8 +46,8 @@ from b3sdk import F
 
 # Сложные условия с F-выражениями
 results = territories.filter(
-    (F("type") == "city") & 
-    (F("population") > 500000)
+    F("type") == "city",
+    F("population") > 500000,
 ).only("id", "name", "population").execute()
 
 # OR логика через __in lookup
