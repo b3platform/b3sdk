@@ -351,19 +351,19 @@ with B3Client.from_credentials(
         print(f"Запись не найдена: {e}")
 ```
 
-## Mock режим для тестирования
+## Имитационный режим для тестирования
 
 b3sdk автоматически включает mock режим для тестовых URL, содержащих "test":
 
 ```python
-# Mock режим включится автоматически
+# Имитационный режим включится автоматически
 client = B3Client.from_token("https://api.test.example.com", "test-token")
 
 # Явное управление режимом
 client = B3Client.from_token(
     "https://api.production.com",
     "token",
-    use_mock=True  # Принудительно включить mock режим
+    use_mock=True  # Принудительно включить имитационный режим
 )
 ```
 

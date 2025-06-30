@@ -173,7 +173,7 @@ major_territories = territories.filter(
 
 ### Django lookups
 
-b3sdk поддерживает 18 различных lookups для фильтрации:
+b3sdk поддерживает 19 различных lookups для фильтрации:
 
 ```python
 # Поиск по подстроке (без учёта регистра)

@@ -326,7 +326,7 @@ companies = dataset.filter(
 
 ## Field Lookups
 
-b3sdk поддерживает 18 стандартных lookups для фильтрации данных (Django-style синтаксис).
+b3sdk поддерживает 19 стандартных lookups для фильтрации данных (Django-style синтаксис).
 
 ### Таблица всех lookups
 
