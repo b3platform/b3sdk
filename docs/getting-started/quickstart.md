@@ -55,9 +55,9 @@ client = B3Client.from_jwt(
 )
 ```
 
-## Настройка схем датасетов
+## Настройка схем наборов данных
 
-Перед работой с данными убедитесь, что SDK может найти схемы датасетов. По умолчанию схемы ищутся в директориях `./datasets/` и `~/datasets/`. 
+Перед работой с данными убедитесь, что SDK может найти схемы наборов данных. По умолчанию схемы ищутся в директориях `./datasets/` и `~/datasets/`. 
 
 ### Настройка путей поиска схем
 
@@ -80,7 +80,7 @@ print("Найденные схемы:", list(diagnostics['discovered_schemas'].k
 
 ## Базовые операции CRUD
 
-### Получение репозитория dataset
+### Получение репозитория набора данных
 
 ```python
 territories = client.dataset("territories")
@@ -273,7 +273,7 @@ except SchemaNotFoundError as e:
 - [API Reference: B3Client](../api-reference/client.md) — полный справочник по клиенту
 - [API Reference: DatasetRepository](../api-reference/dataset.md) — CRUD операции с данными
 - [API Reference: Query API](../api-reference/query.md) — сложные запросы и фильтрация
-- [Dataset Discovery](../guides/dataset-discovery.md) — настройка схем и валидация
+- [Обнаружение наборов данных](../guides/dataset-discovery.md) — настройка схем и валидация
 - [Решение проблем](../guides/troubleshooting.md) — диагностика и устранение ошибок
 
 ---
