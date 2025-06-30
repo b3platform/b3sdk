@@ -4,7 +4,7 @@
 
 <div align="center">
 
-### 🚀 Экономия 80-92% времени разработки
+### 🚀 Экономия 80% времени разработки
 
 **40 минут → 3-8 минут на типовую интеграцию**
 
@@ -61,7 +61,7 @@ B3SDK берёт на себя всю техническую сложность:
 <tr>
 <td>
 
-**❌ Без B3SDK (45+ строк)**
+**❌ Без B3SDK **
 ```python
 import requests
 import json
@@ -92,12 +92,22 @@ try:
     response.raise_for_status()
     data = response.json()
     
-    # Обработка пагинации
-    all_results = data['results']
-    while data['next']:
-        response = requests.get(data['next'])
+    # Обработка пагинации вручную
+    all_results = data.get('results', [])
+    total_count = data.get('count', 0)
+    
+    # Получение остальных страниц
+    page = 2
+    while len(all_results) < total_count:
+        params['page'] = page
+        response = requests.get(
+            f"{BASE_URL}/api/wf__user__users/",
+            params=params,
+            headers=headers
+        )
         data = response.json()
-        all_results.extend(data['results'])
+        all_results.extend(data.get('results', []))
+        page += 1
         
 except requests.exceptions.RequestException as e:
     # Обработка ошибок
@@ -108,7 +118,7 @@ except requests.exceptions.RequestException as e:
 </td>
 <td>
 
-**✅ С B3SDK (3 строки)**
+**✅ С B3SDK **
 ```python
 # Всё в одной строке
 results = dataset.filter(
@@ -191,7 +201,7 @@ def get_popular_content():
 
 ### 🛡️ Надёжность
 - **100% покрытие публичного API** тестами
-- **Соотношение тестов к коду 7.7:1** (1124 теста)
+- **Соотношение тестов к коду 8:1** (1174 теста)
 - **Валидация на стороне SDK** до отправки запроса
 - **Автоматическая обработка ошибок** и повторные попытки
 
@@ -199,6 +209,8 @@ def get_popular_content():
 - **18 Django lookups** из коробки
 - **F-выражения** для динамических запросов
 - **Immutable QuerySet** защищает от случайных изменений
+- **Mock режим** для разработки без сервера
+- **Bulk операции** для массовой загрузки данных
 - **Не нужно разбираться** в формате универсального endpoint
 
 ---
@@ -305,8 +317,8 @@ graph TD
 
 | Метрика | Значение | Что это значит |
 |---------|----------|----------------|
-| **Unit тесты** | 840 тестов | Каждый метод протестирован |
-| **Integration тесты** | 284 теста | Реальные сценарии работы |
+| **Unit тесты** | 850+ тестов | Каждый метод протестирован |
+| **Integration тесты** | 300+ тестов | Реальные сценарии работы |
 | **Покрытие кода** | 94% | Практически нет слепых зон |
 | **CI/CD** | ✅ Все проверки | Автоматический контроль качества |
 
@@ -337,7 +349,7 @@ graph TD
 - ✅ **Автоматическая валидация** до отправки на сервер
 
 ### Технические гарантии:
-- 🛡️ **94% покрытие тестами** (1124 теста)
+- 🛡️ **94% покрытие тестами** (1174 теста)
 - 📚 **Полная документация** всех методов
 - 🔧 **Стабильный API** с semantic versioning
 - ⚡ **Production-ready** решение
