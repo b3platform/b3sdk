@@ -586,7 +586,7 @@ innovative = companies.filter(
 
 ## См. также
 
-- [Dataset Discovery](../guides/dataset-discovery.md) — автоматическое обнаружение схем
+- [Обнаружение наборов данных](../guides/dataset-discovery.md) — автоматическое обнаружение схем
 - [B3Client API](client.md) — инициализация клиента
 - [Query API](query.md) — подробнее о QuerySet и фильтрах
 - [Быстрый старт](../getting-started/quickstart.md) — примеры использования

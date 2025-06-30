@@ -313,10 +313,10 @@ Python: 3.11.5
 
 ## См. также
 
-- [Dataset Discovery](dataset-discovery.md) — настройка схем и диагностика
+- [Обнаружение наборов данных](dataset-discovery.md) — настройка схем и диагностика
 - [Быстрый старт](../getting-started/quickstart.md) — основы работы с библиотекой
 - [API Reference: B3Client](../api-reference/client.md) — полная документация API
 
 ---
 
-[← К руководствам](../README.md#руководства) | [К оглавлению](../README.md) | [Dataset Discovery →](dataset-discovery.md)
+[← К руководствам](../README.md#руководства) | [К оглавлению](../README.md) | [Обнаружение наборов данных →](dataset-discovery.md)

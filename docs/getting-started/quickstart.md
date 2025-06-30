@@ -278,4 +278,4 @@ except SchemaNotFoundError as e:
 
 ---
 
-[← Введение](../introduction.md) | [К оглавлению](../README.md) | [Dataset Discovery →](../guides/dataset-discovery.md)
+[← Введение](../introduction.md) | [К оглавлению](../README.md) | [Обнаружение наборов данных →](../guides/dataset-discovery.md)

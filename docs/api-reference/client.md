@@ -383,7 +383,7 @@ client = B3Client.from_token(
 
 ## См. также
 
-- [Dataset Discovery](../guides/dataset-discovery.md) — автоматическое обнаружение схем
+- [Обнаружение наборов данных](../guides/dataset-discovery.md) — автоматическое обнаружение схем
 - [DatasetRepository API](dataset.md) — CRUD операции с данными
 - [Query API](query.md) — построение сложных запросов
 - [Быстрый старт](../getting-started/quickstart.md) — примеры использования
