@@ -399,35 +399,10 @@ metro_cities = territories.filter(
 ).execute()
 ```
 
-### exclude
 
-Создание QuerySet с исключающими фильтрами.
 
-```python
-def exclude(self, *args, **kwargs) -> QuerySet
-```
 
-> **Важно**: Из-за ограничений API, `exclude()` поддерживает только простые исключения через kwargs. F выражения не поддерживаются.
 
-#### Параметры
-
-| Параметр | Тип | Описание |
-|----------|-----|----------|
-| `**kwargs` | | Поля для исключения |
-
-#### Примеры
-
-```python
-# Исключить удалённые записи
-active_territories = territories.exclude(
-    status="deleted"
-).execute()
-
-# Исключить несколько значений
-main_territories = territories.exclude(
-    type__in=["settlement", "village"]
-).execute()
-```
 
 ### all
 
@@ -514,9 +489,8 @@ try:
     similar_cities = territories.filter(
         type="city",
         population__range=[50000, 100000],
-        federal_district="СФО"
-    ).exclude(
-        id=city_id
+        federal_district="СФО",
+        id__not=city_id
     ).order_by("name").execute()
     
     print(f"Найдено {len(similar_cities)} похожих городов")
@@ -542,9 +516,8 @@ megapolises = territories.filter(
 # Добавляем столицы если нужно
 capitals = territories.filter(
     (F("type") == "city") & 
-    (F("is_capital") == True)
-).exclude(
-    population__gt=5000000  # исключаем уже найденные
+    (F("is_capital") == True),
+    population__lte=5000000  # исключаем уже найденные
 ).only(
     "id", "name", "population", "is_capital"
 ).order_by(

@@ -56,28 +56,6 @@ modern_cities = territories.filter(
 )
 ```
 
-#### exclude
-
-Исключение записей из результата.
-
-```python
-def exclude(self, *args, **kwargs) -> QuerySet
-```
-
-> **Ограничение**: Поддерживает только простые исключения через kwargs.
-
-**Примеры:**
-
-```python
-# Исключить удалённые
-active = territories.exclude(status="deleted")
-
-# Исключить несколько типов
-cities_only = territories.exclude(
-    type__in=["village", "settlement"]
-)
-```
-
 #### only
 
 Выборка только указанных полей.
@@ -273,9 +251,8 @@ updated = territories.filter(
 
 # Цепочка методов с update
 updated = territories.filter(
-    type="city"
-).exclude(
-    status="archived"
+    type="city",
+    status__not="archived"
 ).only(
     "id", "name", "status"
 ).update(
@@ -421,13 +398,8 @@ settlements = territories.filter(
     type__in=["city", "town", "village"]
 )
 
-# Исключение статусов
-active = territories.exclude(
-    status__in=["deleted", "archived", "draft"]
-)
-
-# NOT IN через filter
-active_alt = territories.filter(
+# Исключение статусов через filter с not_in
+active = territories.filter(
     status__not_in=["deleted", "archived", "draft"]
 )
 ```
@@ -527,8 +499,7 @@ high_priority_orders = orders.filter(
     customer__region__code__in=["77", "50", "78"],
     
     # Исключения
-).exclude(
-    payment_status="cancelled"
+    payment_status__not="cancelled"
 ).only(
     "id", "order_number", "amount", 
     "customer__name", "priority", "status"
@@ -542,9 +513,8 @@ big_amount_orders = orders.filter(
     status__in=["confirmed", "processing"],
     created_at__gte=(date.today() - timedelta(days=7)).isoformat(),
     customer__region__code__in=["77", "50", "78"],
-).exclude(
-    payment_status="cancelled",
-    priority="high"  # исключаем дубликаты
+    payment_status__not="cancelled",
+    priority__not="high"  # исключаем дубликаты
 ).only(
     "id", "order_number", "amount", 
     "customer__name", "priority", "status"
@@ -634,7 +604,7 @@ except QueryError as e:
 ## Ограничения
 
 1. **Q объекты НЕ реализованы** — используйте `field__in=[]` для OR логики
-2. **`exclude()` работает только с простыми условиями** — не поддерживает F выражения  
+  
 3. **Все фильтры в одном `filter()` объединяются через AND**
 4. **OR логика ограничена** — только через `__in` lookup, нет сложных OR выражений
 5. **F выражения поддерживают только AND оператор (&)** — сложные логические выражения не поддерживаются из-за ограничений универсального эндпоинта

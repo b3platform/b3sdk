@@ -210,12 +210,7 @@ active_territories = territories.filter(
     deleted_at__isnull=True
 ).execute()
 
-# Исключение значений (через exclude)
-territories.exclude(
-    status__in=["deleted", "archived"]
-).execute()
-
-# Или через filter с not_in lookup
+# Исключение значений через filter с not_in lookup
 territories.filter(
     status__not_in=["deleted", "archived"]
 ).execute()
@@ -228,9 +223,8 @@ territories.filter(
 ```python
 # Комбинируйте методы для построения сложных запросов
 results = territories.filter(
-    type="city"
-).exclude(
-    status="deleted"
+    type="city",
+    status__not="deleted"
 ).only(
     "id", "name", "population"
 ).order_by(
