@@ -19,7 +19,7 @@ pip install b3sdk
 B3SDK_DATASET_PATHS=./datasets:./tests/datasets
 ```
 
-### 2. Создайте схему датасета
+### 2. Создайте схему набора данных
 
 **datasets/territories_dataset.json**
 ```json
@@ -75,18 +75,18 @@ print(f"Обновлено записей: {updated_count}")
 ## Основные возможности
 
 - 🚀 Простая инициализация с различными методами авторизации
-- 📋 Автоматическое обнаружение схем датасетов (Dataset Discovery)
+- 📋 Автоматическое обнаружение схем наборов данных
 - ✅ Валидация данных перед отправкой на сервер
-- 🔍 Fluent Query API с Django-friendly синтаксисом (18 lookups)
-- 📦 CRUD операции для всех datasets
+- 🔍 Fluent Query API с Django-friendly синтаксисом (19 lookups)
+- 📦 CRUD операции для всех наборов данных
 - 🛡️ Автоматическая обработка ошибок и авторизации
-- 🧪 Mock режим для тестирования
+- 🧪 Имитационный режим для тестирования
 
 ## Документация
 
 Полная документация доступна в папке [docs/](docs/README.md):
 
-- [Введение](docs/introduction.md) — обзор возможностей и преимуществ
+- [Обзор возможностей](docs/executive-summary.md) — презентация решения для руководителей
 - [Быстрый старт](docs/getting-started/quickstart.md) — создание первой интеграции
 - [Dataset Discovery](docs/guides/dataset-discovery.md) — автоматическое обнаружение схем
 - [API Reference](docs/api-reference/client.md) — полный справочник
