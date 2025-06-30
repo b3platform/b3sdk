@@ -529,17 +529,32 @@ except ValidationError as e:
 except NotFoundError as e:
     print(f"Объект не найден: {e}")
 
-# Сложные запросы
+# Сложные запросы - сначала мегаполисы по населению
 megapolises = territories.filter(
     (F("type") == "city") & 
-    ((F("population") > 5000000) | (F("is_capital") == True))
+    (F("population") > 5000000)
 ).only(
     "id", "name", "population", "is_capital"
 ).order_by(
     "-population"
 ).limit(10).execute()
 
-for city in megapolises:
+# Добавляем столицы если нужно
+capitals = territories.filter(
+    (F("type") == "city") & 
+    (F("is_capital") == True)
+).exclude(
+    population__gt=5000000  # исключаем уже найденные
+).only(
+    "id", "name", "population", "is_capital"
+).order_by(
+    "-population"
+).limit(5).execute()
+
+# Объединяем результаты
+all_major_cities = list(megapolises) + list(capitals)
+
+for city in all_major_cities:
     status = "столица" if city.get('is_capital') else "мегаполис"
     print(f"{city['name']}: {city['population']:,} чел. ({status})")
 ```

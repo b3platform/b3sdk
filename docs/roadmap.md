@@ -50,30 +50,24 @@ def log_all_deletions(dataset_code, object_id):
 - Асинхронное выполнение обработчиков
 - Глобальные и специфичные для датасета события
 
-#### **Улучшенная OR логика**
+#### **Q объекты для сложных запросов**
 - **Статус:** 🔧 *В планах*
 - **Приоритет:** Средний
 
-Возможности OR фильтрации без ограничений:
+Планируемая система Q объектов для построения сложных запросов:
 
 ```python
 # Планируемый синтаксис
 from b3sdk import Q
 
-# Q объекты для сложной OR логики
+# Q объекты для сложной логики
 results = territories.filter(
-    Q(type="city") | Q(population__gt=1000000)
+    Q(type="city") & Q(population__gt=1000000)
 ).execute()
 
 # Вложенные условия
 complex_query = territories.filter(
-    (Q(type="city") & Q(population__gt=500000)) |
-    (Q(type="capital") & Q(region="central"))
-).execute()
-
-# OR оператор для F выражений (при поддержке платформой)
-advanced = territories.filter(
-    (F("type") == "city") | (F("is_capital") == True)
+    Q(type="city") & Q(population__gt=500000) & Q(region="central")
 ).execute()
 ```
 
@@ -190,7 +184,7 @@ count = len(queryset)  # Теперь выполняется
 ### **Что НЕ работает сейчас:**
 
 1. **Q объекты** — используйте `field__in=[]` для OR логики
-2. **OR оператор в F выражениях** — только AND (&) поддерживается  
+2. **Сложные логические выражения в F** — только AND (&) поддерживается  
 3. **exclude() с F выражениями** — только простые условия
 4. **Агрегация и группировка** — планируется в версии 1.2
 5. **Кеширование запросов** — каждый execute() = новый HTTP запрос
@@ -201,8 +195,7 @@ count = len(queryset)  # Теперь выполняется
 
 **OR логика:**
 ```python
-# ❌ НЕ работает
-# Q(type="city") | Q(type="town")
+# ❌ НЕ работает (Q объекты не реализованы)
 
 # ✅ Используйте
 filter(type__in=["city", "town"])
@@ -213,11 +206,8 @@ towns = filter(type="town").execute()
 result = list(cities) + list(towns)
 ```
 
-**Сложные OR условия:**
+**Сложные условия:**
 ```python
-# ❌ НЕ работает  
-# (F("type") == "city") | (F("population") > 1000000)
-
 # ✅ Разделите на запросы
 cities = territories.filter(type="city").execute()
 big_areas = territories.filter(population__gt=1000000).execute()
