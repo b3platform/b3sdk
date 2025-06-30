@@ -2,23 +2,17 @@
 
 ## Что такое b3sdk?
 
-**b3sdk** — это Python библиотека, предоставляющая удобный интерфейс для работы с REST API Платформы BIG3. Библиотека создана для разработчиков, которым необходимо создавать интеграции с платформой.
+**b3sdk** — Python библиотека для удобной работы с REST API Платформы BIG3, созданная для профессиональных разработчиков.
 
-Библиотека предназначена для профессиональных Python-разработчиков, создающих проекты на базе Платформы BIG3.
+## Зачем использовать b3sdk?
 
-## Какие проблемы решает b3sdk?
+Прямая работа с REST API требует написания большого количества технического кода для HTTP-запросов, авторизации и обработки ошибок. Библиотека решает эти задачи автоматически.
 
-### Проблемы прямой работы с REST API
+## Основные преимущества
 
-При работе напрямую с REST API разработчики сталкиваются с необходимостью вручную формировать HTTP-запросы, обрабатывать разнообразные форматы ответов, управлять авторизацией и обрабатывать ошибки. Каждая операция требует написания значительного количества повторяющегося технического кода.
+### Знакомый Django-подобный синтаксис
 
-## Преимущества использования b3sdk
-
-### Django-подобный API для Python разработчиков
-
-Если Вы знакомы с Django ORM, то сразу почувствуете себя как дома:
 ```python
-# Знакомый синтаксис фильтрации наборов данных
 territories = client.dataset("territories")
 big_cities = territories.filter(
     type="city",
@@ -26,108 +20,70 @@ big_cities = territories.filter(
 ).order_by("-population")
 ```
 
-### Автоматическая обработка авторизации
+### Автоматическое управление авторизацией
 
-Библиотека автоматически управляет токенами и обновляет их при необходимости:
 ```python
-# Выберите удобный метод авторизации
+# Поддержка разных методов авторизации
 client = B3Client.from_credentials("https://api.example.com", "user", "password")
-# или
 client = B3Client.from_token("https://api.example.com", "your-token")
-# или
 client = B3Client.from_jwt("https://api.example.com", jwt_payload, private_key)
 ```
 
-### Удобная работа с данными через QuerySet
+### Мощные возможности запросов
 
-Query API позволяет строить сложные запросы с минимумом кода:
 ```python
 from b3sdk import F
 
-# Сложные условия с F-выражениями
+# F-выражения для сложных условий
 results = territories.filter(
     F("type") == "city",
-    F("population") > 500000,
+    F("population") > 500000
 ).only("id", "name", "population").execute()
 
-# OR логика через __in lookup
-cities_and_towns = territories.filter(
-    type__in=["city", "town"]
-).execute()
+# OR логика через __in
+cities_and_towns = territories.filter(type__in=["city", "town"]).execute()
 ```
 
-### Типизация и автодополнение в IDE
+### Полная типизация
 
-Библиотека полностью типизирована, что обеспечивает поддержку в современных IDE с автодополнением и проверкой типов.
+Поддержка автодополнения и проверки типов в современных IDE.
 
-## Пример: До и После
+## Сравнение подходов
 
-### До: Прямые HTTP запросы
-
+### Без b3sdk
 ```python
 import requests
 
 headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-
-# Создание записи
 response = requests.post(
     "https://api.example.com/api/wf__territories__territories/",
     headers=headers,
-    json={"name": "Новый город", "type": "city", "population": 50000}
+    json={"name": "Москва", "type": "city", "population": 12500000}
 )
-result = response.json()
-
-# Получение с фильтрацией
-response = requests.get(
-    "https://api.example.com/api/wf__territories__territories/",
-    headers=headers,
-    params={"type": "city", "population__gte": 100000, "limit": 10}
-)
-cities = response.json()["results"]
 ```
 
-### После: С использованием b3sdk
-
+### С b3sdk
 ```python
 from b3sdk import B3Client
 
 client = B3Client.from_token("https://api.example.com", token)
 territories = client.dataset("territories")
-
-# Создание записи (с автоматической валидацией по схеме)
-new_city = territories.create({
-    "name": "Новый город",
-    "type": "city",
-    "population": 50000
-})
-
-# Получение с фильтрацией и сортировкой
-big_cities = territories.filter(
-    type="city",
-    population__gte=100000
-).order_by("-population").limit(10).execute()
+city = territories.create({"name": "Москва", "type": "city", "population": 12500000})
 ```
 
-## Основные концепции
+## Ключевые концепции
 
-### Набор данных (Dataset)
-
-**Набор данных** — это коллекция структурированных данных определённого типа в Платформе BIG3, аналогичная таблице в реляционной базе данных. Каждый набор данных имеет уникальный код (например, "territories") и определённую структуру полей.
+### Набор данных
+Коллекция структурированных данных в платформе, аналог таблицы в БД. Имеет уникальный код (например, "territories") и схему полей.
 
 ### Django lookups
-
-Библиотека поддерживает знакомые Django-разработчикам **lookups** — специальные суффиксы для фильтрации данных:
-- `field__exact` — точное совпадение
-- `field__icontains` — поиск подстроки (без учёта регистра)
-- `field__gte` — больше или равно
-- `field__in` — входит в список (основной способ для OR логики)
-- и другие (всего 19 lookups)
-
-**Ограничение:** Для OR логики используйте `field__in=[]` — Q объекты планируются в следующих версиях.
+Поддержка 19 стандартных lookups для фильтрации:
+- `__exact`, `__icontains`, `__gte`, `__lte`, `__in` и другие
+- Для OR логики используйте `__in` (Q объекты в разработке)
 
 ## Следующие шаги
 
-Теперь, когда Вы понимаете основные преимущества b3sdk, переходите к [быстрому старту](getting-started/quickstart.md) для создания Вашей первой интеграции.
+Переходите к [быстрому старту](getting-started/quickstart.md) для создания первой интеграции.
 
 ---
 
