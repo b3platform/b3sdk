@@ -1,6 +1,6 @@
 # Быстрый старт
 
-Это руководство поможет Вам создать первую интеграцию с Платформой BIG3 за 10 минут.
+Это руководство поможет Вам создать первую интеграцию с Платформой BIG3.
 
 ## Установка
 
@@ -61,8 +61,6 @@ client = B3Client.from_jwt(
 
 ### Настройка путей поиска схем
 
-Если ваши схемы находятся в других местах, укажите пути через переменную окружения:
-
 ```bash
 # .env файл
 B3SDK_DATASET_PATHS=./datasets:./schemas:./tests/fixtures/datasets
@@ -76,32 +74,26 @@ B3SDK_DATASET_PATHS=.\datasets;C:\project\schemas
 ```python
 from b3sdk.core.dataset_registry import DatasetRegistry
 
-# Проверить, какие схемы найдены
 diagnostics = DatasetRegistry.get_diagnostics()
 print("Найденные схемы:", list(diagnostics['discovered_schemas'].keys()))
 ```
 
 ## Базовые операции CRUD
 
-После инициализации клиента Вы можете выполнять операции с данными. Рассмотрим на примере работы с территориями.
-
 ### Получение репозитория dataset
 
 ```python
-# Получаем репозиторий для работы с территориями
 territories = client.dataset("territories")
 ```
 
 ### Создание записи
 
 ```python
-# Создаём новую территорию
 new_territory = territories.create({
     "name": "Новосибирск",
     "type": "city",
     "population": 1625000,
-    "area": 502.7,
-    "federal_district": "СФО"
+    "area": 502.7
 })
 
 print(f"Создана территория с ID: {new_territory['id']}")
@@ -110,10 +102,8 @@ print(f"Создана территория с ID: {new_territory['id']}")
 ### Получение записи по ID
 
 ```python
-# Получаем территорию по ID
 territory = territories.get(123)
 print(f"Название: {territory['name']}")
-print(f"Население: {territory['population']}")
 
 # Получение только определённых полей
 territory_brief = territories.get(123, only=["id", "name", "type"])
@@ -122,25 +112,21 @@ territory_brief = territories.get(123, only=["id", "name", "type"])
 ### Обновление записи
 
 ```python
-# Обновляем данные о населении
 updated = territories.update(123, {
     "population": 1650000,
     "updated_at": "2024-01-01"
 })
-print(f"Население обновлено: {updated['population']}")
 ```
 
 ### Удаление записи
 
 ```python
-# Удаляем территорию
 territories.delete(123)
-print("Территория удалена")
 ```
 
 ## Работа с фильтрами
 
-b3sdk предоставляет мощный API для фильтрации данных, похожий на Django ORM.
+b3sdk предоставляет API для фильтрации данных, похожий на Django ORM.
 
 ### Простая фильтрация
 
@@ -195,11 +181,6 @@ moscow_region = territories.filter(
     name__icontains="москов"
 ).execute()
 
-# Поиск по началу строки
-new_cities = territories.filter(
-    name__istartswith="новый"
-).execute()
-
 # Диапазон значений
 medium_cities = territories.filter(
     population__range=[100000, 500000]
@@ -210,7 +191,7 @@ active_territories = territories.filter(
     deleted_at__isnull=True
 ).execute()
 
-# Исключение значений через filter с not_in lookup
+# Исключение значений
 territories.filter(
     status__not_in=["deleted", "archived"]
 ).execute()
@@ -221,7 +202,6 @@ territories.filter(
 ### Цепочки вызовов (Fluent API)
 
 ```python
-# Комбинируйте методы для построения сложных запросов
 results = territories.filter(
     type="city",
     status__not="deleted"
@@ -271,83 +251,31 @@ from b3sdk.types.exceptions import (
 )
 
 try:
-    # Попытка создать территорию с некорректными данными
-    territories.create({"name": ""})  # Пустое имя
+    territories.create({"name": ""})
 except DatasetFieldValidationError as e:
     print(f"Ошибка валидации поля '{e.field_name}': {e.message}")
 except ValidationError as e:
     print(f"Ошибка валидации: {e.validation_errors}")
 
 try:
-    # Попытка получить несуществующую запись
     territories.get(999999)
 except NotFoundError as e:
     print(f"Запись не найдена: {e.message}")
 
 try:
-    # Попытка работы с датасетом без схемы
     unknown = client.dataset("unknown_dataset")
 except SchemaNotFoundError as e:
     print(f"Схема не найдена: {e.dataset_code}")
 ```
 
-## Использование контекстного менеджера
+## См. также
 
-Для автоматического закрытия соединений используйте контекстный менеджер:
-
-```python
-from b3sdk import B3Client
-
-with B3Client.from_token("https://api.example.com", "token") as client:
-    territories = client.dataset("territories")
-    cities = territories.filter(type="city").execute()
-    # Соединение автоматически закроется при выходе из блока
-```
-
-## Что дальше?
-
-Теперь Вы знаете основы работы с b3sdk. Для углублённого изучения рекомендуем:
-
-1. Изучить [полный справочник по B3Client](../api-reference/client.md)
-2. Узнать больше о [CRUD операциях](../api-reference/dataset.md)
-3. Освоить все возможности [Query API](../api-reference/query.md)
-
-## Полезные советы
-
-1. **Используйте type hints** для лучшей поддержки IDE:
-   ```python
-   from b3sdk import B3Client
-   from typing import Dict, Any
-   
-   def get_city_info(client: B3Client, city_id: int) -> Dict[str, Any]:
-       territories = client.dataset("territories")
-       return territories.get(city_id)
-   ```
-
-2. **Группируйте фильтры** для читаемости:
-   ```python
-   # Вместо длинной строки
-   results = territories.filter(type="city", population__gte=100000, federal_district="ЦФО", has_metro=True).execute()
-   
-   # Используйте многострочную запись
-   results = territories.filter(
-       type="city",
-       population__gte=100000,
-       federal_district="ЦФО",
-       has_metro=True
-   ).execute()
-   ```
-
-3. **Кешируйте dataset репозитории** для повторного использования:
-   ```python
-   class TerritoryService:
-       def __init__(self, client: B3Client):
-           self.territories = client.dataset("territories")
-       
-       def get_cities(self):
-           return self.territories.filter(type="city").execute()
-   ```
+- [API Reference: B3Client](../api-reference/client.md) — полный справочник по клиенту
+- [API Reference: DatasetRepository](../api-reference/dataset.md) — CRUD операции с данными
+- [API Reference: Query API](../api-reference/query.md) — сложные запросы и фильтрация
+- [Dataset Discovery](../guides/dataset-discovery.md) — настройка схем и валидация
+- [Решение проблем](../guides/troubleshooting.md) — диагностика и устранение ошибок
 
 ---
 
-[← Введение](../introduction.md) | [К оглавлению](../README.md) | [B3Client API →](../api-reference/client.md)
+[← Введение](../introduction.md) | [К оглавлению](../README.md) | [Dataset Discovery →](../guides/dataset-discovery.md)
