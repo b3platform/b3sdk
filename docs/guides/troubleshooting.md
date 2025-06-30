@@ -309,7 +309,6 @@ Python: 3.11.5
 ```python
 # Результат DatasetRegistry.get_diagnostics()
 ```
-```
 
 ## См. также
 
