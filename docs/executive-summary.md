@@ -44,6 +44,7 @@ graph TD
 
 B3SDK берёт на себя всю техническую сложность:
 - **Формирование запросов** в нужном формате
+- **Автоматическое построение URL** (wf__{model}__{dataset})
 - **Управление сессиями** и авторизацией
 - **Обработка пагинации** автоматически
 - **Валидация данных** перед отправкой
@@ -82,8 +83,9 @@ headers = {'Authorization': f'Bearer {token}'}
 
 # Запрос с обработкой ошибок
 try:
+    # URL содержит wf__{model}__{dataset}
     response = requests.get(
-        f"{BASE_URL}/api/v1/universal/", 
+        f"{BASE_URL}/api/wf__user__users/",  
         params=params,
         headers=headers
     )
@@ -135,7 +137,6 @@ for item in results:
 def get_popular_content(base_url, token):
     # Формирование параметров запроса
     params = {
-        'dataset': 'content',
         'filter_views_gt': 'likes',  # views > likes
         'filter_rating_gte': '4.5',
         'ordering': '-created_at',
@@ -150,7 +151,7 @@ def get_popular_content(base_url, token):
     
     # Выполнение запроса
     response = requests.get(
-        f"{base_url}/api/v1/universal/",
+        f"{base_url}/api/wf__content__content/",  # URL с датасетом
         params=params,
         headers=headers
     )
