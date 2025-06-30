@@ -313,10 +313,11 @@ Python: 3.11.5
 
 ## См. также
 
-- [Обнаружение наборов данных](dataset-discovery.md) — настройка схем и диагностика
-- [Быстрый старт](../getting-started/quickstart.md) — основы работы с библиотекой
-- [API Reference: B3Client](../api-reference/client.md) — полная документация API
+- [Автообнаружение схем наборов данных](dataset-discovery.md) — настройка схем и диагностика
+- [Быстрый старт](../getting-started/quickstart.md) — основы работы с библиотекой  
+- [B3Client API Reference](../api-reference/client.md) — полная документация API
+- [Имитационный режим](mock-mode.md) — тестирование без сервера
 
 ---
 
-[← К руководствам](../README.md#руководства) | [К оглавлению](../README.md) | [Обнаружение наборов данных →](dataset-discovery.md)
+[← К руководствам](../README.md#руководства) | [К оглавлению](../README.md) | [Автообнаружение схем →](dataset-discovery.md)
