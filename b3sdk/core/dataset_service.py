@@ -43,6 +43,7 @@ class DatasetRepository:
         self._schema = schema
         # Model name всегда берем из схемы
         self.model_name = schema.model_code
+        self._platform_api = None  # Lazy initialization
     
     @property
     def full_dataset_code(self) -> str:
@@ -53,6 +54,23 @@ class DatasetRepository:
         Например: wf__waste_site__waste_site
         """
         return f"{self._prefix}{self.model_name}__{self.dataset_code}"
+    
+    @property
+    def platform(self) -> 'DatasetPlatformAPI':
+        """
+        Lazy initialization платформенного API.
+        
+        Returns:
+            DatasetPlatformAPI для операций с платформой
+        """
+        if self._platform_api is None:
+            from b3sdk.core.platform import DatasetPlatformAPI
+            self._platform_api = DatasetPlatformAPI(
+                dataset_code=self.dataset_code,
+                schema=self._schema,
+                transport=self.transport
+            )
+        return self._platform_api
     
     def create(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """

@@ -116,6 +116,37 @@ class DatasetRegistry:
             return None
     
     @classmethod
+    def _find_schema_file(cls, dataset_code: str) -> Optional[str]:
+        """
+        Находит файл схемы для указанного датасета.
+        
+        Args:
+            dataset_code: Код датасета
+            
+        Returns:
+            Путь к файлу схемы или None если не найден
+        """
+        search_paths = cls._get_search_paths()
+        
+        for search_path in search_paths:
+            if not search_path.exists():
+                continue
+                
+            # Ищем файлы с подходящим именем
+            patterns = [
+                f"{dataset_code}_dataset.json",
+                f"{dataset_code}.json",
+                f"{dataset_code}_schema.json"
+            ]
+            
+            for pattern in patterns:
+                file_path = search_path / pattern
+                if file_path.exists() and file_path.is_file():
+                    return str(file_path)
+        
+        return None
+    
+    @classmethod
     def _get_search_paths(cls) -> List[Path]:
         """Получить пути поиска из переменной окружения или использовать значения по умолчанию."""
         start_time = time.time()

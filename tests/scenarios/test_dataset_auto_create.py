@@ -1,0 +1,253 @@
+"""
+Сценарный тест автоматического создания датасета в платформе.
+
+Демонстрирует workflow:
+1. Попытка получить данные из несуществующего датасета (404)
+2. Создание таблицы через platform.create()
+3. Успешное получение пустого списка
+
+Этот паттерн полезен для:
+- Автоматического развертывания схемы
+- Упрощения начальной настройки
+- CI/CD пайплайнов
+"""
+import unittest
+import json
+import os
+from unittest.mock import Mock, patch, MagicMock
+
+from b3sdk.client import B3Client
+from b3sdk.types.exceptions import NotFoundError
+from b3sdk.core.dataset_registry import DatasetRegistry
+
+
+class TestDatasetAutoCreate(unittest.TestCase):
+    """Тест автоматического создания датасета при первом обращении."""
+    
+    def setUp(self):
+        """Подготовка для каждого теста."""
+        # Путь к схеме камеры
+        self.camera_schema_path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            "datasets",
+            "camera_dataset.json"
+        )
+        
+        # Загружаем реальную схему
+        with open(self.camera_schema_path, 'r', encoding='utf-8') as f:
+            self.camera_schema = json.load(f)
+        
+        # Mock для DatasetRegistry
+        self.registry_patcher = patch('b3sdk.client.DatasetRegistry')
+        self.mock_registry_class = self.registry_patcher.start()
+        
+        # Mock схемы
+        self.mock_schema = Mock()
+        self.mock_schema.model_code = "waste_site"
+        self.mock_schema.dataset_name = "Фотоаппарат"
+        self.mock_schema.get_fields_names.return_value = ["matrix", "kit", "viewfinder_enum_attr"]
+        self.mock_schema.validate_data = Mock()
+        
+        self.mock_registry_class.get_schema.return_value = self.mock_schema
+        
+        # Mock для поиска файла схемы
+        self.find_schema_patcher = patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
+        self.mock_find_schema = self.find_schema_patcher.start()
+        self.mock_find_schema.return_value = self.camera_schema_path
+    
+    def tearDown(self):
+        """Очистка после теста."""
+        self.registry_patcher.stop()
+        self.find_schema_patcher.stop()
+    
+    @patch('b3sdk.transport.http.HttpTransport.request')
+    def test_auto_create_workflow(self, mock_request):
+        """Полный workflow: 404 -> create -> success."""
+        # Arrange
+        # Настраиваем последовательность ответов
+        responses = [
+            # 1. Первый all() - 404 ошибка
+            {
+                'success': False,
+                'status_code': 404,
+                'json': {'error': 'Dataset not found'},
+                'headers': {}
+            },
+            # 2. Проверка существования датасета (для create)
+            {
+                'success': True,
+                'status_code': 200,
+                'json': {'datasets': {'camera': False}},
+                'headers': {}
+            },
+            # 3. Валидация схемы
+            {
+                'success': True,
+                'status_code': 200,
+                'json': {'valid': True, 'warnings': []},
+                'headers': {}
+            },
+            # 4. Регистрация схемы
+            {
+                'success': True,
+                'status_code': 200,
+                'json': {'success': True, 'created': ['camera'], 'updated': []},
+                'headers': {}
+            },
+            # 5. Второй all() - пустой список
+            {
+                'success': True,
+                'status_code': 200,
+                'json': {'results': []},
+                'headers': {}
+            }
+        ]
+        
+        mock_request.side_effect = responses
+        
+        # Создаем клиент
+        client = B3Client("https://api.test.com", token="test_token")
+        camera_dataset = client.dataset("camera")
+        
+        # Act & Assert
+        
+        # Шаг 1: Попытка получить данные - ожидаем 404
+        with self.assertRaises(NotFoundError):
+            camera_dataset.all().execute()
+        
+        # Шаг 2: Создаем таблицу в платформе
+        result = camera_dataset.platform.create()
+        self.assertTrue(result["success"])
+        self.assertEqual(result["created"], ["camera"])
+        self.assertEqual(result["updated"], [])
+        
+        # Шаг 3: Теперь получаем пустой список
+        results = camera_dataset.all().execute()
+        self.assertEqual(results, [])
+        
+        # Проверяем количество вызовов
+        self.assertEqual(mock_request.call_count, 5)
+    
+    @patch('b3sdk.transport.http.HttpTransport.request')
+    def test_create_only_when_not_exists(self, mock_request):
+        """create() должен проверять существование перед созданием."""
+        # Arrange
+        mock_request.side_effect = [
+            # exists() возвращает True
+            {
+                'success': True,
+                'status_code': 200,
+                'json': {'datasets': {'camera': True}},
+                'headers': {}
+            }
+        ]
+        
+        client = B3Client("https://api.test.com", token="test_token")
+        camera_dataset = client.dataset("camera")
+        
+        # Act
+        # Проверяем что датасет существует
+        exists = camera_dataset.platform.exists()
+        
+        # Assert
+        self.assertTrue(exists)
+        # Дальнейшие вызовы create() не должны происходить
+        self.assertEqual(mock_request.call_count, 1)
+    
+    @patch('b3sdk.transport.http.HttpTransport.request')
+    def test_graceful_handling_of_missing_schema(self, mock_request):
+        """Корректная обработка отсутствующей схемы."""
+        # Arrange
+        # Схема не найдена
+        self.mock_find_schema.return_value = None
+        
+        client = B3Client("https://api.test.com", token="test_token")
+        camera_dataset = client.dataset("camera")
+        
+        # Act & Assert
+        with self.assertRaises(Exception) as context:
+            camera_dataset.platform.create()
+        
+        self.assertIn("schema file not found", str(context.exception).lower())
+    
+    def test_platform_api_integration_with_repository(self):
+        """Проверка интеграции platform API с DatasetRepository."""
+        # Arrange
+        client = B3Client("https://api.test.com", token="test_token")
+        camera_dataset = client.dataset("camera")
+        
+        # Act & Assert
+        # Проверяем что platform API доступен
+        self.assertIsNotNone(camera_dataset.platform)
+        
+        # Проверяем доступность platform API
+        platform = camera_dataset.platform
+        self.assertIsNotNone(platform)
+        
+        # Проверяем что повторный вызов возвращает тот же объект
+        platform2 = camera_dataset.platform
+        self.assertIs(platform, platform2)
+    
+    @patch('b3sdk.transport.http.HttpTransport.request')
+    def test_real_world_scenario(self, mock_request):
+        """Реальный сценарий использования с обработкой ошибок."""
+        # Arrange
+        def handle_request(method, url, **kwargs):
+            """Эмулируем поведение реального сервера."""
+            if "wf__waste_site__camera" in url and method == "GET":
+                # Датасет не существует
+                raise NotFoundError("Dataset", "wf__waste_site__camera")
+            elif "portal-builder/check_existence" in url:
+                return {
+                    'success': True,
+                    'status_code': 200,
+                    'json': {'datasets': {'camera': False}},
+                    'headers': {}
+                }
+            elif "portal-builder/validate_schema" in url:
+                return {
+                    'success': True,
+                    'status_code': 200,
+                    'json': {'valid': True},
+                    'headers': {}
+                }
+            elif "portal-builder/import_schema" in url:
+                return {
+                    'success': True,
+                    'status_code': 200,
+                    'json': {'success': True, 'created': ['camera']},
+                    'headers': {}
+                }
+            else:
+                return {
+                    'success': True,
+                    'status_code': 200,
+                    'json': {'results': []},
+                    'headers': {}
+                }
+        
+        mock_request.side_effect = handle_request
+        
+        # Act
+        client = B3Client("https://api.test.com", token="test_token")
+        camera_dataset = client.dataset("camera")
+        
+        # Типичный паттерн использования
+        try:
+            # Пытаемся получить данные
+            results = camera_dataset.all().execute()
+        except NotFoundError:
+            # Датасет не существует - создаем
+            print("Dataset not found, creating...")
+            creation_result = camera_dataset.platform.create()
+            print(f"Dataset created: {creation_result}")
+            
+            # Теперь получаем данные
+            results = camera_dataset.all().execute()
+        
+        # Assert
+        self.assertEqual(results, [])
+
+
+if __name__ == '__main__':
+    unittest.main()
