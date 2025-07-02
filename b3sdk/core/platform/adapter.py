@@ -16,7 +16,7 @@ class PortalBuilderAdapter:
     """
     Адаптер для работы с Portal Builder API.
     
-    Изолирует детали внешнего API и обеспечивает
+    Изолирует детали Portal Builder API и обеспечивает
     единообразный интерфейс для platform операций.
     """
     
