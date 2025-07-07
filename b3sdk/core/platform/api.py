@@ -98,11 +98,14 @@ class DatasetPlatformAPI:
             result = self._adapter.register_dataset_from_dict(schema_dict)
             
             if result.get("success"):
-                created = result.get("created", [])
-                updated = result.get("updated", [])
+                # Обработка ответа от import_schema
+                created_info = result.get("created", {})
+                created_datasets = created_info.get("datasets", []) if isinstance(created_info, dict) else created_info
+                updated_info = result.get("updated", {})
+                
                 logger.info(
                     f"Dataset table created successfully: "
-                    f"created={created}, updated={updated}"
+                    f"created={created_info}, updated={updated_info}"
                 )
                 
                 return PlatformOperationResult(

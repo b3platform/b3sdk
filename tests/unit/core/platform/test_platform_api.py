@@ -63,6 +63,36 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         self.api._adapter.check_exists.assert_called_once_with(self.dataset_code)
         self.api._adapter.register_dataset_from_dict.assert_called_once()
     
+    def test_create_with_import_schema_response_format(self):
+        """Тест создания с обработкой ответа от import_schema эндпоинта."""
+        from b3sdk.core.platform.types import PlatformOperationResult
+        
+        # Arrange
+        self.api._adapter.check_exists = Mock(return_value=False)
+        # Ответ в формате import_schema
+        self.api._adapter.register_dataset_from_dict = Mock(return_value={
+            'success': True,
+            'created': {
+                'datasets': ['test_dataset'],
+                'statuses': [],
+                'forms': []
+            },
+            'updated': {},
+            'warnings': ['Рекомендуется добавить индексы']
+        })
+        
+        # Act
+        with patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file', return_value="/path/to/test_dataset.json"):
+            with patch('builtins.open', mock_open(read_data='{"code": "test_dataset", "attributes": []}')):
+                result = self.api.create()
+        
+        # Assert
+        self.assertIsInstance(result, PlatformOperationResult)
+        self.assertTrue(result.success)
+        self.assertIn("успешно создан", result.message)
+        self.assertEqual(result.dataset_id, "test_dataset")
+        self.assertEqual(result.warnings, ['Рекомендуется добавить индексы'])
+    
     def test_create_idempotent_existing_dataset(self):
         """Тест идемпотентности - датасет уже существует."""
         from b3sdk.core.platform.types import PlatformOperationResult
@@ -89,7 +119,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         
         # Arrange
         self.api._adapter.check_exists = Mock(return_value=False)
-        self.api._adapter.register_schema = Mock(
+        self.api._adapter.register_dataset_from_dict = Mock(
             side_effect=Exception("Connection refused")
         )
         self.api._adapter.sanitize_error = Mock(
@@ -108,6 +138,46 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         
         # Проверяем логирование
         mock_logger.error.assert_called_once()
+    
+    def test_create_failed_response(self):
+        """Тест обработки неудачного ответа от платформы."""
+        from b3sdk.core.platform.types import PlatformOperationResult
+        
+        # Arrange
+        self.api._adapter.check_exists = Mock(return_value=False)
+        self.api._adapter.register_dataset_from_dict = Mock(return_value={
+            'success': False,
+            'error': 'Schema validation failed',
+            'details': 'Missing required fields'
+        })
+        
+        # Act
+        with patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file', return_value="/path/to/test_dataset.json"):
+            with patch('builtins.open', mock_open(read_data='{"code": "test_dataset", "attributes": []}')):
+                result = self.api.create()
+        
+        # Assert
+        self.assertIsInstance(result, PlatformOperationResult)
+        self.assertFalse(result.success)
+        self.assertIn("Failed to create dataset", result.message)
+        self.assertIsNone(result.dataset_id)
+    
+    def test_create_schema_not_found(self):
+        """Тест обработки отсутствующей схемы."""
+        from b3sdk.core.platform.types import PlatformOperationResult
+        from b3sdk.types.exceptions import SchemaNotFoundError
+        
+        # Arrange
+        self.api._adapter.check_exists = Mock(return_value=False)
+        
+        # Act
+        with patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file', return_value=None):
+            result = self.api.create()
+        
+        # Assert
+        self.assertIsInstance(result, PlatformOperationResult)
+        self.assertFalse(result.success)
+        self.assertIn("schema file not found", result.message)
     
     def test_exists_true(self):
         """Тест проверки существования - датасет существует."""

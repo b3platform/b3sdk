@@ -26,11 +26,13 @@ class PortalBuilderAdapter:
             transport: Транспорт для HTTP запросов
         """
         self._transport = transport
-        self._base_path = "/api/portal/datasets"
+        self._base_path = "/api/portal-builder"
     
     def register_schema(self, dataset_code: str, schema: 'DatasetSchema') -> Dict[str, Any]:
         """
         Регистрирует схему датасета в Portal Builder.
+        
+        DEPRECATED: Используйте register_dataset_from_dict вместо этого метода.
         
         Args:
             dataset_code: Код датасета
@@ -39,19 +41,23 @@ class PortalBuilderAdapter:
         Returns:
             Результат регистрации от Portal Builder
         """
-        portal_schema = self._transform_schema(schema)
+        # Преобразуем в словарь и делегируем
+        schema_dict = {
+            'code': dataset_code,
+            'name': getattr(schema, 'name', dataset_code),
+            'attributes': []
+        }
         
-        response = self._transport.request(
-            'POST',
-            self._base_path,
-            json={
-                'dataset_code': dataset_code,
-                'model_code': schema.model_code,
-                'schema': portal_schema
-            }
-        )
+        # Преобразуем атрибуты схемы
+        for attr in schema.attributes:
+            schema_dict['attributes'].append({
+                'code': attr.name,
+                'name': getattr(attr, 'description', attr.name),
+                'type': attr.type,
+                'required': getattr(attr, 'required', False)
+            })
         
-        return response.get('json', {})
+        return self.register_dataset_from_dict(schema_dict)
     
     def check_exists(self, dataset_code: str) -> bool:
         """
@@ -211,7 +217,7 @@ class PortalBuilderAdapter:
         # Отправляем на регистрацию
         response = self._transport.request(
             'POST',
-            '/api/portal-builder/register_schema',
+            '/api/portal-builder/import_schema/',
             json=payload
         )
         
