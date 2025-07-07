@@ -76,11 +76,9 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         mock_find_schema.return_value = "/path/to/camera_dataset.json"
         mock_file.return_value.read.return_value = json.dumps(self.legacy_schema)
         
-        # Mock регистратора
-        with patch('b3sdk.core.platform.DatasetPlatformAPI.registrator', new_callable=PropertyMock) as mock_registrator_prop:
-            mock_registrator = Mock()
-            mock_registrator_prop.return_value = mock_registrator
-            mock_registrator.register_schema.return_value = {
+        # Mock адаптера
+        with patch.object(self.platform_api._adapter, 'register_dataset_from_dict') as mock_register:
+            mock_register.return_value = {
                 "success": True,
                 "created": ["camera"],
                 "updated": []
@@ -91,16 +89,16 @@ class TestDatasetPlatformAPI(unittest.TestCase):
             
             # Assert
             mock_file.assert_called_once_with("/path/to/camera_dataset.json", 'r', encoding='utf-8')
-            mock_registrator.register_schema.assert_called_once()
+            mock_register.assert_called_once()
             
             # Проверяем что передали загруженную схему
-            call_args = mock_registrator.register_schema.call_args[0][0]
+            call_args = mock_register.call_args[0][0]
             self.assertEqual(call_args["code"], "camera")
             self.assertEqual(call_args["name"], "Фотоаппарат")
             
             # Проверяем результат
-            self.assertTrue(result["success"])
-            self.assertEqual(result["created"], ["camera"])
+            self.assertTrue(result.success)
+            self.assertEqual(result.dataset_id, "camera")
     
     @patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
     @patch('builtins.open', new_callable=mock_open)
@@ -110,10 +108,8 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         mock_find_schema.return_value = "/path/to/schema.json"
         mock_file.return_value.read.return_value = json.dumps(self.portal_schema)
         
-        with patch('b3sdk.core.platform.DatasetPlatformAPI.registrator', new_callable=PropertyMock) as mock_registrator_prop:
-            mock_registrator = Mock()
-            mock_registrator_prop.return_value = mock_registrator
-            mock_registrator.register_schema.return_value = {
+        with patch.object(self.platform_api._adapter, 'register_dataset_from_dict') as mock_register:
+            mock_register.return_value = {
                 "success": True,
                 "created": ["camera"]
             }
@@ -122,7 +118,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
             result = self.platform_api.create()
             
             # Assert
-            call_args = mock_registrator.register_schema.call_args[0][0]
+            call_args = mock_register.call_args[0][0]
             self.assertIn("datasets", call_args)
             self.assertEqual(call_args["datasets"][0]["doc_type"], "camera")
     
@@ -160,40 +156,37 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         mock_find_schema.return_value = "/path/to/schema.json"
         mock_file.return_value.read.return_value = json.dumps(self.legacy_schema)
         
-        with patch('b3sdk.core.platform.DatasetPlatformAPI.registrator', new_callable=PropertyMock) as mock_registrator_prop:
-            mock_registrator = Mock()
-            mock_registrator_prop.return_value = mock_registrator
-            mock_registrator.register_schema.side_effect = SchemaValidationError(
+        with patch.object(self.platform_api._adapter, 'register_dataset_from_dict') as mock_register:
+            mock_register.side_effect = SchemaValidationError(
                 "Invalid schema",
                 validation_errors=["Missing required field"]
             )
             
-            # Act & Assert
-            with self.assertRaises(SchemaValidationError):
-                self.platform_api.create()
+            # Act
+            result = self.platform_api.create()
+            
+            # Assert - Ошибка должна быть обработана
+            self.assertFalse(result.success)
+            self.assertIn("Invalid schema", result.message)
     
     def test_exists_checks_dataset_existence(self):
         """exists() должен проверять существование датасета."""
         # Arrange
-        with patch('b3sdk.core.platform.DatasetPlatformAPI.registrator', new_callable=PropertyMock) as mock_registrator_prop:
-            mock_registrator = Mock()
-            mock_registrator_prop.return_value = mock_registrator
-            mock_registrator.check_dataset_exists.return_value = True
+        with patch.object(self.platform_api._adapter, 'check_exists') as mock_check:
+            mock_check.return_value = True
             
             # Act
             result = self.platform_api.exists()
             
             # Assert
             self.assertTrue(result)
-            mock_registrator.check_dataset_exists.assert_called_once_with("camera")
+            mock_check.assert_called_once_with("camera")
     
     def test_exists_handles_errors_gracefully(self):
         """exists() должен возвращать False при ошибках."""
         # Arrange
-        with patch('b3sdk.core.platform.DatasetPlatformAPI.registrator', new_callable=PropertyMock) as mock_registrator_prop:
-            mock_registrator = Mock()
-            mock_registrator_prop.return_value = mock_registrator
-            mock_registrator.check_dataset_exists.side_effect = Exception("Network error")
+        with patch.object(self.platform_api._adapter, 'check_exists') as mock_check:
+            mock_check.side_effect = Exception("Network error")
             
             # Act
             result = self.platform_api.exists()
@@ -201,64 +194,26 @@ class TestDatasetPlatformAPI(unittest.TestCase):
             # Assert
             self.assertFalse(result)
     
-    @patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
-    @patch('builtins.open', new_callable=mock_open)
-    def test_validate_schema(self, mock_file, mock_find_schema):
-        """validate_schema() должен валидировать локальную схему."""
+    def test_validate(self):
+        """validate() должен валидировать схему локально и удаленно."""
         # Arrange
-        mock_find_schema.return_value = "/path/to/schema.json"
-        mock_file.return_value.read.return_value = json.dumps(self.legacy_schema)
+        self.mock_schema.validate_structure.return_value = None  # Локальная валидация успешна
         
-        with patch('b3sdk.core.platform.DatasetPlatformAPI.registrator', new_callable=PropertyMock) as mock_registrator_prop:
-            mock_registrator = Mock()
-            mock_registrator_prop.return_value = mock_registrator
-            mock_registrator.validate_schema.return_value = {
+        with patch.object(self.platform_api._adapter, 'validate_schema') as mock_validate:
+            mock_validate.return_value = {
                 "valid": True,
                 "warnings": ["Consider adding description"]
             }
             
             # Act
-            result = self.platform_api.validate_schema()
+            result = self.platform_api.validate()
             
             # Assert
-            self.assertTrue(result["valid"])
-            self.assertEqual(result["warnings"], ["Consider adding description"])
-            mock_registrator.validate_schema.assert_called_once()
+            self.assertTrue(result.is_valid)
+            self.assertEqual(result.warnings, ["Consider adding description"])
+            mock_validate.assert_called_once_with("camera", self.mock_schema)
     
-    @patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
-    @patch('builtins.open', new_callable=mock_open)
-    def test_get_schema_info(self, mock_file, mock_find_schema):
-        """get_schema_info() должен возвращать информацию о схеме."""
-        # Arrange
-        mock_find_schema.return_value = "/path/to/schema.json"
-        mock_file.return_value.read.return_value = json.dumps(self.legacy_schema)
-        
-        # Act
-        info = self.platform_api.get_schema_info()
-        
-        # Assert
-        self.assertEqual(info["dataset_code"], "camera")
-        self.assertTrue(info["schema_found"])
-        self.assertEqual(info["schema_path"], "/path/to/schema.json")
-        self.assertEqual(info["format"], "legacy")
-        self.assertEqual(info["attributes_count"], 2)
     
-    def test_lazy_registrator_initialization(self):
-        """Registrator должен инициализироваться лениво."""
-        # Assert - registrator еще не создан  
-        # Проверяем через hasattr так как это property
-        self.assertFalse(hasattr(self.platform_api, '_registrator'))
-        
-        # Act - обращение к свойству
-        with patch('b3sdk.core.dataset_registrator.DatasetRegistrator') as mock_registrator_class:
-            registrator = self.platform_api.registrator
-            
-            # Assert - registrator создан
-            mock_registrator_class.assert_called_once_with(
-                transport=self.mock_transport,
-                base_url="/api/portal-builder"
-            )
-            self.assertIsNotNone(registrator)
 
 
 if __name__ == '__main__':

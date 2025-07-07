@@ -36,6 +36,12 @@ class DatasetPlatformAPI:
         """
         Создает датасет в платформе используя локальную схему.
         
+        Архитектурное примечание:
+        Изначально планировался отдельный класс DatasetRegistrator,
+        но согласно ADR-023 его функциональность интегрирована
+        в DatasetPlatformAPI и PortalBuilderAdapter для упрощения
+        архитектуры (операции с платформой выполняются редко).
+        
         Автоматически:
         1. Находит файл схемы через DatasetRegistry
         2. Загружает схему (поддерживает legacy формат)
@@ -87,15 +93,9 @@ class DatasetPlatformAPI:
             except (IOError, json.JSONDecodeError) as e:
                 raise RuntimeError(f"Failed to load schema: {e}")
             
-            # Регистрируем схему через DatasetRegistrator
+            # Регистрируем схему через адаптер
             # который автоматически обрабатывает legacy формат
-            from b3sdk.core.dataset_registrator import DatasetRegistrator
-            registrator = DatasetRegistrator(
-                transport=self._adapter._transport,
-                base_url="/api/portal-builder"
-            )
-            
-            result = registrator.register_schema(schema_dict)
+            result = self._adapter.register_dataset_from_dict(schema_dict)
             
             if result.get("success"):
                 created = result.get("created", [])

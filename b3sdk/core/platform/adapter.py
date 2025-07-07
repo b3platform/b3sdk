@@ -177,3 +177,100 @@ class PortalBuilderAdapter:
             'json': 'jsonb'
         }
         return type_mapping.get(internal_type, internal_type)
+    
+    def register_dataset_from_dict(self, schema_dict: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Регистрирует датасет из словаря схемы.
+        
+        Поддерживает два формата:
+        1. Legacy формат с code/name/attributes
+        2. Portal Builder формат с datasets
+        
+        Args:
+            schema_dict: Словарь со схемой датасета
+            
+        Returns:
+            Результат регистрации от Portal Builder
+            
+        Raises:
+            ValueError: Если формат схемы не распознан
+        """
+        # Проверяем формат схемы
+        if 'datasets' in schema_dict:
+            # Portal Builder формат - отправляем как есть
+            payload = schema_dict
+        elif 'code' in schema_dict and 'attributes' in schema_dict:
+            # Legacy формат - преобразуем
+            payload = self._convert_legacy_to_portal_format(schema_dict)
+        else:
+            raise ValueError(
+                "Неизвестный формат схемы. Ожидается либо Portal Builder формат "
+                "с ключом 'datasets', либо legacy формат с ключами 'code' и 'attributes'"
+            )
+        
+        # Отправляем на регистрацию
+        response = self._transport.request(
+            'POST',
+            '/api/portal-builder/register_schema',
+            json=payload
+        )
+        
+        return response.get('json', {})
+    
+    def _convert_legacy_to_portal_format(self, legacy_schema: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Преобразует legacy формат схемы в Portal Builder формат.
+        
+        Args:
+            legacy_schema: Схема в legacy формате
+            
+        Returns:
+            Схема в Portal Builder формате
+        """
+        # Преобразуем атрибуты
+        fields = []
+        for attr in legacy_schema.get('attributes', []):
+            field = {
+                'code': attr['code'],
+                'name': attr.get('name', attr['code']),
+                'field_type': self._map_legacy_field_type(attr.get('type', 'text'))
+            }
+            
+            # Добавляем дополнительные свойства если есть
+            if 'required' in attr:
+                field['required'] = attr['required']
+            if 'description' in attr:
+                field['description'] = attr['description']
+            
+            fields.append(field)
+        
+        # Формируем Portal Builder структуру
+        portal_schema = {
+            'datasets': [{
+                'doc_type': legacy_schema['code'],
+                'name': legacy_schema.get('name', legacy_schema['code']),
+                'fields': fields
+            }]
+        }
+        
+        # Добавляем опциональные поля
+        if 'default_status' in legacy_schema:
+            portal_schema['datasets'][0]['default_status'] = legacy_schema['default_status']
+        
+        return portal_schema
+    
+    def _map_legacy_field_type(self, legacy_type: str) -> str:
+        """Маппинг legacy типов на типы Portal Builder."""
+        type_mapping = {
+            'text': 'string',
+            'string': 'string',
+            'int': 'number',
+            'integer': 'number',
+            'float': 'number',
+            'bool': 'boolean',
+            'boolean': 'boolean',
+            'date': 'date',
+            'datetime': 'datetime',
+            'json': 'jsonb'
+        }
+        return type_mapping.get(legacy_type, 'string')

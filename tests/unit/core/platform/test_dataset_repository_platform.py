@@ -1,7 +1,7 @@
 """Unit тесты для интеграции platform API в DatasetRepository."""
 
 import unittest
-from unittest.mock import Mock, MagicMock
+from unittest.mock import Mock, MagicMock, patch, mock_open
 
 
 class TestDatasetRepositoryPlatform(unittest.TestCase):
@@ -69,15 +69,21 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
         self.assertTrue(callable(platform_api.exists))
         self.assertTrue(callable(platform_api.validate))
     
-    def test_platform_usage_example(self):
+    @patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
+    @patch('builtins.open', mock_open(read_data='{"code": "test_dataset", "attributes": []}'))
+    def test_platform_usage_example(self, mock_find_schema):
         """Тест примера использования из документации."""
         # Имитируем использование как в документации
         dataset = self.repository
         
+        # Мокаем файл схемы
+        mock_find_schema.return_value = "/path/to/test_dataset.json"
+        
         # Мокаем методы platform API
         dataset.platform._adapter.check_exists = Mock(return_value=False)
-        dataset.platform._adapter.register_schema = Mock(return_value={
-            'dataset_id': 'test_123'
+        dataset.platform._adapter.register_dataset_from_dict = Mock(return_value={
+            'success': True,
+            'created': ['test_dataset']
         })
         
         # Проверка и создание

@@ -1,0 +1,53 @@
+{
+  "code": "test_b3sdk",
+  "name": "Тестовый набор данных B3SDK",
+  "default_status": "active",
+  "attributes": [
+    {
+      "code": "name",
+      "name": "Название",
+      "type": "text",
+      "required": true,
+      "is_multiple": false
+    },
+    {
+      "code": "description",
+      "name": "Описание",
+      "type": "text",
+      "required": false,
+      "is_multiple": false
+    },
+    {
+      "code": "value",
+      "name": "Значение",
+      "type": "int",
+      "required": false,
+      "is_multiple": false
+    },
+    {
+      "code": "is_active",
+      "name": "Активный",
+      "type": "bool",
+      "required": false,
+      "is_multiple": false
+    }
+  ],
+  "forms": [],
+  "status_transitions": [
+    {
+      "code": "activate",
+      "name": "Активировать",
+      "from_status": ["inactive"],
+      "to_status": "active",
+      "color": "green"
+    },
+    {
+      "code": "deactivate",
+      "name": "Деактивировать",
+      "from_status": ["active"],
+      "to_status": "inactive",
+      "color": "red"
+    }
+  ]
+}
+

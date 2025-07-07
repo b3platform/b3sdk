@@ -1,7 +1,7 @@
 """Unit тесты для DatasetPlatformAPI."""
 
 import unittest
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import Mock, patch, mock_open, MagicMock
 import logging
 
 
@@ -33,14 +33,19 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         self.assertEqual(api._schema, self.schema)
         self.assertIsNotNone(api._adapter)
     
-    def test_create_success_new_dataset(self):
+    @patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
+    @patch('builtins.open', mock_open(read_data='{"code": "test_dataset", "attributes": [{"code": "name", "type": "text"}]}'))
+    def test_create_success_new_dataset(self, mock_find_schema):
         """Тест успешного создания нового датасета."""
         from b3sdk.core.platform.types import PlatformOperationResult
         
         # Arrange
+        mock_find_schema.return_value = "/path/to/test_dataset.json"
         self.api._adapter.check_exists = Mock(return_value=False)
-        self.api._adapter.register_schema = Mock(return_value={
-            'dataset_id': 'test_dataset_123',
+        self.api._adapter.register_dataset_from_dict = Mock(return_value={
+            'success': True,
+            'created': ['test_dataset'],
+            'updated': [],
             'warnings': ['Рекомендуется добавить индексы']
         })
         
@@ -51,15 +56,12 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         self.assertIsInstance(result, PlatformOperationResult)
         self.assertTrue(result.success)
         self.assertIn("успешно создан", result.message)
-        self.assertEqual(result.dataset_id, "test_dataset_123")
+        self.assertEqual(result.dataset_id, "test_dataset")
         self.assertEqual(result.warnings, ['Рекомендуется добавить индексы'])
         
         # Проверяем вызовы
         self.api._adapter.check_exists.assert_called_once_with(self.dataset_code)
-        self.api._adapter.register_schema.assert_called_once_with(
-            self.dataset_code, 
-            self.schema
-        )
+        self.api._adapter.register_dataset_from_dict.assert_called_once()
     
     def test_create_idempotent_existing_dataset(self):
         """Тест идемпотентности - датасет уже существует."""
