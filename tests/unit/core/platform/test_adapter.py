@@ -57,10 +57,13 @@ class TestPortalBuilderAdapter(unittest.TestCase):
                 
     # ========== Тесты _check_exists ==========
     
-    def test_check_exists_returns_true_on_200(self):
-        """_check_exists возвращает True при 200 ответе."""
+    def test_check_exists_uses_universal_api(self):
+        """_check_exists использует универсальный API /api/wf__doctype/."""
         # Arrange
-        self.mock_transport.request.return_value = {"exists": True}
+        self.mock_transport.request.return_value = {
+            "results": [{"code": "test_dataset"}],
+            "count": 1
+        }
         
         # Act
         result = self.adapter._check_exists("test_dataset")
@@ -69,17 +72,21 @@ class TestPortalBuilderAdapter(unittest.TestCase):
         self.assertTrue(result)
         self.mock_transport.request.assert_called_once_with(
             method="GET",
-            path="/api/portal-builder/dataset/test_dataset/",
-            json=None
+            path="/api/wf__doctype/",
+            params={
+                "code": "test_dataset",
+                "query": "{code}",
+                "limit": 1
+            }
         )
         
-    def test_check_exists_returns_false_on_404(self):
-        """_check_exists возвращает False при 404 ошибке."""
+    def test_check_exists_returns_false_when_not_found(self):
+        """_check_exists возвращает False когда датасет не найден."""
         # Arrange
-        error_response = Mock()
-        error_response.status_code = 404
-        http_error = HTTPError(response=error_response)
-        self.mock_transport.request.side_effect = http_error
+        self.mock_transport.request.return_value = {
+            "results": [],
+            "count": 0
+        }
         
         # Act
         result = self.adapter._check_exists("nonexistent")
@@ -87,16 +94,87 @@ class TestPortalBuilderAdapter(unittest.TestCase):
         # Assert
         self.assertFalse(result)
         
-    def test_check_exists_raises_on_other_errors(self):
-        """_check_exists пробрасывает другие ошибки как RuntimeError."""
+    def test_check_exists_falls_back_to_portal_builder(self):
+        """_check_exists использует fallback на Portal Builder API при ошибке."""
         # Arrange
-        self.mock_transport.request.side_effect = ConnectionError("Network error")
+        # Первый вызов (универсальный API) - ошибка
+        # Второй вызов (Portal Builder) - успех
+        self.mock_transport.request.side_effect = [
+            ConnectionError("Network error"),
+            {"existing_objects": {"datasets": ["test_dataset"]}}
+        ]
         
-        # Act & Assert
-        with self.assertRaises(RuntimeError) as context:
-            self.adapter._check_exists("test_dataset")
-            
-        self.assertIn("Unable to connect to platform", str(context.exception))
+        # Act
+        result = self.adapter._check_exists("test_dataset")
+        
+        # Assert
+        self.assertTrue(result)
+        self.assertEqual(self.mock_transport.request.call_count, 2)
+        
+    def test_check_exists_returns_false_on_404_error(self):
+        """_check_exists возвращает False при 404 ошибке."""
+        # Arrange
+        self.mock_transport.request.side_effect = Exception("404 Not Found")
+        
+        # Act
+        result = self.adapter._check_exists("nonexistent")
+        
+        # Assert
+        self.assertFalse(result)
+        
+    # ========== Тесты _check_exists_via_portal_builder ==========
+    
+    def test_check_exists_via_portal_builder_success(self):
+        """_check_exists_via_portal_builder проверяет через Portal Builder API."""
+        # Arrange
+        self.mock_transport.request.return_value = {
+            "existing_objects": {
+                "datasets": ["test_dataset", "other_dataset"]
+            }
+        }
+        
+        # Act
+        result = self.adapter._check_exists_via_portal_builder("test_dataset")
+        
+        # Assert
+        self.assertTrue(result)
+        self.mock_transport.request.assert_called_once_with(
+            method="POST",
+            path="/api/portal-builder/check_existence/",
+            json={
+                "datasets": [{
+                    "code": "test_dataset",
+                    "name": "Check",
+                    "attributes": []
+                }]
+            }
+        )
+        
+    def test_check_exists_via_portal_builder_not_found(self):
+        """_check_exists_via_portal_builder возвращает False если не найдено."""
+        # Arrange
+        self.mock_transport.request.return_value = {
+            "existing_objects": {
+                "datasets": ["other_dataset"]
+            }
+        }
+        
+        # Act
+        result = self.adapter._check_exists_via_portal_builder("test_dataset")
+        
+        # Assert
+        self.assertFalse(result)
+        
+    def test_check_exists_via_portal_builder_returns_false_on_error(self):
+        """_check_exists_via_portal_builder возвращает False при ошибке."""
+        # Arrange
+        self.mock_transport.request.side_effect = Exception("Any error")
+        
+        # Act
+        result = self.adapter._check_exists_via_portal_builder("test_dataset")
+        
+        # Assert
+        self.assertFalse(result)
         
     # ========== Тесты _validate_schema ==========
     
@@ -148,7 +226,7 @@ class TestPortalBuilderAdapter(unittest.TestCase):
         # Assert
         self.assertFalse(result.is_valid)
         self.assertEqual(len(result.errors), 1)
-        self.assertIn("Unable to connect", result.errors[0].message)
+        self.assertIn("Network error", result.errors[0].message)
         
     # ========== Тесты _register_schema ==========
     
@@ -207,7 +285,7 @@ class TestPortalBuilderAdapter(unittest.TestCase):
             
             # Assert
             self.assertFalse(result.success)
-            self.assertIn("timed out", result.message)
+            self.assertIn("Request timeout", result.message)
             
     # ========== Тесты вспомогательных методов ==========
     
@@ -222,37 +300,36 @@ class TestPortalBuilderAdapter(unittest.TestCase):
         self.assertEqual(len(result["schema"]["datasets"]), 1)
         self.assertEqual(result["schema"]["datasets"][0]["code"], "test_dataset")
         
-    def test_sanitize_error_connection(self):
-        """_sanitize_error правильно санитизирует ConnectionError."""
-        error = ConnectionError("Failed to establish connection")
+    def test_sanitize_error_replaces_portal_builder(self):
+        """_sanitize_error заменяет упоминания Portal Builder на platform."""
+        error = Exception("Portal Builder API error in import_schema")
         result = self.adapter._sanitize_error(error)
-        self.assertEqual(result, "Unable to connect to platform")
+        self.assertIn("platform", result)
+        self.assertNotIn("Portal Builder", result)
+        self.assertIn("dataset creation", result)
+        self.assertNotIn("import_schema", result)
         
-    def test_sanitize_error_timeout(self):
-        """_sanitize_error правильно санитизирует Timeout."""
-        error = Timeout("Request timed out after 30s")
+    def test_sanitize_error_replaces_technical_terms(self):
+        """_sanitize_error заменяет технические термины."""
+        error = Exception("Failed to validate_schema for doctype in typecompany")
         result = self.adapter._sanitize_error(error)
-        self.assertEqual(result, "Platform request timed out")
+        self.assertIn("validation", result)
+        self.assertIn("dataset", result)
+        self.assertIn("workspace", result)
+        self.assertNotIn("validate_schema", result)
+        self.assertNotIn("doctype", result)
+        self.assertNotIn("typecompany", result)
         
-    def test_sanitize_error_http_401(self):
-        """_sanitize_error правильно санитизирует 401 ошибку."""
-        response = Mock()
-        response.status_code = 401
-        error = HTTPError(response=response)
+    def test_sanitize_error_removes_traceback(self):
+        """_sanitize_error удаляет traceback из сообщения."""
+        error = Exception("Error occurred\nTraceback (most recent call last):\n  File...")
         result = self.adapter._sanitize_error(error)
-        self.assertEqual(result, "Authentication failed")
+        self.assertEqual(result, "Error occurred")
+        self.assertNotIn("Traceback", result)
         
-    def test_sanitize_error_http_500(self):
-        """_sanitize_error правильно санитизирует 500 ошибку."""
-        response = Mock()
-        response.status_code = 500
-        error = HTTPError(response=response)
-        result = self.adapter._sanitize_error(error)
-        self.assertEqual(result, "Platform internal error")
-        
-    def test_sanitize_error_generic(self):
-        """_sanitize_error обрабатывает неизвестные ошибки."""
-        error = ValueError("Something went wrong")
+    def test_sanitize_error_returns_default_for_empty(self):
+        """_sanitize_error возвращает дефолтное сообщение для пустой ошибки."""
+        error = Exception("")
         result = self.adapter._sanitize_error(error)
         self.assertEqual(result, "Platform operation failed")
         
@@ -358,7 +435,7 @@ class TestPortalBuilderAdapter(unittest.TestCase):
         with self.assertRaises(RuntimeError) as context:
             self.adapter._make_request("GET", "test")
             
-        self.assertEqual(str(context.exception), "Unable to connect to platform")
+        self.assertEqual(str(context.exception), "Network error")
 
 
 if __name__ == '__main__':

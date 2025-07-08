@@ -29,6 +29,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         # Mock схемы
         self.mock_schema = Mock()
         self.mock_schema.model_code = "test_model"
+        self.mock_schema.dataset_code = "TEST_DATASET"
         self.mock_registry.get_schema.return_value = self.mock_schema
         
         # Создаем API
@@ -73,8 +74,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         with self.assertRaises(RuntimeError) as context:
             self.api.exists()
         
-        self.assertIn("Failed to check dataset existence", str(context.exception))
-        self.assertIn("Connection failed", str(context.exception))
+        self.assertEqual(str(context.exception), "Failed to check dataset existence in platform")
     
     # ========== Тесты метода create() ==========
     
@@ -151,30 +151,21 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         # Проверяем что создание вызывалось
         self.mock_adapter._register_schema.assert_called_once()
     
-    def test_create_gracefully_handles_existence_check_failure(self):
-        """create() продолжает создание если проверка существования не удалась."""
+    def test_create_handles_existence_check_failure(self):
+        """create() обрабатывает ошибку проверки существования."""
         # Arrange
         # Проверка существования падает
         self.mock_adapter._check_exists.side_effect = Exception("Network timeout")
-        
-        # Но создание успешно
-        register_result = PlatformOperationResult(
-            success=True,
-            message="Dataset created successfully",
-            operation="create",
-            dataset_code="TEST_DATASET"
-        )
-        self.mock_adapter._register_schema.return_value = register_result
         
         # Act
         result = self.api.create()
         
         # Assert
-        self.assertTrue(result.success)
-        self.assertIn("created successfully", result.message)
+        self.assertFalse(result.success)
+        self.assertIn("Network error", result.message)
         
-        # Проверяем что создание все равно вызвалось
-        self.mock_adapter._register_schema.assert_called_once()
+        # Проверяем что создание НЕ вызывалось
+        self.mock_adapter._register_schema.assert_not_called()
     
     def test_create_handles_authentication_error(self):
         """create() возвращает user-friendly сообщение для ошибок аутентификации."""

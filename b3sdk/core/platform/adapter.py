@@ -50,33 +50,68 @@ class PortalBuilderAdapter:
         self._api_prefix = api_prefix
         
     def _check_exists(self, dataset_code: str) -> bool:
-        """Проверить существование датасета.
+        """
+        Проверить существование датасета через универсальный API.
         
-        GET /api/portal-builder/dataset/{dataset_code}/
-        
-        Returns:
-            True если датасет существует (200 OK)
-            False если не существует (404)
-            
-        Raises:
-            RuntimeError: при других ошибках
+        Использует GET /api/wf__doctype/?code={code} для эффективной проверки.
+        Это естественный для B3SDK способ работы с платформой.
         """
         try:
-            endpoint = f"dataset/{dataset_code}/"
-            response = self._make_request("GET", endpoint)
+            # Используем универсальный API платформы
+            response = self._transport.request(
+                method="GET",
+                path="/api/wf__doctype/",
+                params={
+                    "code": dataset_code,
+                    "query": "{code}",  # Минимальный набор полей
+                    "limit": 1
+                }
+            )
             
-            # Если успешный ответ - датасет существует
-            return True
+            # Обрабатываем ответ
+            if isinstance(response, dict):
+                results = response.get("results", [])
+                return any(item.get("code") == dataset_code for item in results)
             
-        except RuntimeError as e:
+            return False
+            
+        except Exception as e:
+            # Логируем для отладки
+            logger.debug(f"Universal API check failed: {e}")
+            
+            # Если это 404 или not found - датасет не существует
             error_msg = str(e).lower()
-            
-            # Проверяем различные варианты ошибки "не найдено"
-            if any(phrase in error_msg for phrase in ["not found", "404", "does not exist", "не найден"]):
+            if any(phrase in error_msg for phrase in ["404", "not found", "does not exist"]):
                 return False
                 
-            # Другие ошибки пробрасываем
-            raise
+            # Другие ошибки - пробуем fallback на Portal Builder API
+            logger.warning(f"Falling back to Portal Builder API due to: {e}")
+            return self._check_exists_via_portal_builder(dataset_code)
+            
+    def _check_exists_via_portal_builder(self, dataset_code: str) -> bool:
+        """Резервный метод проверки через Portal Builder API."""
+        try:
+            # Минимальная схема для check_existence
+            check_schema = {
+                "datasets": [{
+                    "code": dataset_code,
+                    "name": "Check",
+                    "attributes": []
+                }]
+            }
+            
+            response = self._make_request(
+                "POST",
+                "check_existence/",
+                check_schema
+            )
+            
+            existing = response.get("existing_objects", {})
+            return dataset_code in existing.get("datasets", [])
+            
+        except Exception:
+            # В случае ошибки считаем что не существует
+            return False
             
     def _validate_schema(self, schema: DatasetSchema) -> ValidationResult:
         """Валидировать схему датасета.
@@ -230,38 +265,35 @@ class PortalBuilderAdapter:
         return result
         
     def _sanitize_error(self, error: Exception) -> str:
-        """Очистить техническую ошибку от деталей реализации.
-        
-        Преобразования:
-        - ConnectionError → "Unable to connect to platform"
-        - Timeout → "Platform request timed out"  
-        - HTTPError(401/403) → "Authentication failed"
-        - HTTPError(404) → "Platform endpoint not found"
-        - HTTPError(500) → "Platform internal error"
-        - Остальное → "Platform operation failed"
         """
-        # Логируем оригинальную ошибку для отладки
-        logger.error(f"Portal Builder error: {type(error).__name__}: {error}")
+        Преобразует технические ошибки в user-friendly сообщения.
         
-        # Для RuntimeError проверяем вложенное сообщение (может быть уже санитизировано)
-        if isinstance(error, RuntimeError):
-            return str(error)
-        # Санитизируем для пользователя
-        elif isinstance(error, ConnectionError):
-            return "Unable to connect to platform"
-        elif isinstance(error, Timeout):
-            return "Platform request timed out"
-        elif isinstance(error, HTTPError):
-            status_code = getattr(error.response, 'status_code', None)
-            if status_code in (401, 403):
-                return "Authentication failed"
-            elif status_code == 404:
-                return "Platform endpoint not found"
-            elif status_code >= 500:
-                return "Platform internal error"
+        Скрывает детали Portal Builder и технические подробности.
+        """
+        error_str = str(error).lower()
         
-        # Для всех остальных случаев
-        return "Platform operation failed"
+        # Специфичные для Portal Builder фразы заменяем на generic
+        replacements = {
+            "portal builder": "platform",
+            "import_schema": "dataset creation",
+            "validate_schema": "validation",
+            "doctype": "dataset",
+            "typecompany": "workspace"
+        }
+        
+        sanitized = str(error)
+        for old, new in replacements.items():
+            if old in error_str:
+                # Заменяем все варианты регистра
+                import re
+                pattern = re.compile(re.escape(old), re.IGNORECASE)
+                sanitized = pattern.sub(new, sanitized)
+        
+        # Обрезаем технические детали
+        if "Traceback" in sanitized:
+            sanitized = sanitized.split("Traceback")[0].strip()
+            
+        return sanitized or "Platform operation failed"
         
     def _format_validation_errors(self, errors: List[dict]) -> str:
         """Форматировать ошибки валидации в читаемое сообщение.
@@ -326,18 +358,27 @@ class PortalBuilderAdapter:
             return "dataset registered"
             
     def _make_request(self, method: str, endpoint: str, json_data: dict = None) -> dict:
-        """Базовый метод для HTTP запросов с обработкой ошибок.
+        """
+        Выполняет HTTP запрос с обработкой специфичных для Portal Builder ответов.
+        
+        Portal Builder API имеет особенности:
+        - 409 Conflict возвращает existing_objects
+        - 422 для ошибок схемы с детальной информацией
+        - Специальные форматы валидационных ошибок
+        
+        Этот метод инкапсулирует эти особенности, обеспечивая
+        единообразную обработку для всех операций Portal Builder.
         
         Args:
-            method: HTTP метод (GET, POST и т.д.)
-            endpoint: Конечная точка API (без префикса)
-            json_data: JSON данные для POST запросов
+            method: HTTP метод
+            endpoint: Эндпоинт Portal Builder API (без префикса)
+            json_data: Данные для POST запросов
             
         Returns:
-            Словарь с ответом сервера
+            Распарсенный JSON ответ
             
         Raises:
-            RuntimeError: Санитизированная ошибка
+            RuntimeError: С санитизированным сообщением об ошибке
         """
         try:
             # Формируем полный путь

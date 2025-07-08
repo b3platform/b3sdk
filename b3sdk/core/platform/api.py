@@ -68,76 +68,36 @@ class DatasetPlatformAPI:
         self._dataset_code = dataset_code
     
     def exists(self) -> bool:
-        """Проверить существование датасета в платформе.
+        """
+        Проверить существование датасета в платформе.
         
         Returns:
             True если датасет существует, False если нет
             
-        Raises:
-            RuntimeError: при ошибках связи с платформой
-        
-        Example:
-            if client.datasets.USERS.platform.exists():
-                print("USERS dataset already registered")
+        Note:
+            Использует универсальный API платформы для эффективной проверки.
         """
         try:
-            # Используем валидацию для проверки - она показывает существующие объекты
-            schema = self._get_schema()
-            validation = self._adapter._validate_schema(schema)
-            
-            # Проверяем есть ли датасет в списке существующих
-            return self._dataset_code in validation.existing_datasets
-            
+            return self._adapter._check_exists(self._dataset_code)
         except Exception as e:
-            # Логируем техническую ошибку
-            logger.error(f"Failed to check existence for {self._dataset_code}: {e}")
-            # Пробрасываем с понятным сообщением
-            raise RuntimeError(f"Failed to check dataset existence: {str(e)}")
+            logger.error(f"Failed to check existence: {e}")
+            raise RuntimeError("Failed to check dataset existence in platform")
     
     def create(self) -> PlatformOperationResult:
-        """Создать датасет в платформе (идемпотентная операция).
-        
-        Если датасет уже существует, возвращает успех с соответствующим сообщением.
-        Если схема невалидна, возвращает ошибку с деталями.
-        
-        Returns:
-            PlatformOperationResult с результатом операции
-            
-        Example:
-            result = client.datasets.ORDERS.platform.create()
-            if result.success:
-                print(f"Success: {result.message}")
-            else:
-                print(f"Failed: {result.message}")
-        """
+        """Создать датасет в платформе (идемпотентная операция)."""
         try:
-            # 1. Получаем схему из реестра
             schema = self._get_schema()
             
-            # 2. Сначала валидируем - это также покажет существует ли датасет
-            validation = self._adapter._validate_schema(schema)
-            
-            # Проверяем существование через existing_objects в результате валидации
-            if hasattr(validation, 'existing_datasets') and self._dataset_code in validation.existing_datasets:
-                # Датасет уже существует - идемпотентность
+            # Быстрая проверка через универсальный API
+            if self._adapter._check_exists(schema.dataset_code):
                 return PlatformOperationResult(
                     success=True,
-                    message=f"Dataset {self._dataset_code} already exists",
+                    message=f"Dataset {self._dataset_code} already exists in platform",
                     operation="create",
                     dataset_code=self._dataset_code
                 )
             
-            # Если схема невалидна - возвращаем ошибку
-            if not validation.is_valid:
-                error_summary = validation.get_error_summary()
-                return PlatformOperationResult(
-                    success=False,
-                    message=f"Schema validation failed: {error_summary}",
-                    operation="create",
-                    dataset_code=self._dataset_code
-                )
-            
-            # 3. Регистрируем схему (адаптер сам проверит валидацию)
+            # Создаем через Portal Builder
             return self._adapter._register_schema(schema)
             
         except Exception as e:
