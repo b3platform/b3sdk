@@ -37,16 +37,16 @@
     {
       "code": "activate",
       "name": "Активировать",
-      "from_status": ["inactive"],
-      "to_status": "active",
-      "color": "green"
+      "status_from": "inactive",
+      "status_to": "active",
+      "color_theme": "success"
     },
     {
       "code": "deactivate",
       "name": "Деактивировать",
-      "from_status": ["active"],
-      "to_status": "inactive",
-      "color": "red"
+      "status_from": "active",
+      "status_to": "inactive",
+      "color_theme": "danger"
     }
   ]
 }

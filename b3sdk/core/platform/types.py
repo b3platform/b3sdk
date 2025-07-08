@@ -56,10 +56,12 @@ class ValidationResult:
         is_valid: Прошла ли схема валидацию
         errors: Список ошибок валидации
         warnings: Список предупреждений (необязательные замечания)
+        existing_datasets: Список существующих датасетов (из portal builder)
     """
     is_valid: bool
     errors: List[ValidationError] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
+    existing_datasets: List[str] = field(default_factory=list)
     
     def get_error_summary(self, max_errors: int = 3) -> str:
         """Получить краткое описание ошибок.

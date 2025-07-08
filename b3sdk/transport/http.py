@@ -152,16 +152,21 @@ class HttpTransport:
                 timeout=self.timeout
             )
 
-            if isinstance(response.json(), list):
-                for i in response.json():
-                    print(i)
-            else:
-                print("Ответ от сервера", response.status_code, response.json(), )
-            
             # Парсинг ответа
             try:
                 response_json = response.json()
+                
+                # Отладочный вывод
+                if method == "GET":
+                    print(f"GET ответ от сервера {response.status_code}, Content-Length: {response.headers.get('Content-Length')}, Data: {response_json}")
+                elif isinstance(response_json, list):
+                    for i in response_json:
+                        print(i)
+                else:
+                    print("Ответ от сервера", response.status_code, response_json)
+                    
             except ValueError:
+                # Если тело пустое или не JSON
                 response_json = {}
             
             result = {
@@ -171,10 +176,8 @@ class HttpTransport:
                 'headers': dict(response.headers)
             }
             
-            # Обработка HTTP ошибок
-            if not result['success']:
-                self._handle_http_error(response.status_code, response_json)
-            
+            # Возвращаем структуру результата
+            # Адаптер сам решит как обработать ошибки
             return result
             
         except requests.exceptions.RequestException as e:

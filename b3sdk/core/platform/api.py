@@ -81,7 +81,13 @@ class DatasetPlatformAPI:
                 print("USERS dataset already registered")
         """
         try:
-            return self._adapter._check_exists(self._dataset_code)
+            # Используем валидацию для проверки - она показывает существующие объекты
+            schema = self._get_schema()
+            validation = self._adapter._validate_schema(schema)
+            
+            # Проверяем есть ли датасет в списке существующих
+            return self._dataset_code in validation.existing_datasets
+            
         except Exception as e:
             # Логируем техническую ошибку
             logger.error(f"Failed to check existence for {self._dataset_code}: {e}")
@@ -108,20 +114,28 @@ class DatasetPlatformAPI:
             # 1. Получаем схему из реестра
             schema = self._get_schema()
             
-            # 2. Проверяем существование
-            try:
-                exists = self._adapter._check_exists(self._dataset_code)
-                if exists:
-                    # Идемпотентность - возвращаем успех
-                    return PlatformOperationResult(
-                        success=True,
-                        message=f"Dataset {self._dataset_code} already exists",
-                        operation="create",
-                        dataset_code=self._dataset_code
-                    )
-            except Exception as e:
-                # Если проверка не удалась - продолжаем с созданием (graceful degradation)
-                logger.warning(f"Failed to check existence, proceeding with creation: {e}")
+            # 2. Сначала валидируем - это также покажет существует ли датасет
+            validation = self._adapter._validate_schema(schema)
+            
+            # Проверяем существование через existing_objects в результате валидации
+            if hasattr(validation, 'existing_datasets') and self._dataset_code in validation.existing_datasets:
+                # Датасет уже существует - идемпотентность
+                return PlatformOperationResult(
+                    success=True,
+                    message=f"Dataset {self._dataset_code} already exists",
+                    operation="create",
+                    dataset_code=self._dataset_code
+                )
+            
+            # Если схема невалидна - возвращаем ошибку
+            if not validation.is_valid:
+                error_summary = validation.get_error_summary()
+                return PlatformOperationResult(
+                    success=False,
+                    message=f"Schema validation failed: {error_summary}",
+                    operation="create",
+                    dataset_code=self._dataset_code
+                )
             
             # 3. Регистрируем схему (адаптер сам проверит валидацию)
             return self._adapter._register_schema(schema)

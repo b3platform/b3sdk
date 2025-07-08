@@ -63,12 +63,18 @@ class PortalBuilderAdapter:
         """
         try:
             endpoint = f"dataset/{dataset_code}/"
-            self._make_request("GET", endpoint)
+            response = self._make_request("GET", endpoint)
+            
+            # Если успешный ответ - датасет существует
             return True
+            
         except RuntimeError as e:
-            # Если 404 - датасет не существует, это нормально
-            if "not found" in str(e).lower():
+            error_msg = str(e).lower()
+            
+            # Проверяем различные варианты ошибки "не найдено"
+            if any(phrase in error_msg for phrase in ["not found", "404", "does not exist", "не найден"]):
                 return False
+                
             # Другие ошибки пробрасываем
             raise
             
@@ -89,25 +95,42 @@ class PortalBuilderAdapter:
             response = self._make_request("POST", "validate_schema/", request_body)
             
             # Парсим результат валидации
-            if response.get("valid", True):
-                warnings = response.get("warnings", [])
-                return ValidationResult(is_valid=True, warnings=warnings)
-            
-            # Преобразуем ошибки в наш формат
             errors = []
-            for error_dict in response.get("errors", []):
-                errors.append(ValidationError(
-                    field=error_dict.get("field", "unknown"),
-                    message=error_dict.get("message", "Validation error"),
-                    code=error_dict.get("code", "validation_error")
-                ))
-                
-            warnings = response.get("warnings", [])
+            warnings = []
+            existing_datasets = []
             
+            # Извлекаем предупреждения
+            for warning in response.get("warnings", []):
+                if isinstance(warning, dict):
+                    warnings.append(warning.get("message", str(warning)))
+                else:
+                    warnings.append(str(warning))
+            
+            # Извлекаем существующие датасеты
+            existing_objects = response.get("existing_objects", {})
+            existing_datasets = existing_objects.get("datasets", [])
+            
+            # Если есть ошибки
+            if not response.get("valid", True):
+                for error_dict in response.get("errors", []):
+                    errors.append(ValidationError(
+                        field=error_dict.get("field", "unknown"),
+                        message=error_dict.get("message", "Validation error"),
+                        code=error_dict.get("code", "validation_error")
+                    ))
+                
+                return ValidationResult(
+                    is_valid=False,
+                    errors=errors,
+                    warnings=warnings,
+                    existing_datasets=existing_datasets
+                )
+            
+            # Валидация прошла успешно
             return ValidationResult(
-                is_valid=False,
-                errors=errors,
-                warnings=warnings
+                is_valid=True,
+                warnings=warnings,
+                existing_datasets=existing_datasets
             )
             
         except Exception as e:
@@ -157,6 +180,18 @@ class PortalBuilderAdapter:
             )
             
         except Exception as e:
+            error_msg = str(e).lower()
+            
+            # Если датасет уже существует - это успех для идемпотентности
+            if "dataset already exists" in error_msg:
+                return PlatformOperationResult(
+                    success=True,
+                    message=f"Dataset '{schema.dataset_name}' already exists",
+                    operation="create",
+                    dataset_code=schema.dataset_code
+                )
+            
+            # Другие ошибки
             return PlatformOperationResult(
                 success=False,
                 message=self._sanitize_error(e),
@@ -170,19 +205,29 @@ class PortalBuilderAdapter:
         Portal Builder ожидает:
         {
             "schema": {
-                "datasets": [schema.to_dict()]
+                "statuses": [...],  # Статусы на верхнем уровне
+                "datasets": [...]   # Датасеты без статусов внутри
             }
         }
         """
-        # Получаем словарь схемы
-        schema_dict = schema.to_dict()
+        # Получаем словарь схемы (создаем копию чтобы не модифицировать оригинал)
+        schema_dict = schema.to_dict().copy()
         
-        # Оборачиваем в формат Portal Builder
-        return {
+        # Извлекаем статусы если они есть (из копии)
+        statuses = schema_dict.pop("statuses", [])
+        
+        # Формируем результат с правильной структурой
+        result = {
             "schema": {
                 "datasets": [schema_dict]
             }
         }
+        
+        # Добавляем статусы на верхний уровень если они есть
+        if statuses:
+            result["schema"]["statuses"] = statuses
+            
+        return result
         
     def _sanitize_error(self, error: Exception) -> str:
         """Очистить техническую ошибку от деталей реализации.
@@ -305,9 +350,44 @@ class PortalBuilderAdapter:
                 json=json_data
             )
             
-            # Транспорт должен вернуть словарь или выбросить исключение
+            # Если response это словарь с информацией об ответе
+            if isinstance(response, dict) and 'status_code' in response:
+                status_code = response['status_code']
+                
+                # 404 - это особый случай для проверки существования
+                if status_code == 404:
+                    raise RuntimeError("Not found")
+                    
+                # 409 - конфликт, объекты уже существуют
+                elif status_code == 409:
+                    error_data = response.get('json', {})
+                    # Извлекаем информацию о существующих объектах для более понятного сообщения
+                    existing = error_data.get('existing_objects', {})
+                    if existing.get('datasets'):
+                        # Если датасет уже существует - это не ошибка для идемпотентности
+                        raise RuntimeError(f"Dataset already exists")
+                    # Иначе это реальный конфликт
+                    error_msg = error_data.get('message', 'Conflict - objects already exist')
+                    raise RuntimeError(error_msg)
+                    
+                # Другие ошибки клиента
+                elif 400 <= status_code < 500:
+                    error_msg = response.get('json', {}).get('message', f"HTTP {status_code} error")
+                    raise RuntimeError(error_msg)
+                    
+                # Серверные ошибки  
+                elif status_code >= 500:
+                    raise RuntimeError(f"Platform internal error (HTTP {status_code})")
+                    
+                # Успешный ответ - возвращаем JSON
+                return response.get('json', {})
+            
+            # Если это просто данные - возвращаем как есть
             return response
             
+        except RuntimeError:
+            # Пробрасываем RuntimeError как есть
+            raise
         except Exception as e:
-            # Преобразуем любое исключение в RuntimeError с санитизированным сообщением
+            # Преобразуем любое другое исключение в RuntimeError с санитизированным сообщением
             raise RuntimeError(self._sanitize_error(e)) from e
