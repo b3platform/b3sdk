@@ -269,7 +269,7 @@ class PortalBuilderAdapter:
             }
         }
         
-        # Добавляем статусы на верхний уровень если они есть
+        # Добавляем статусы если есть
         if statuses:
             result["schema"]["statuses"] = statuses
             

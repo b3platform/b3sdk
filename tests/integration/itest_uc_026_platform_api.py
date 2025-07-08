@@ -112,6 +112,22 @@ class TestPlatformAPI(unittest.TestCase):
                                 pass
             except:
                 pass
+        
+        # Сбрасываем кеш после очистки всех датасетов
+        cls._clear_cache_static(cls.cleanup_client)
+    
+    @staticmethod
+    def _clear_cache_static(client):
+        """Статический метод для сброса кеша, используемый в setUpClass."""
+        try:
+            response = client.transport.request(
+                method="GET",
+                path="/api/tools/clear_cache/"
+            )
+            if isinstance(response, dict) and response.get("status_code") == 200:
+                print("Cache cleared successfully")
+        except Exception as e:
+            print(f"Failed to clear cache: {e}")
     
     def setUp(self):
         """Подготовка тестового окружения."""
@@ -240,14 +256,115 @@ class TestPlatformAPI(unittest.TestCase):
             # Проверяем успешность удаления
             if isinstance(delete_response, dict):
                 status_code = delete_response.get("status_code", 0)
-                return status_code in [200, 204]
-            
-            return True
+                success = status_code in [200, 204]
+            else:
+                success = True
+                
+            # Сбрасываем кеш после удаления
+            if success:
+                self._wait_for_sync(0.5)
+                
+            return success
             
         except Exception as e:
             # Логируем ошибку но не падаем
             print(f"Failed to delete dataset {dataset_code}: {e}")
             return False
+    
+    def _clear_cache(self):
+        """
+        Сбросить кеш платформы для синхронизации данных.
+        
+        Использует endpoint /api/tools/clear_cache/ для очистки кеша.
+        Это необходимо для синхронизации между Portal Builder и универсальным API.
+        """
+        try:
+            # Делаем GET запрос для сброса кеша
+            response = self.client.transport.request(
+                method="GET",
+                path="/api/tools/clear_cache/"
+            )
+            
+            # Проверяем успешность
+            if isinstance(response, dict):
+                status_code = response.get("status_code", 0)
+                if status_code == 200:
+                    print("Cache cleared successfully")
+                else:
+                    print(f"Cache clear returned status {status_code}")
+            
+        except Exception as e:
+            print(f"Failed to clear cache: {e}")
+    
+    def _wait_for_sync(self, timeout=1.0):
+        """
+        Ожидание синхронизации между API после операций.
+        
+        Args:
+            timeout: Время ожидания в секундах (по умолчанию 1.0)
+            
+        Note:
+            Этот метод необходим из-за особенностей синхронизации
+            между Portal Builder API и универсальным API платформы.
+        """
+        self._clear_cache()
+        if timeout > 0:
+            time.sleep(timeout)
+    
+    def _create_test_schema(self, code: str, invalid: bool = False):
+        """
+        Создать тестовую схему датасета.
+        
+        Args:
+            code: Код датасета
+            invalid: Если True, создает невалидную схему
+            
+        Returns:
+            DatasetSchema объект
+        """
+        from b3sdk.core.dataset_schema import DatasetSchema
+        
+        if invalid:
+            # Невалидная схема с ошибками
+            schema_dict = {
+                "model": "",  # Пустой model - ошибка
+                "datasets": [
+                    {
+                        "code": code,
+                        "name": "Invalid Test Dataset",
+                        "default_status": "non_existent_status",  # Несуществующий статус
+                        "attributes": [
+                            {
+                                "code": "",  # Пустой код - ошибка
+                                "name": "Broken Field",
+                                "type": "unknown_type"  # Неизвестный тип
+                            }
+                        ]
+                    }
+                ]
+            }
+        else:
+            # Валидная схема
+            schema_dict = {
+                "model": "test_model",
+                "datasets": [
+                    {
+                        "code": code,
+                        "name": f"Test Dataset {code}",
+                        "default_status": "draft",
+                        "attributes": [
+                            {"code": "name", "name": "Название", "type": "text"},
+                            {"code": "status", "name": "Статус", "type": "select"}
+                        ]
+                    }
+                ],
+                "statuses": [
+                    {"code": "draft", "name": "Черновик"},
+                    {"code": "published", "name": "Опубликован"}
+                ]
+            }
+            
+        return DatasetSchema(schema_dict, code)
     
     def tearDown(self):
         """Очистка после тестов."""
@@ -260,6 +377,39 @@ class TestPlatformAPI(unittest.TestCase):
         
         # Удаляем временный датасет если создавался
         self._delete_dataset_via_universal_api("invalid_test_dataset")
+        
+        # Удаляем датасеты созданные в тестах с префиксами
+        test_prefixes = [
+            "test_system_statuses_",
+            "invalid_test_",
+            "invalid_validate_",
+            "non_existent_test_"
+        ]
+        
+        # Пытаемся очистить датасеты с временными метками
+        for prefix in test_prefixes:
+            try:
+                # Получаем список датасетов с префиксом
+                response = self.client.transport.request(
+                    method="GET",
+                    path="/api/wf__doctype/",
+                    params={
+                        "code__startswith": prefix,
+                        "query": "{id,code}",
+                        "limit": "100"
+                    }
+                )
+                
+                data = response.get("json", response) if isinstance(response, dict) else response
+                
+                if isinstance(data, list):
+                    for item in data:
+                        dataset_code = item.get("code")
+                        if dataset_code:
+                            self._delete_dataset_via_universal_api(dataset_code)
+            except:
+                # Игнорируем ошибки при очистке
+                pass
     
     # ========== Тесты проверки существования (exists) ==========
     
@@ -270,10 +420,8 @@ class TestPlatformAPI(unittest.TestCase):
         create_result = dataset.platform.create()
         self.assertTrue(create_result.success, f"Не удалось создать датасет: {create_result.message}")
         
-        # ВАЖНО: Portal Builder и универсальный API могут быть рассинхронизированы
-        # Даем больше времени на синхронизацию
-        import time
-        time.sleep(5)
+        # Сбрасываем кеш для синхронизации данных между Portal Builder и универсальным API
+        self._wait_for_sync()
         
         # Act - проверяем существование
         result = dataset.platform.exists()
@@ -286,21 +434,20 @@ class TestPlatformAPI(unittest.TestCase):
         # Используем уникальный код датасета который гарантированно не существует
         non_existent_code = f"non_existent_test_{int(time.time())}"
         
-        # Получаем любой существующий датасет для доступа к platform API
-        # (нам нужен только доступ к методу exists)
-        existing_dataset = self._get_test_dataset("test_b3sdk_simple")
+        # Создаем mock схему для несуществующего датасета
+        from unittest.mock import patch, MagicMock
+        from b3sdk.core.dataset_schema import DatasetSchema
         
-        # Создаем новый экземпляр с несуществующим кодом
-        # Используем private атрибут для теста (не идеально, но приемлемо для интеграционного теста)
-        test_dataset = existing_dataset._copy_with_code(non_existent_code) if hasattr(existing_dataset, '_copy_with_code') else existing_dataset
+        # Создаем схему для несуществующего датасета
+        mock_schema = self._create_test_schema(non_existent_code)
         
-        # Если метод _copy_with_code не существует, используем прямой доступ к API
-        if test_dataset == existing_dataset:
-            # Прямой вызов через адаптер (если доступен)
-            result = existing_dataset.platform._adapter._check_exists(non_existent_code)
-        else:
-            # Act - проверяем существование
-            result = test_dataset.platform.exists()
+        # Мокаем реестр чтобы вернуть нашу схему
+        with patch('b3sdk.client.DatasetRegistry.get_schema', return_value=mock_schema):
+            # Получаем датасет с мокнутой схемой
+            dataset = self.client.dataset(non_existent_code)
+            
+            # Act - проверяем существование через публичный API
+            result = dataset.platform.exists()
         
         # Assert
         self.assertFalse(result, f"exists() должен вернуть False для несуществующего датасета {non_existent_code}")
@@ -315,9 +462,7 @@ class TestPlatformAPI(unittest.TestCase):
         # Сначала убеждаемся что датасет удален
         self._delete_dataset_via_universal_api("test_b3sdk_simple")
         
-        # Ждем пока удаление распространится по всем системам
-        import time
-        time.sleep(3)
+        # Не нужно ждать - сброс кеша выполняется в _delete_dataset_via_universal_api
         
         # Act - реальное создание датасета
         result = dataset.platform.create()
@@ -327,8 +472,8 @@ class TestPlatformAPI(unittest.TestCase):
         self.assertTrue(result.success, f"Операция должна быть успешной. Сообщение: {result.message}")
         self.assertEqual(result.operation, "create")
         
-        # Даем время на синхронизацию между API
-        time.sleep(5)
+        # Сбрасываем кеш для синхронизации
+        self._wait_for_sync()
         
         # Проверяем что датасет действительно создан
         exists = dataset.platform.exists()
@@ -351,11 +496,78 @@ class TestPlatformAPI(unittest.TestCase):
         self.assertIn("already exists", result.message.lower(),
                      f"Сообщение должно содержать 'already exists'. Получено: {result.message}")
     
-    @unittest.skip("Требуется специальная схема с ошибками для тестирования")
+    def test_platform_create_excludes_system_statuses(self):
+        """Platform API должен исключать системные статусы при создании датасета."""
+        # Arrange - создаем схему с системными статусами
+        from unittest.mock import patch
+        from b3sdk.core.dataset_schema import DatasetSchema
+        
+        # Используем уникальный код для теста
+        test_code = f"test_system_statuses_{int(time.time())}"
+        
+        # Создаем схему с системными статусами active и inactive
+        schema_dict = {
+            "model": "test_model",
+            "datasets": [
+                {
+                    "code": test_code,
+                    "name": "Test System Statuses",
+                    "default_status": "active",  # Используем системный статус!
+                    "attributes": [
+                        {"code": "name", "name": "Название", "type": "text"}
+                    ]
+                }
+            ],
+            "statuses": [
+                {"code": "active", "name": "Активный"},  # Системный статус
+                {"code": "inactive", "name": "Неактивный"},  # Системный статус
+                {"code": "draft", "name": "Черновик"},  # Пользовательский статус
+                {"code": "published", "name": "Опубликован"}  # Пользовательский статус
+            ]
+        }
+        schema_with_system_statuses = DatasetSchema(schema_dict, test_code)
+        
+        # Мокаем реестр чтобы вернуть нашу схему со статусами
+        with patch('b3sdk.client.DatasetRegistry.get_schema', return_value=schema_with_system_statuses):
+            dataset = self.client.dataset(test_code)
+            
+            # Act - создаем датасет
+            result = dataset.platform.create()
+        
+        # Assert - операция должна быть успешной
+        # Системные статусы не должны вызывать конфликт
+        self.assertTrue(result.success, 
+                       f"Создание должно быть успешным. Сообщение: {result.message}")
+        
+        # Cleanup - удаляем созданный тестовый датасет
+        self._delete_dataset_via_universal_api(test_code)
+    
     def test_platform_create_with_invalid_schema(self):
         """Platform.create() возвращает ошибку для невалидной схемы."""
-        # TODO: Реализовать после добавления тестовой схемы с ошибками
-        pass
+        # Arrange - создаем невалидную схему
+        from unittest.mock import patch
+        
+        test_code = f"invalid_test_{int(time.time())}"
+        invalid_schema = self._create_test_schema(test_code, invalid=True)
+        
+        # Мокаем реестр чтобы вернуть невалидную схему
+        with patch('b3sdk.client.DatasetRegistry.get_schema', return_value=invalid_schema):
+            dataset = self.client.dataset(test_code)
+            
+            # Act - пытаемся создать датасет с невалидной схемой
+            result = dataset.platform.create()
+        
+        # Assert - операция должна провалиться
+        self.assertIsInstance(result, self.PlatformOperationResult)
+        self.assertFalse(result.success, 
+                        f"Создание с невалидной схемой должно провалиться. Получено: {result.message}")
+        self.assertEqual(result.operation, "create")
+        
+        # Проверяем что в сообщении есть указание на ошибку валидации
+        self.assertTrue(
+            any(word in result.message.lower() for word in ["validation", "invalid", "error", "failed"]),
+            f"Сообщение должно указывать на ошибку валидации. Получено: {result.message}"
+        )
     
     # ========== Тесты валидации схемы (validate) ==========
     
@@ -372,11 +584,73 @@ class TestPlatformAPI(unittest.TestCase):
         self.assertTrue(result.is_valid, f"Схема должна быть валидной. Ошибки: {[e.message for e in result.errors]}")
         self.assertEqual(len(result.errors), 0, "Не должно быть ошибок валидации")
     
-    @unittest.skip("Требуется специальная схема с ошибками для тестирования")
+    def test_platform_validate_with_warnings_and_existing(self):
+        """Platform.validate() корректно обрабатывает предупреждения и existing_objects."""
+        # Arrange - сначала создаем датасет
+        dataset = self._get_test_dataset("test_b3sdk_simple")
+        create_result = dataset.platform.create()
+        
+        # Убеждаемся что датасет создан
+        if not create_result.success:
+            self.skipTest(f"Не удалось создать датасет для теста: {create_result.message}")
+        
+        # Даем время на синхронизацию
+        self._wait_for_sync()
+        
+        # Act - валидируем уже существующий датасет
+        validation_result = dataset.platform.validate()
+        
+        # Assert
+        self.assertIsInstance(validation_result, self.ValidationResult)
+        
+        # Схема должна быть валидной даже если датасет существует
+        self.assertTrue(validation_result.is_valid, 
+                       "Валидация должна быть успешной для существующего датасета")
+        
+        # Проверяем что existing_datasets содержит наш датасет
+        if hasattr(validation_result, 'existing_datasets') and validation_result.existing_datasets:
+            self.assertIn("test_b3sdk_simple", validation_result.existing_datasets,
+                         "Существующий датасет должен быть в списке existing_datasets")
+        
+        # Предупреждения могут быть, но не должны влиять на валидность
+        if hasattr(validation_result, 'warnings') and validation_result.warnings:
+            print(f"Получены предупреждения при валидации: {validation_result.warnings}")
+    
     def test_platform_validate_invalid_schema(self):
         """Platform.validate() возвращает ошибки для некорректной схемы."""
-        # TODO: Реализовать после добавления тестовой схемы с ошибками
-        pass
+        # Arrange - создаем невалидную схему
+        from unittest.mock import patch
+        
+        test_code = f"invalid_validate_{int(time.time())}"
+        invalid_schema = self._create_test_schema(test_code, invalid=True)
+        
+        # Мокаем реестр чтобы вернуть невалидную схему
+        with patch('b3sdk.client.DatasetRegistry.get_schema', return_value=invalid_schema):
+            dataset = self.client.dataset(test_code)
+            
+            # Act - валидируем невалидную схему
+            result = dataset.platform.validate()
+        
+        # Assert
+        self.assertIsInstance(result, self.ValidationResult)
+        self.assertFalse(result.is_valid, 
+                        "Валидация невалидной схемы должна провалиться")
+        
+        # Проверяем что есть ошибки
+        self.assertGreater(len(result.errors), 0, 
+                          "Должна быть хотя бы одна ошибка валидации")
+        
+        # Проверяем структуру ошибок
+        for error in result.errors:
+            self.assertIsInstance(error, self.ValidationError)
+            self.assertTrue(hasattr(error, 'field'))
+            self.assertTrue(hasattr(error, 'message'))
+            self.assertTrue(hasattr(error, 'code'))
+        
+        # Проверяем get_error_summary
+        error_summary = result.get_error_summary()
+        self.assertIsInstance(error_summary, str)
+        self.assertGreater(len(error_summary), 0)
     
     # ========== Тесты обработки ошибок ==========
     
