@@ -64,11 +64,20 @@ class DatasetRepository:
             DatasetPlatformAPI для операций с платформой
         """
         if self._platform_api is None:
-            from b3sdk.core.platform import DatasetPlatformAPI
+            from b3sdk.core.platform import DatasetPlatformAPI, PortalBuilderAdapter
+            from b3sdk.core.dataset_registry import DatasetRegistry
+            
+            # Создаем адаптер для Portal Builder
+            adapter = PortalBuilderAdapter(
+                transport=self.transport,
+                api_prefix="/api/portal-builder"
+            )
+            
+            # Создаем platform API
             self._platform_api = DatasetPlatformAPI(
-                dataset_code=self.dataset_code,
-                schema=self._schema,
-                transport=self.transport
+                adapter=adapter,
+                dataset_registry=DatasetRegistry,
+                dataset_code=self.dataset_code
             )
         return self._platform_api
     
