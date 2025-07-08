@@ -13,6 +13,7 @@ PortalBuilderAdapter - Anti-Corruption Layer для изоляции Portal Buil
 - YAGNI: только необходимые методы для текущих требований
 """
 import logging
+import json
 from typing import Dict, List, Any, Optional
 from requests import HTTPError, ConnectionError, Timeout
 
@@ -213,6 +214,11 @@ class PortalBuilderAdapter:
             
             # Преобразуем и отправляем
             request_body = self._transform_to_portal_format(schema)
+            
+            # Дополнительный отладочный вывод перед импортом
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(f"Importing schema for dataset '{schema.dataset_code}'...")
+                
             response = self._make_request("POST", "import_schema/", request_body)
             
             # Извлекаем информацию о созданных сущностях
@@ -256,22 +262,30 @@ class PortalBuilderAdapter:
             }
         }
         """
-        # Получаем словарь схемы (создаем копию чтобы не модифицировать оригинал)
-        schema_dict = schema.to_dict().copy()
+        # Получаем полную схему со статусами
+        full_schema = schema.get_full_schema()
         
-        # Извлекаем статусы если они есть (из копии)
-        statuses = schema_dict.pop("statuses", [])
+        # Получаем информацию только о текущем датасете
+        dataset_info = schema.to_dict()
         
         # Формируем результат с правильной структурой
         result = {
             "schema": {
-                "datasets": [schema_dict]
+                "datasets": [dataset_info]
             }
         }
         
-        # Добавляем статусы если есть
-        if statuses:
-            result["schema"]["statuses"] = statuses
+        # Добавляем статусы из полной схемы если они есть
+        if "statuses" in full_schema:
+            result["schema"]["statuses"] = full_schema["statuses"]
+            
+        # Отладочный вывод для анализа структуры запроса
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(f"Transformed schema for Portal Builder: {json.dumps(result, indent=2, ensure_ascii=False)}")
+            if "statuses" in result["schema"]:
+                logger.debug(f"Found {len(result['schema']['statuses'])} statuses in schema")
+            else:
+                logger.debug("No statuses found in schema")
             
         return result
         
@@ -395,6 +409,11 @@ class PortalBuilderAdapter:
             # Формируем полный путь
             url = f"{self._api_prefix}/{endpoint}"
             
+            # Отладочный вывод запроса
+            if logger.isEnabledFor(logging.DEBUG) and json_data:
+                logger.debug(f"Request to {method} {url}:")
+                logger.debug(f"Request body: {json.dumps(json_data, indent=2, ensure_ascii=False)}")
+            
             # Выполняем запрос через транспорт
             response = self._transport.request(
                 method=method,
@@ -432,7 +451,13 @@ class PortalBuilderAdapter:
                     raise RuntimeError(f"Platform internal error (HTTP {status_code})")
                     
                 # Успешный ответ - возвращаем JSON
-                return response.get('json', {})
+                result = response.get('json', {})
+                
+                # Отладочный вывод ответа
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.debug(f"Response from {url}: {json.dumps(result, indent=2, ensure_ascii=False)}")
+                    
+                return result
             
             # Если это просто данные - возвращаем как есть
             return response

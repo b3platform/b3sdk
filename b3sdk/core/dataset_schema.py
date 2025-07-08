@@ -220,3 +220,16 @@ class DatasetSchema:
             Словарь с полной информацией о датасете
         """
         return self._get_dataset_info()
+    
+    def get_full_schema(self) -> Dict[str, Any]:
+        """
+        Возвращает полную схему включая статусы, модель и другие элементы.
+        
+        Returns:
+            Полный словарь схемы Big3 со всеми элементами
+            
+        Note:
+            Используется для Platform API при импорте схемы в Portal Builder.
+            Portal Builder требует статусы на верхнем уровне схемы.
+        """
+        return self._schema
