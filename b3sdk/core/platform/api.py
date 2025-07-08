@@ -123,31 +123,8 @@ class DatasetPlatformAPI:
                 # Если проверка не удалась - продолжаем с созданием (graceful degradation)
                 logger.warning(f"Failed to check existence, proceeding with creation: {e}")
             
-            # 3. Валидируем схему
-            validation_result = self._adapter._validate_schema(schema)
-            if not validation_result.is_valid:
-                # Возвращаем ошибку с деталями валидации
-                error_summary = validation_result.get_error_summary(max_errors=3)
-                return PlatformOperationResult(
-                    success=False,
-                    message=f"Schema validation failed: {error_summary}",
-                    operation="create",
-                    dataset_code=self._dataset_code
-                )
-            
-            # 4. Регистрируем схему
-            result = self._adapter._register_schema(schema)
-            
-            # 5. Формируем успешное сообщение
-            entities_info = self._extract_entities_info(result)
-            message = self._build_success_message(entities_info)
-            
-            return PlatformOperationResult(
-                success=True,
-                message=message,
-                operation="create",
-                dataset_code=self._dataset_code
-            )
+            # 3. Регистрируем схему (адаптер сам проверит валидацию)
+            return self._adapter._register_schema(schema)
             
         except Exception as e:
             # Обработка неожиданных ошибок
@@ -217,40 +194,6 @@ class DatasetPlatformAPI:
         if not schema:
             raise ValueError(f"Dataset {self._dataset_code} not found in registry")
         return schema
-    
-    def _build_success_message(self, entities_info: str) -> str:
-        """Построить информативное сообщение об успехе.
-        
-        Args:
-            entities_info: Информация о созданных сущностях
-            
-        Returns:
-            Отформатированное сообщение
-        """
-        if entities_info:
-            return f"Dataset {self._dataset_code} created successfully: {entities_info}"
-        else:
-            return f"Dataset {self._dataset_code} created successfully"
-    
-    def _extract_entities_info(self, result: dict) -> str:
-        """Извлечь информацию о созданных сущностях из результата.
-        
-        Args:
-            result: Результат от адаптера
-            
-        Returns:
-            Строка с информацией о созданных сущностях
-        """
-        created = result.get("created", [])
-        updated = result.get("updated", [])
-        
-        parts = []
-        if created:
-            parts.append(f"{len(created)} entities created")
-        if updated:
-            parts.append(f"{len(updated)} entities updated")
-            
-        return ", ".join(parts) if parts else ""
     
     def _sanitize_error_message(self, error: str) -> str:
         """Очистить сообщение об ошибке от технических деталей.

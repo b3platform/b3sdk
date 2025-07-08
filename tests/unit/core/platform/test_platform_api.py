@@ -101,15 +101,13 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         # Arrange
         self.mock_adapter._check_exists.return_value = False
         
-        # Mock успешной валидации
-        validation_result = ValidationResult(is_valid=True)
-        self.mock_adapter._validate_schema.return_value = validation_result
-        
         # Mock успешного создания
-        register_result = {
-            "created": ["entity1", "entity2"],
-            "updated": ["entity3"]
-        }
+        register_result = PlatformOperationResult(
+            success=True,
+            message="Dataset 'Test Dataset' created successfully (2 views, 1 form)",
+            operation="create",
+            dataset_code="TEST_DATASET"
+        )
         self.mock_adapter._register_schema.return_value = register_result
         
         # Act
@@ -120,12 +118,9 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertEqual(result.operation, "create")
         self.assertIn("created successfully", result.message)
-        self.assertIn("2 entities created", result.message)
-        self.assertIn("1 entities updated", result.message)
         
         # Проверяем вызовы
         self.mock_adapter._check_exists.assert_called_once_with("TEST_DATASET")
-        self.mock_adapter._validate_schema.assert_called_once_with(self.mock_schema)
         self.mock_adapter._register_schema.assert_called_once_with(self.mock_schema)
     
     def test_create_returns_error_for_invalid_schema(self):
@@ -133,15 +128,14 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         # Arrange
         self.mock_adapter._check_exists.return_value = False
         
-        # Mock невалидной схемы
-        errors = [
-            ValidationError(field="name", message="Field is required", code="required"),
-            ValidationError(field="type", message="Invalid type", code="invalid_type"),
-            ValidationError(field="status", message="Unknown status", code="unknown_value"),
-            ValidationError(field="id", message="Must be unique", code="unique_constraint")
-        ]
-        validation_result = ValidationResult(is_valid=False, errors=errors)
-        self.mock_adapter._validate_schema.return_value = validation_result
+        # Mock ошибки валидации
+        register_result = PlatformOperationResult(
+            success=False,
+            message="Schema validation failed: name: Field is required; type: Invalid type",
+            operation="create",
+            dataset_code="TEST_DATASET"
+        )
+        self.mock_adapter._register_schema.return_value = register_result
         
         # Act
         result = self.api.create()
@@ -153,11 +147,9 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         self.assertIn("Schema validation failed", result.message)
         self.assertIn("name: Field is required", result.message)
         self.assertIn("type: Invalid type", result.message)
-        self.assertIn("status: Unknown status", result.message)
-        self.assertIn("and 1 more error", result.message)
         
-        # Проверяем что создание не вызывалось
-        self.mock_adapter._register_schema.assert_not_called()
+        # Проверяем что создание вызывалось
+        self.mock_adapter._register_schema.assert_called_once()
     
     def test_create_gracefully_handles_existence_check_failure(self):
         """create() продолжает создание если проверка существования не удалась."""
@@ -165,10 +157,14 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         # Проверка существования падает
         self.mock_adapter._check_exists.side_effect = Exception("Network timeout")
         
-        # Но валидация и создание успешны
-        validation_result = ValidationResult(is_valid=True)
-        self.mock_adapter._validate_schema.return_value = validation_result
-        self.mock_adapter._register_schema.return_value = {"created": ["entity1"]}
+        # Но создание успешно
+        register_result = PlatformOperationResult(
+            success=True,
+            message="Dataset created successfully",
+            operation="create",
+            dataset_code="TEST_DATASET"
+        )
+        self.mock_adapter._register_schema.return_value = register_result
         
         # Act
         result = self.api.create()
@@ -184,8 +180,6 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         """create() возвращает user-friendly сообщение для ошибок аутентификации."""
         # Arrange
         self.mock_adapter._check_exists.return_value = False
-        validation_result = ValidationResult(is_valid=True)
-        self.mock_adapter._validate_schema.return_value = validation_result
         
         # Mock ошибки аутентификации
         self.mock_adapter._register_schema.side_effect = Exception("401 Unauthorized: Invalid token")
@@ -203,8 +197,6 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         """create() возвращает user-friendly сообщение для сетевых ошибок."""
         # Arrange
         self.mock_adapter._check_exists.return_value = False
-        validation_result = ValidationResult(is_valid=True)
-        self.mock_adapter._validate_schema.return_value = validation_result
         
         # Mock сетевой ошибки
         self.mock_adapter._register_schema.side_effect = Exception("Network connection timeout")
@@ -345,25 +337,6 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         self.assertEqual(len(result), 200)
         self.assertTrue(result.endswith("..."))
     
-    def test_extract_entities_info_formats_correctly(self):
-        """_extract_entities_info правильно форматирует информацию."""
-        # Arrange
-        test_cases = [
-            ({"created": ["a", "b"], "updated": ["c"]}, "2 entities created, 1 entities updated"),
-            ({"created": ["a"]}, "1 entities created"),
-            ({"updated": ["a", "b"]}, "2 entities updated"),
-            ({}, ""),
-            ({"created": [], "updated": []}, "")
-        ]
-        
-        for result_dict, expected in test_cases:
-            with self.subTest(result=result_dict):
-                # Act
-                info = self.api._extract_entities_info(result_dict)
-                
-                # Assert
-                self.assertEqual(info, expected)
-
 
 if __name__ == "__main__":
     unittest.main()
