@@ -211,3 +211,12 @@ class DatasetSchema:
             "enum": str
         }
         return type_mapping.get(type_string, str)  # По умолчанию str
+    
+    def to_dict(self) -> Dict[str, Any]:
+        """
+        Возвращает словарь с информацией о датасете для экспорта.
+        
+        Returns:
+            Словарь с полной информацией о датасете
+        """
+        return self._get_dataset_info()

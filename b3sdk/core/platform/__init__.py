@@ -8,9 +8,11 @@ from .types import (
     ValidationError,
     ValidationResult
 )
+from .adapter import PortalBuilderAdapter
 
 __all__ = [
     "PlatformOperationResult",
     "ValidationError", 
-    "ValidationResult"
+    "ValidationResult",
+    "PortalBuilderAdapter"
 ]
