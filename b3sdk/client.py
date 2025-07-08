@@ -40,6 +40,27 @@ class B3Client:
     
     Основной интерфейс для выполнения операций с datasets,
     управления интеграциями и обработки событий.
+    
+    Examples:
+        # Platform operations
+        client = B3Client.from_token("https://api.big3.ru", "your_token")
+        
+        # Проверка существования всех датасетов
+        for code in ['USERS', 'ORDERS', 'PRODUCTS']:
+            dataset = client.dataset(code)
+            exists = dataset.platform.exists()
+            print(f"{code}: {'существует' if exists else 'не найден'}")
+        
+        # Создание недостающих датасетов
+        dataset = client.dataset('USERS')
+        result = dataset.platform.create()
+        if result.success:
+            print(result.message)
+        
+        # Валидация схемы датасета
+        validation = dataset.platform.validate()
+        if not validation.is_valid:
+            print(validation.get_error_summary())
     """
     
     def __init__(
@@ -128,6 +149,23 @@ class B3Client:
         Example:
             >>> # Схема должна быть в ./datasets/ или ~/datasets/
             >>> territories = client.dataset("territories")
+            >>> 
+            >>> # Доступ к Platform API через property
+            >>> dataset = client.dataset("users")
+            >>> 
+            >>> # Проверить существование в платформе
+            >>> if dataset.platform.exists():
+            ...     print("Dataset exists in platform")
+            >>> 
+            >>> # Создать датасет в платформе (идемпотентно)
+            >>> result = dataset.platform.create()
+            >>> print(result.message)
+            >>> 
+            >>> # Валидировать схему датасета
+            >>> validation = dataset.platform.validate()
+            >>> if not validation.is_valid:
+            ...     for error in validation.errors:
+            ...         print(f"{error.field}: {error.message}")
         """
         # Проверяем что model_name не используется
         if model_name is not None:

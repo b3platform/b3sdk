@@ -60,7 +60,7 @@ class TestPlatformAPI(unittest.TestCase):
                 ValidationError
             )
             
-            self.client = B3Client(use_mock=True)
+            self.client = B3Client.from_token("http://mock.api", "test_token", use_mock=True)
             # Сохраняем классы для использования в тестах
             self.DatasetPlatformAPI = DatasetPlatformAPI
             self.PlatformOperationResult = PlatformOperationResult
@@ -73,7 +73,7 @@ class TestPlatformAPI(unittest.TestCase):
     
     def _get_test_dataset(self, name="USERS"):
         """Получить тестовый датасет."""
-        return self.client.datasets.get(name)
+        return self.client.dataset(name)
     
     # ========== Тесты проверки существования (exists) ==========
     
