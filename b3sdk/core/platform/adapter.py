@@ -71,7 +71,14 @@ class PortalBuilderAdapter:
             # Обрабатываем ответ
             if isinstance(response, dict):
                 results = response.get("results", [])
-                return any(item.get("code") == dataset_code for item in results)
+                found = any(item.get("code") == dataset_code for item in results)
+                
+                # Если не найдено через универсальный API, проверяем через Portal Builder
+                if not found:
+                    logger.debug(f"Dataset {dataset_code} not found in universal API, checking Portal Builder")
+                    return self._check_exists_via_portal_builder(dataset_code)
+                    
+                return found
             
             return False
             
@@ -86,6 +93,8 @@ class PortalBuilderAdapter:
                 
             # Другие ошибки - пробуем fallback на Portal Builder API
             logger.warning(f"Falling back to Portal Builder API due to: {e}")
+            
+            # Всегда делаем fallback на Portal Builder для надежности
             return self._check_exists_via_portal_builder(dataset_code)
             
     def _check_exists_via_portal_builder(self, dataset_code: str) -> bool:
@@ -93,11 +102,13 @@ class PortalBuilderAdapter:
         try:
             # Минимальная схема для check_existence
             check_schema = {
-                "datasets": [{
-                    "code": dataset_code,
-                    "name": "Check",
-                    "attributes": []
-                }]
+                "schema": {
+                    "datasets": [{
+                        "code": dataset_code,
+                        "name": "Check",
+                        "attributes": []
+                    }]
+                }
             }
             
             response = self._make_request(
