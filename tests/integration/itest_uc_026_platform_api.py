@@ -822,7 +822,7 @@ class TestPlatformAPI(unittest.TestCase):
             
         # Также проверяем санитизацию через Platform API
         # Используем реальный датасет, но с некорректной операцией
-        dataset = self._get_test_dataset("test_b3sdk_simple")
+        dataset = self._get_test_dataset("test_b3sdk")
         
         # Мокаем ошибку в адаптере для проверки санитизации
         original_check = dataset.platform._adapter._check_exists
@@ -863,9 +863,9 @@ class TestPlatformAPI(unittest.TestCase):
                 use_mock=False
             )
             
-            # Act - пытаемся создать датасет (а не проверить существование)
+            # Act - пытаемся создать датасет (используем существующую схему test_b3sdk)
             # create() вызовет ошибку быстрее чем exists() с fallback
-            dataset = bad_client.dataset("test_b3sdk_simple")
+            dataset = bad_client.dataset("test_b3sdk")
             result = dataset.platform.create()
             
             # Assert - проверяем что получили корректное сообщение об ошибке
@@ -885,7 +885,7 @@ class TestPlatformAPI(unittest.TestCase):
     def test_result_types_are_immutable(self):
         """Результаты операций должны быть immutable (frozen dataclasses)."""
         # Arrange
-        dataset = self._get_test_dataset("test_b3sdk_simple")
+        dataset = self._get_test_dataset("test_b3sdk")
         
         # Act - используем реальный API
         result = dataset.platform.create()
@@ -908,7 +908,7 @@ class TestPlatformAPI(unittest.TestCase):
         # с моками для проверки fallback логики.
         
         # Arrange
-        dataset = self._get_test_dataset("test_b3sdk_simple")
+        dataset = self._get_test_dataset("test_b3sdk")
         
         # Act - проверяем что exists работает в любом случае
         result = dataset.platform.exists()
