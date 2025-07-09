@@ -88,16 +88,8 @@ class DatasetPlatformAPI:
         try:
             schema = self._get_schema()
             
-            # Быстрая проверка через универсальный API
-            if self._adapter._check_exists(schema.dataset_code):
-                return PlatformOperationResult(
-                    success=True,
-                    message=f"Dataset {self._dataset_code} already exists in platform",
-                    operation="create",
-                    dataset_code=self._dataset_code
-                )
-            
-            # Создаем через Portal Builder
+            # Импортируем схему через Portal Builder
+            # Операция идемпотентна - работает как для новых, так и для существующих датасетов
             return self._adapter._register_schema(schema)
             
         except Exception as e:

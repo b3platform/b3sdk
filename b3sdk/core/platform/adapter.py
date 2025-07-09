@@ -224,24 +224,16 @@ class PortalBuilderAdapter:
             # Извлекаем информацию о созданных сущностях
             entities_info = self._extract_entities_info(response)
             
+            # Формируем сообщение об успешном импорте
             return PlatformOperationResult(
                 success=True,
-                message=f"Dataset '{schema.dataset_name}' created successfully ({entities_info})",
+                message=f"Dataset '{schema.dataset_name}' imported successfully ({entities_info})",
                 operation="create",
                 dataset_code=schema.dataset_code
             )
             
         except Exception as e:
             error_msg = str(e).lower()
-            
-            # Если датасет уже существует - это успех для идемпотентности
-            if "dataset already exists" in error_msg:
-                return PlatformOperationResult(
-                    success=True,
-                    message=f"Dataset '{schema.dataset_name}' already exists",
-                    operation="create",
-                    dataset_code=schema.dataset_code
-                )
             
             # Другие ошибки
             return PlatformOperationResult(
@@ -348,39 +340,36 @@ class PortalBuilderAdapter:
         return result
         
     def _extract_entities_info(self, response_data: dict) -> str:
-        """Извлечь информацию о созданных сущностях.
+        """Извлечь информацию об импортированных сущностях.
         
-        Из ответа Portal Builder извлекаем:
-        - Количество созданных views
-        - Количество созданных forms  
-        - Другие сущности
+        Обрабатывает ответ формата: {'action': 'import', 'imported': {...}}
         
         Returns:
-            Например: "3 views, 2 forms"
+            Например: "3 datasets, 5 attributes, 2 statuses"
         """
         if not isinstance(response_data, dict):
-            return "entities created"
+            return "entities processed"
             
-        # Portal Builder возвращает информацию о созданных объектах
-        created = response_data.get("created", {})
-        updated = response_data.get("updated", {})
-        
+        # Проверяем, что это ответ импорта
+        if response_data.get("action") != "import":
+            return "operation completed"
+            
+        # Извлекаем информацию об импортированных сущностях
+        imported = response_data.get("imported", {})
+        if not imported:
+            return "schema imported (no entities)"
+            
+        # Формируем список импортированных сущностей
         parts = []
-        
-        # Подсчитываем созданные
-        for entity_type, count in created.items():
-            if count > 0:
+        for entity_type, count in imported.items():
+            # Защита от некорректных данных
+            if isinstance(count, int) and count > 0:
                 parts.append(f"{count} {entity_type}")
-                
-        # Подсчитываем обновленные
-        for entity_type, count in updated.items():
-            if count > 0:
-                parts.append(f"{count} {entity_type} updated")
                 
         if parts:
             return ", ".join(parts)
         else:
-            return "dataset registered"
+            return "schema imported"
             
     def _make_request(self, method: str, endpoint: str, json_data: dict = None) -> dict:
         """
