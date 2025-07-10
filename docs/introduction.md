@@ -44,7 +44,7 @@ results = territories.filter(
 cities_and_towns = territories.filter(type__in=["city", "town"]).execute()
 ```
 
-### Интеграция с Portal Builder
+### Управление наборами данных
 
 ```python
 # Автоматическое управление наборами данных в Платформе Б3
