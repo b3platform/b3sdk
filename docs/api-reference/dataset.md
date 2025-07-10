@@ -351,7 +351,17 @@ for field in fields:
 
 ## Platform Dataset API
 
-`DatasetRepository` предоставляет Platform Dataset API через свойство `platform`. Этот API позволяет управлять наборами данных на платформе Portal Builder — создавать наборы данных в платформе, проверять их существование и валидировать их структуру.
+`DatasetRepository` предоставляет Platform Dataset API через свойство `platform`. Этот API позволяет управлять наборами данных на платформе Portal Builder — создавать наборы данных в платформе, проверять их существование и валидировать структуру.
+
+### Концепция Portal Builder
+
+Portal Builder — это компонент платформы Big3, отвечающий за управление структурой наборов данных. Прежде чем работать с данными через SDK, необходимо:
+
+1. **Создать схему набора данных** — JSON-файл с описанием структуры (поля, типы, валидация)
+2. **Разместить схему в файловой системе** — в директориях, указанных в `B3SDK_DATASET_PATHS`
+3. **Зарегистрировать набор данных на платформе** — используя методы Platform Dataset API
+
+Только после регистрации набора данных на платформе можно выполнять CRUD операции с данными.
 
 ### platform
 
@@ -364,7 +374,7 @@ def platform(self) -> DatasetPlatformAPI
 
 #### Возвращает
 
-`DatasetPlatformAPI` — объект для выполнения операций со схемами на платформе.
+`DatasetPlatformAPI` — объект для выполнения операций с наборами данных на платформе.
 
 #### Доступные методы
 
@@ -384,21 +394,39 @@ def exists(self) -> bool
 
 `bool` — `True` если набор данных существует, `False` если нет.
 
+#### Исключения
+
+| Исключение | Когда возникает |
+|------------|-----------------|
+| `RuntimeError` | При ошибке проверки существования (сетевые проблемы, ошибки авторизации) |
+| `ValueError` | Если схема набора данных не найдена в локальном реестре |
+
 #### Примеры
 
 ```python
-# Проверка перед созданием
+# Получаем репозиторий для работы с набором данных "territories"
 territories = client.dataset("territories")
 
+# Простая проверка существования
 if territories.platform.exists():
     print("Набор данных уже существует в платформе")
 else:
     print("Набор данных отсутствует, можно создавать")
     
-# Условное создание
-if not territories.platform.exists():
-    result = territories.platform.create()
-    print(result.message)
+# Условное создание с обработкой исключений
+try:
+    if not territories.platform.exists():
+        # Набор данных не существует, создаём его
+        result = territories.platform.create()
+        print(f"Результат создания: {result.message}")
+except ValueError as e:
+    # Схема не найдена в локальном реестре
+    print(f"Ошибка: {e}")
+    print("Проверьте наличие файла схемы в B3SDK_DATASET_PATHS")
+except RuntimeError as e:
+    # Проблемы с сетью или авторизацией
+    print(f"Ошибка проверки: {e}")
+    print("Проверьте подключение к платформе и права доступа")
 ```
 
 ### platform.create
@@ -417,10 +445,18 @@ def create(self) -> PlatformOperationResult
 - `operation: str` — тип операции ("create")
 - `dataset_code: str` — код набора данных
 
+#### Исключения
+
+| Исключение | Когда возникает |
+|------------|-----------------|
+| `ValueError` | Если схема набора данных не найдена в локальном реестре |
+
+> **Примечание**: Сетевые и другие ошибки не выбрасывают исключения, а возвращаются в виде `PlatformOperationResult` с `success=False`.
+
 #### Примеры
 
 ```python
-# Создание набора данных
+# Базовое создание набора данных
 territories = client.dataset("territories")
 result = territories.platform.create()
 
@@ -429,28 +465,45 @@ if result.success:
 else:
     print(f"✗ Ошибка: {result.message}")
 
-# Идемпотентность - безопасно вызывать повторно
-result1 = territories.platform.create()  # Создаст набор данных
-result2 = territories.platform.create()  # Обновит существующий
-# Оба вызова вернут success=True
+# Идемпотентность операции - безопасно вызывать повторно
+result1 = territories.platform.create()  # Создаст набор данных, если его нет
+result2 = territories.platform.create()  # Обновит схему, если набор существует
+# Оба вызова вернут success=True при успешном выполнении
 
-# Обработка различных сценариев
+# Полная обработка с проверкой схемы
 products = client.dataset("products")
-result = products.platform.create()
 
-if result.success:
-    if "created" in result.message.lower():
-        print("Новый набор данных успешно создан")
-    elif "updated" in result.message.lower():
-        print("Существующий набор данных обновлен")
-else:
-    # Обработка ошибок
-    if "authentication" in result.message.lower():
-        print("Проблема с авторизацией")
-    elif "network" in result.message.lower():
-        print("Сетевая ошибка")
+try:
+    # Пытаемся создать набор данных
+    result = products.platform.create()
+    
+    if result.success:
+        # Анализируем тип выполненной операции
+        if "created" in result.message.lower():
+            print("✓ Новый набор данных успешно создан")
+        elif "updated" in result.message.lower():
+            print("✓ Существующий набор данных обновлен")
+        else:
+            print(f"✓ Операция выполнена: {result.message}")
+            
+        # Теперь можно работать с данными
+        product = products.create({
+            "name": "Ноутбук",
+            "price": 75000
+        })
     else:
-        print(f"Ошибка: {result.message}")
+        # Анализируем тип ошибки по сообщению
+        if "authentication" in result.message.lower():
+            print("✗ Проблема с авторизацией. Проверьте токен.")
+        elif "network" in result.message.lower():
+            print("✗ Сетевая ошибка. Проверьте подключение.")
+        else:
+            print(f"✗ Ошибка: {result.message}")
+            
+except ValueError as e:
+    # Схема не найдена в локальном реестре
+    print(f"✗ Схема не найдена: {e}")
+    print("Убедитесь, что файл products_dataset.json существует")
 ```
 
 ### platform.validate
@@ -473,10 +526,18 @@ def validate(self) -> ValidationResult
 - `message: str` — описание ошибки
 - `code: str` — код ошибки для программной обработки
 
+#### Исключения
+
+| Исключение | Когда возникает |
+|------------|-----------------|
+| `ValueError` | Если схема набора данных не найдена в локальном реестре |
+
+> **Примечание**: Другие ошибки (сетевые, валидации) не выбрасывают исключения, а возвращаются в виде `ValidationResult` с `is_valid=False`.
+
 #### Примеры
 
 ```python
-# Простая валидация
+# Простая валидация схемы
 territories = client.dataset("territories")
 validation = territories.platform.validate()
 
@@ -487,85 +548,198 @@ else:
     for error in validation.errors:
         print(f"  - {error.field}: {error.message}")
 
-# Проверка перед созданием
+# Полный процесс валидации перед созданием
 products = client.dataset("products")
-validation = products.platform.validate()
 
-if validation.is_valid:
-    # Схема валидна, создаем набор данных
-    result = products.platform.create()
-    print(result.message)
-else:
-    # Есть ошибки, выводим краткую сводку
-    print(f"Ошибки валидации: {validation.get_error_summary()}")
+try:
+    # Сначала валидируем схему
+    validation = products.platform.validate()
     
-    # Или детальный разбор
-    print("\nДетальный список ошибок:")
-    for i, error in enumerate(validation.errors, 1):
-        print(f"{i}. Поле '{error.field}':")
-        print(f"   Ошибка: {error.message}")
-        print(f"   Код: {error.code}")
-
-# Обработка предупреждений
-if validation.warnings:
-    print("\nПредупреждения:")
-    for warning in validation.warnings:
-        print(f"  ⚠ {warning}")
+    if validation.is_valid:
+        print("✓ Схема прошла валидацию")
+        
+        # Схема валидна, можно создавать набор данных
+        result = products.platform.create()
+        if result.success:
+            print(f"✓ {result.message}")
+        else:
+            print(f"✗ Ошибка создания: {result.message}")
+    else:
+        # Обнаружены ошибки валидации
+        print("✗ Схема содержит ошибки:")
+        
+        # Используем встроенный метод для краткой сводки
+        print(f"Сводка: {validation.get_error_summary()}")
+        
+        # Детальный разбор для отладки
+        print("\nДетальный список ошибок:")
+        for i, error in enumerate(validation.errors, 1):
+            print(f"{i}. Поле '{error.field}':")
+            print(f"   Ошибка: {error.message}")
+            print(f"   Код: {error.code}")
+            
+            # Пример исправления для типичных ошибок
+            if error.code == "missing_required_field":
+                print(f"   Совет: Добавьте обязательное поле в схему")
+            elif error.code == "invalid_type":
+                print(f"   Совет: Проверьте тип поля в схеме")
+    
+    # Проверяем предупреждения (необязательные замечания)
+    if validation.warnings:
+        print("\n⚠ Предупреждения (можно игнорировать):")
+        for warning in validation.warnings:
+            print(f"  - {warning}")
+            
+except ValueError as e:
+    # Схема не найдена в локальном реестре
+    print(f"✗ Ошибка загрузки схемы: {e}")
+    print("Проверьте:")
+    print("1. Наличие файла products_dataset.json")
+    print("2. Правильность путей в B3SDK_DATASET_PATHS")
+    print("3. Корректность JSON в файле схемы")
 ```
 
 ### Полный пример работы с Platform Dataset API
 
 ```python
 from b3sdk import B3Client
+from b3sdk.types.exceptions import ValidationError, NotFoundError
 
-# Инициализация клиента
-client = B3Client.from_token("https://api.example.com", "your-token")
+# Инициализация клиента с обработкой ошибок авторизации
+try:
+    client = B3Client.from_token("https://api.example.com", "your-token")
+except Exception as e:
+    print(f"Ошибка подключения: {e}")
+    exit(1)
 
 # Работа с набором данных "products"
 products = client.dataset("products")
 
-# 1. Проверка существования
-if products.platform.exists():
-    print("Набор данных уже существует")
-else:
-    print("Набор данных не найден")
+try:
+    # 1. Проверка существования набора данных
+    print("1. Проверяем существование набора данных...")
+    if products.platform.exists():
+        print("   ✓ Набор данных уже существует на платформе")
+    else:
+        print("   ⚠ Набор данных не найден, требуется создание")
 
-# 2. Валидация схемы
-validation = products.platform.validate()
-if not validation.is_valid:
-    print(f"Схема содержит ошибки: {validation.get_error_summary()}")
-    # Исправляем схему и повторяем...
-else:
-    print("Схема валидна")
-
-# 3. Создание/обновление набора данных
-result = products.platform.create()
-if result.success:
-    print(f"Успех: {result.message}")
+    # 2. Валидация схемы перед созданием
+    print("\n2. Валидируем схему набора данных...")
+    validation = products.platform.validate()
     
-    # Теперь можно работать с данными
-    products.create({
-        "name": "Ноутбук",
-        "price": 75000,
-        "category": "electronics"
-    })
-else:
-    print(f"Ошибка: {result.message}")
+    if not validation.is_valid:
+        print(f"   ✗ Схема содержит ошибки: {validation.get_error_summary()}")
+        # В реальном проекте здесь нужно исправить схему
+        # Для примера просто выводим детали
+        for error in validation.errors[:3]:  # Первые 3 ошибки
+            print(f"     - {error.field}: {error.message}")
+        exit(1)
+    else:
+        print("   ✓ Схема прошла валидацию")
 
-# Типичный сценарий для CI/CD
-def ensure_dataset_exists(dataset_repo):
-    """Убедиться, что набор данных существует в платформе."""
-    if not dataset_repo.platform.exists():
+    # 3. Создание/обновление набора данных на платформе
+    print("\n3. Создаём/обновляем набор данных на платформе...")
+    result = products.platform.create()
+    
+    if result.success:
+        print(f"   ✓ {result.message}")
+        
+        # 4. Теперь можно работать с данными
+        print("\n4. Создаём первую запись...")
+        try:
+            product = products.create({
+                "name": "Ноутбук ThinkPad X1",
+                "price": 75000,
+                "category": "electronics",
+                "in_stock": True
+            })
+            print(f"   ✓ Создан продукт с ID: {product['id']}")
+        except ValidationError as e:
+            print(f"   ✗ Ошибка валидации данных: {e}")
+    else:
+        print(f"   ✗ Ошибка создания: {result.message}")
+        # Анализируем причину
+        if "authentication" in result.message.lower():
+            print("   Совет: Проверьте токен авторизации")
+        elif "network" in result.message.lower():
+            print("   Совет: Проверьте сетевое подключение")
+            
+except ValueError as e:
+    # Схема не найдена в локальном реестре
+    print(f"\n✗ Критическая ошибка: {e}")
+    print("Решение:")
+    print("1. Создайте файл products_dataset.json с описанием схемы")
+    print("2. Поместите его в одну из директорий B3SDK_DATASET_PATHS")
+    print("3. Перезапустите приложение")
+    
+except RuntimeError as e:
+    # Проблемы с платформой
+    print(f"\n✗ Ошибка платформы: {e}")
+    print("Проверьте:")
+    print("- Доступность API платформы")
+    print("- Корректность base_url")
+    print("- Права доступа токена")
+
+
+# Функция для автоматизации в CI/CD
+def ensure_dataset_exists(dataset_repo, verbose=True):
+    """
+    Убедиться, что набор данных существует и готов к использованию.
+    
+    Args:
+        dataset_repo: Репозиторий набора данных
+        verbose: Выводить ли подробные сообщения
+        
+    Returns:
+        bool: True если набор данных готов
+        
+    Raises:
+        RuntimeError: При невозможности создать набор данных
+        ValueError: При отсутствии схемы
+    """
+    dataset_code = dataset_repo.dataset_code
+    
+    try:
+        # Проверяем существование
+        if dataset_repo.platform.exists():
+            if verbose:
+                print(f"✓ {dataset_code}: уже существует")
+            return True
+            
+        # Не существует - пробуем создать
+        if verbose:
+            print(f"⚠ {dataset_code}: создаём...")
+            
         result = dataset_repo.platform.create()
-        if not result.success:
-            raise RuntimeError(f"Failed to create dataset: {result.message}")
-    return True
+        if result.success:
+            if verbose:
+                print(f"✓ {dataset_code}: {result.message}")
+            return True
+        else:
+            raise RuntimeError(f"{dataset_code}: {result.message}")
+            
+    except ValueError as e:
+        # Схема не найдена
+        raise ValueError(f"{dataset_code}: схема не найдена - {e}")
 
-# Использование
-for dataset_code in ["products", "orders", "customers"]:
-    dataset = client.dataset(dataset_code)
-    ensure_dataset_exists(dataset)
-    print(f"✓ Dataset {dataset_code} готов к использованию")
+
+# Пример использования для нескольких наборов данных
+print("\n" + "="*50)
+print("Подготовка всех наборов данных проекта:")
+print("="*50)
+
+datasets_to_prepare = ["products", "orders", "customers", "territories"]
+
+for dataset_code in datasets_to_prepare:
+    try:
+        dataset = client.dataset(dataset_code)
+        ensure_dataset_exists(dataset)
+    except Exception as e:
+        print(f"✗ {dataset_code}: {e}")
+        # В CI/CD здесь можно прервать выполнение
+        # exit(1)
+
+print("\nПодготовка завершена!")
 ```
 
 ## Query методы
