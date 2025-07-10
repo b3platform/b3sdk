@@ -34,8 +34,8 @@ from abc import ABC, abstractmethod
 if TYPE_CHECKING:
     from b3sdk._transport.base import Transport
     
-from b3sdk.types.exceptions import ValidationError
-from b3sdk.types.query_types import (
+from b3sdk._types.exceptions import ValidationError
+from b3sdk._types.query_types import (
     FilterOperator, 
     QueryParam,
     FieldCondition as FieldConditionType,
@@ -709,13 +709,13 @@ class QuerySet:
             if response['status_code'] == 400:
                 error_data = response['json']
                 if 'unknown_field' in error_data.get('error', ''):
-                    from b3sdk.types.exceptions import FieldError
+                    from b3sdk._types.exceptions import FieldError
                     raise FieldError(
                         field=error_data.get('field', 'unknown'),
                         available_fields=error_data.get('available_fields', [])
                     )
                 else:
-                    from b3sdk.types.exceptions import QueryError
+                    from b3sdk._types.exceptions import QueryError
                     raise QueryError(
                         message=error_data.get('error', 'Query error'),
                         problematic_expression=error_data.get('expression', '')

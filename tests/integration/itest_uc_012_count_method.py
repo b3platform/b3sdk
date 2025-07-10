@@ -26,7 +26,7 @@ from typing import Dict, Any, Tuple
 import threading
 
 from b3sdk import B3Client
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     NetworkError,
     B3SDKException,
     NotFoundError
@@ -508,9 +508,9 @@ class TestCountPerformance(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.NotFoundError",
         "unittest.mock.Mock",
         "unittest.mock.patch"
     ],

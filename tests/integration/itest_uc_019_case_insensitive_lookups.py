@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 
 from tests import test_context
 from b3sdk import B3Client
-from b3sdk.types.exceptions import NetworkError, ValidationError, AuthenticationError
+from b3sdk._types.exceptions import NetworkError, ValidationError, AuthenticationError
 
 
 @test_context(
@@ -31,9 +31,9 @@ from b3sdk.types.exceptions import NetworkError, ValidationError, Authentication
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "unittest.TestCase"
     ],
     patterns=["integration", "query-building", "configuration"],
@@ -164,9 +164,9 @@ class CaseInsensitiveLookupsTestBase(unittest.TestCase):
     depends_on=[
         "b3sdk._core.query_builder.QueryBuilder",
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "tests.integration.itest_uc_019_case_insensitive_lookups.CaseInsensitiveLookupsTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -273,9 +273,9 @@ class TestIExactLookup(CaseInsensitiveLookupsTestBase):
     depends_on=[
         "b3sdk._core.query_builder.QueryBuilder",
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "tests.integration.itest_uc_019_case_insensitive_lookups.CaseInsensitiveLookupsTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -345,9 +345,9 @@ class TestIContainsLookup(CaseInsensitiveLookupsTestBase):
     depends_on=[
         "b3sdk._core.query_builder.QueryBuilder",
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "tests.integration.itest_uc_019_case_insensitive_lookups.CaseInsensitiveLookupsTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -407,9 +407,9 @@ class TestIStartsWithLookup(CaseInsensitiveLookupsTestBase):
     depends_on=[
         "b3sdk._core.query_builder.QueryBuilder",
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "tests.integration.itest_uc_019_case_insensitive_lookups.CaseInsensitiveLookupsTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -467,9 +467,9 @@ class TestIEndsWithLookup(CaseInsensitiveLookupsTestBase):
     depends_on=[
         "b3sdk._core.query_builder.QueryBuilder",
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "tests.integration.itest_uc_019_case_insensitive_lookups.CaseInsensitiveLookupsTestBase"
     ],
     patterns=["integration", "query-building"],

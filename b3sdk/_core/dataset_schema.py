@@ -14,8 +14,8 @@ DatasetSchema - инкапсуляция схемы датасета Big3.
 """
 from typing import Dict, List, Any, Optional
 
-from b3sdk.types.field import Field
-from b3sdk.types.exceptions import DatasetFieldValidationError
+from b3sdk._types.field import Field
+from b3sdk._types.exceptions import DatasetFieldValidationError
 
 
 class DatasetSchema:

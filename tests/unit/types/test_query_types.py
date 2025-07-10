@@ -1,5 +1,5 @@
 """
-Тесты для модуля types/query_types.py.
+Тесты для модуля _types/query_types.py.
 
 Проверяют корректность типов, констант и вспомогательных функций
 для query подсистемы.
@@ -7,7 +7,7 @@
 import unittest
 from typing import get_args
 
-from b3sdk.types.query_types import (
+from b3sdk._types.query_types import (
     FilterOperator,
     QueryParam,
     FilterExpression,

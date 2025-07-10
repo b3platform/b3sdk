@@ -11,7 +11,7 @@
 - Цикломатическая сложность < 5 для каждого трансформатора
 """
 from typing import Any, Callable, Dict, List, Optional, Tuple
-from b3sdk.types.query_types import FilterOperator, QueryParam
+from b3sdk._types.query_types import FilterOperator, QueryParam
 
 
 class ValueTransformers:

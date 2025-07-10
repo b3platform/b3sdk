@@ -21,7 +21,7 @@ import os
 import time
 
 from b3sdk.core.dataset_schema import DatasetSchema
-from b3sdk.types.exceptions import SchemaDiscoveryError, SchemaConflictError
+from b3sdk._types.exceptions import SchemaDiscoveryError, SchemaConflictError
 
 
 class DatasetRegistry:

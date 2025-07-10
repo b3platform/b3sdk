@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import Mock
 from tests import test_context
 from b3sdk.core.query_builder import QuerySet
-from b3sdk.types.field import Field
+from b3sdk._types.field import Field
 
 
 @test_context(

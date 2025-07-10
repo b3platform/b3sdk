@@ -31,7 +31,7 @@ from b3sdk._transport.auth.credentials import CredentialsAuthProvider
 from b3sdk._transport.auth.jwt import JWTAuthProvider
 from b3sdk.core.dataset_service import DatasetRepository
 from b3sdk.core.dataset_registry import DatasetRegistry
-from b3sdk.types.exceptions import SchemaNotFoundError
+from b3sdk._types.exceptions import SchemaNotFoundError
 
 
 class B3Client:

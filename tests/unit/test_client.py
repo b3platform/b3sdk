@@ -159,7 +159,7 @@ class TestB3ClientInitialization(BaseUnitTest):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.dataset_schema.DatasetSchema",
-        "b3sdk.types.exceptions.SchemaNotFoundError",
+        "b3sdk._types.exceptions.SchemaNotFoundError",
         "unittest.mock.Mock",
         "unittest.mock.patch",
         "tests.unit.base.BaseUnitTest"
@@ -712,22 +712,22 @@ class TestB3ClientTransportIntegration(BaseUnitTest):
 @test_context(
     purpose="Тестирует создание и использование исключений B3SDK",
     covers=[
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.NotFoundError",
-        "b3sdk.types.exceptions.PermissionError",
-        "b3sdk.types.exceptions.NetworkError"
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.PermissionError",
+        "b3sdk._types.exceptions.NetworkError"
     ],
     depends_on=[
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.NotFoundError",
-        "b3sdk.types.exceptions.PermissionError",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.SchemaValidationError",
-        "b3sdk.types.exceptions.PermissionDeniedError",
-        "b3sdk.types.exceptions.ConfigurationError",
-        "b3sdk.types.exceptions.InitializationError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.PermissionError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.SchemaValidationError",
+        "b3sdk._types.exceptions.PermissionDeniedError",
+        "b3sdk._types.exceptions.ConfigurationError",
+        "b3sdk._types.exceptions.InitializationError",
         "tests.unit.base.BaseUnitTest"
     ],
     patterns=["unit", "validation", "error-handling"],

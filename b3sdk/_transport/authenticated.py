@@ -11,7 +11,7 @@ from typing import Any, Dict, Optional
 import logging
 from .base import Transport
 from .auth.base import AuthProvider
-from ..types.exceptions import AuthenticationError
+from .._types.exceptions import AuthenticationError
 
 logger = logging.getLogger(__name__)
 

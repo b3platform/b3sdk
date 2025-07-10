@@ -20,7 +20,7 @@ except ImportError:
     # Fallback для unittest окружения
     requests = None
 
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     NetworkError, ValidationError, NotFoundError, PermissionError, ServerError
 )
 

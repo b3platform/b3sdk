@@ -21,7 +21,7 @@ import time
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
 from b3sdk import B3Client
-from b3sdk.types.exceptions import NetworkError, ValidationError, AuthenticationError
+from b3sdk._types.exceptions import NetworkError, ValidationError, AuthenticationError
 from tests import test_context
 
 
@@ -30,9 +30,9 @@ from tests import test_context
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "unittest.TestCase"
     ],
     patterns=["integration", "auth", "configuration"],
@@ -514,7 +514,7 @@ class TestCombinedCollectionLookups(CollectionLookupsTestBase):
     covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.ValidationError",
         "b3sdk.client.B3Client",
         "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
     ],
@@ -577,8 +577,8 @@ class TestCollectionLookupsValidation(CollectionLookupsTestBase):
     covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
         "b3sdk.client.B3Client",
         "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
     ],

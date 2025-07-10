@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 
 from b3sdk import B3Client
 from b3sdk.core.query_builder import F
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     NetworkError, 
     ValidationError,
     AuthenticationError
@@ -42,9 +42,9 @@ from tests import test_context
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.F",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "unittest.TestCase",
         "unittest.SkipTest"
     ],
@@ -199,8 +199,8 @@ class FilterTestBase(unittest.TestCase):
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_004_filter_method.FilterTestBase"
     ],
     patterns=["integration", "query-building", "crud"],
@@ -354,7 +354,7 @@ class TestBasicFiltering(FilterTestBase):
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._core.query_builder.F",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_004_filter_method.FilterTestBase",
         "unittest.skip"
     ],
@@ -555,7 +555,7 @@ class TestAdvancedFiltering(FilterTestBase):
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_004_filter_method.FilterTestBase"
     ],
     patterns=["integration", "query-building", "validation"],
@@ -730,7 +730,7 @@ class TestFilterEdgeCases(FilterTestBase):
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "ValueError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_004_filter_method.FilterTestBase",
         "unittest.skip"
     ],

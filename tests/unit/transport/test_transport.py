@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch, MagicMock
 from b3sdk._transport.http import HttpTransport
 from b3sdk import B3Client
 from b3sdk.utils.testing import expected_not_implemented
-from b3sdk.types.exceptions import NotFoundError
+from b3sdk._types.exceptions import NotFoundError
 from tests import test_context
 
 
@@ -226,7 +226,7 @@ class TestB3ClientMockControl(unittest.TestCase):
     covers=["b3sdk.utils.testing.expected_not_implemented"],
     depends_on=[
         "b3sdk.utils.testing.expected_not_implemented",
-        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.NotFoundError",
         "unittest.mock.Mock"
     ],
     patterns=["unit", "error-handling"],

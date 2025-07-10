@@ -663,7 +663,7 @@ except ValueError as e:
 
 ```python
 from b3sdk import B3Client
-from b3sdk.types.exceptions import ValidationError, NotFoundError
+from b3sdk._types.exceptions import ValidationError, NotFoundError
 
 # Инициализация клиента с обработкой ошибок авторизации
 try:
@@ -686,7 +686,7 @@ try:
     # 2. Валидация схемы перед созданием
     print("\n2. Валидируем схему набора данных...")
     validation = products.platform.validate()
-    
+
     if not validation.is_valid:
         print(f"   ✗ Схема содержит ошибки: {validation.get_error_summary()}")
         # В реальном проекте здесь нужно исправить схему
@@ -700,10 +700,10 @@ try:
     # 3. Создание/обновление набора данных на платформе
     print("\n3. Создаём/обновляем набор данных на платформе...")
     result = products.platform.create()
-    
+
     if result.success:
         print(f"   ✓ {result.message}")
-        
+
         # 4. Теперь можно работать с данными
         print("\n4. Создаём первую запись...")
         try:
@@ -723,7 +723,7 @@ try:
             print("   Совет: Проверьте токен авторизации")
         elif "network" in result.message.lower():
             print("   Совет: Проверьте сетевое подключение")
-            
+
 except ValueError as e:
     # Схема не найдена в локальном реестре
     print(f"\n✗ Критическая ошибка: {e}")
@@ -731,7 +731,7 @@ except ValueError as e:
     print("1. Создайте файл products_dataset.json с описанием схемы")
     print("2. Поместите его в одну из директорий B3SDK_DATASET_PATHS")
     print("3. Перезапустите приложение")
-    
+
 except RuntimeError as e:
     # Проблемы с платформой
     print(f"\n✗ Ошибка платформы: {e}")
@@ -758,18 +758,18 @@ def ensure_dataset_exists(dataset_repo, verbose=True):
         ValueError: При отсутствии схемы
     """
     dataset_code = dataset_repo.dataset_code
-    
+
     try:
         # Проверяем существование
         if dataset_repo.platform.exists():
             if verbose:
                 print(f"✓ {dataset_code}: уже существует")
             return True
-            
+
         # Не существует - пробуем создать
         if verbose:
             print(f"⚠ {dataset_code}: создаём...")
-            
+
         result = dataset_repo.platform.create()
         if result.success:
             if verbose:
@@ -777,16 +777,16 @@ def ensure_dataset_exists(dataset_repo, verbose=True):
             return True
         else:
             raise RuntimeError(f"{dataset_code}: {result.message}")
-            
+
     except ValueError as e:
         # Схема не найдена
         raise ValueError(f"{dataset_code}: схема не найдена - {e}")
 
 
 # Пример использования для нескольких наборов данных
-print("\n" + "="*50)
+print("\n" + "=" * 50)
 print("Подготовка всех наборов данных проекта:")
-print("="*50)
+print("=" * 50)
 
 datasets_to_prepare = ["products", "orders", "customers", "territories"]
 
@@ -1106,7 +1106,7 @@ big_moscow = territories.search("Москва").filter(
 
 ```python
 from b3sdk import B3Client, F
-from b3sdk.types.exceptions import ValidationError, NotFoundError
+from b3sdk._types.exceptions import ValidationError, NotFoundError
 
 client = B3Client.from_token("https://api.example.com", "token")
 territories = client.dataset("territories")
@@ -1121,17 +1121,17 @@ try:
         "federal_district": "СФО"
     })
     city_id = new_city['id']
-    
+
     # Чтение
     city = territories.get(city_id)
     print(f"Создан город: {city['name']}")
-    
+
     # Обновление
     territories.update(city_id, {
         "population": 80000,
         "has_university": True
     })
-    
+
     # Поиск похожих городов
     similar_cities = territories.filter(
         type="city",
@@ -1139,12 +1139,12 @@ try:
         federal_district="СФО",
         id__not=city_id
     ).order_by("name").execute()
-    
+
     print(f"Найдено {len(similar_cities)} похожих городов")
-    
+
     # Удаление (если нужно)
     # territories.delete(city_id)
-    
+
 except ValidationError as e:
     print(f"Ошибка валидации: {e.validation_errors}")
 except NotFoundError as e:

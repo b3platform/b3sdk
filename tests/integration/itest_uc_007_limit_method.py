@@ -54,7 +54,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 from tests import test_context
 from b3sdk import B3Client
 from b3sdk.api.query import F
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     NetworkError, 
     ValidationError,
     AuthenticationError,
@@ -73,11 +73,11 @@ from b3sdk.types.exceptions import (
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.NotFoundError",
         "unittest.TestCase"
     ],
     patterns=["integration", "query-building", "configuration"],
@@ -207,11 +207,11 @@ class BaseLimitIntegrationTest(unittest.TestCase):
         "b3sdk.api.query.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.NotFoundError"
     ],
     patterns=["integration", "query-building"],
     ai_hints={
@@ -340,11 +340,11 @@ class TestLimitMethod(BaseLimitIntegrationTest):
         "b3sdk.api.query.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.NotFoundError"
     ],
     patterns=["integration", "query-building"],
     ai_hints={
@@ -497,11 +497,11 @@ class TestLimitChaining(BaseLimitIntegrationTest):
         "b3sdk.api.query.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.NotFoundError"
     ],
     patterns=["integration", "validation", "error-handling"],
     ai_hints={
@@ -632,11 +632,11 @@ class TestLimitErrorHandling(BaseLimitIntegrationTest):
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk._transport.http.HttpTransport",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.NotFoundError"
     ],
     patterns=["integration", "query-building", "performance-testing"],
     ai_hints={

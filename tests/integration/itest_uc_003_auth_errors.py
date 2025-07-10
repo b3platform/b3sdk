@@ -28,7 +28,7 @@ import httpx
 
 from tests import test_context
 from b3sdk import B3Client
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     AuthenticationError,
     NetworkError, 
     ValidationError,
@@ -52,13 +52,13 @@ RATE_LIMIT_KEYWORDS = ["token", "429", "many", "requests"]
 
 @test_context(
     purpose="Тестирует базовую функциональность для проверки ошибок авторизации в B3SDK",
-    covers=["b3sdk.client.B3Client", "b3sdk.types.exceptions"],
+    covers=["b3sdk.client.B3Client", "b3sdk._types.exceptions"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.AuthenticationError",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.InvalidCredentialsError",
+        "b3sdk._types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.InvalidCredentialsError",
         "unittest.mock.Mock",
         "unittest.TestCase",
         "httpx"
@@ -222,7 +222,7 @@ class AuthErrorTestBase(unittest.TestCase):
     covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "tests.integration.itest_uc_003_auth_errors.AuthErrorTestBase"
     ],
     patterns=["integration", "auth", "validation", "error-handling"],
@@ -340,7 +340,7 @@ class TestBasicAuthenticationErrors(AuthErrorTestBase):
     covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "unittest.mock.patch",
         "tests.integration.itest_uc_003_auth_errors.AuthErrorTestBase",
         "httpx.TimeoutException",
@@ -462,7 +462,7 @@ class TestNetworkErrors(AuthErrorTestBase):
     covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "tests.integration.itest_uc_003_auth_errors.AuthErrorTestBase",
@@ -605,7 +605,7 @@ class TestResponseFormatErrors(AuthErrorTestBase):
     covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "tests.integration.itest_uc_003_auth_errors.AuthErrorTestBase",

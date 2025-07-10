@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
 from b3sdk import B3Client, F
-from b3sdk.types.exceptions import ValidationError
+from b3sdk._types.exceptions import ValidationError
 from tests.integration.itest_uc_020_1_method_chaining import MethodChainingTestBase
 from tests import test_context
 
@@ -30,7 +30,7 @@ from tests import test_context
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
     ],
     patterns=["integration", "query-building", "performance-testing"],
@@ -306,7 +306,7 @@ class TestChainingPerformance(MethodChainingTestBase):
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
     ],
     patterns=["integration", "query-building", "validation", "error-handling"],

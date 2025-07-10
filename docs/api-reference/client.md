@@ -299,27 +299,26 @@ def transport(self) -> Transport
 
 ```python
 from b3sdk import B3Client
-from b3sdk.types.exceptions import (
-    DatasetFieldValidationError, 
+from b3sdk._types.exceptions import (
+    DatasetFieldValidationError,
     SchemaNotFoundError,
     NotFoundError
 )
 
 # Инициализация клиента
 with B3Client.from_credentials(
-    base_url="https://api.example.com",
-    username="admin@example.com",
-    password="secure-password"
+        base_url="https://api.example.com",
+        username="admin@example.com",
+        password="secure-password"
 ) as client:
-    
     # Проверка доступных датасетов
     schemas = client.discover_datasets()
     print(f"Доступно {len(schemas)} датасетов")
-    
+
     try:
         # Получение репозитория (требуется схема в ./datasets/territories_dataset.json)
         territories = client.dataset("territories")
-        
+
         # Создание новой записи с автоматической валидацией
         new_city = territories.create({
             "name": "Инновационный",
@@ -328,20 +327,20 @@ with B3Client.from_credentials(
             "region": "Центральный"
         })
         print(f"Создан город с ID: {new_city['id']}")
-        
+
         # Поиск городов
         big_cities = territories.filter(
             type="city",
             population__gte=1000000
         ).order_by("-population").limit(10).execute()
-        
+
         print(f"Найдено {len(big_cities)} городов-миллионников")
-        
+
         # Обновление данных (частичная валидация)
         territories.update(new_city['id'], {
             "population": 55000
         })
-        
+
     except SchemaNotFoundError as e:
         print(f"Схема не найдена: {e.dataset_code}")
         print("Создайте файл datasets/territories_dataset.json")

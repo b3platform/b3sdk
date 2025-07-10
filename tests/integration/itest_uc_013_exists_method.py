@@ -26,7 +26,7 @@ import threading
 
 from tests import test_context
 from b3sdk import B3Client
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     NetworkError,
     B3SDKException,
     NotFoundError
@@ -38,9 +38,9 @@ from b3sdk.types.exceptions import (
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.NotFoundError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "unittest.TestCase"
@@ -533,8 +533,8 @@ class TestExistsPerformance(IntegrationTestBase):
     covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.B3SDKException",
         "tests.integration.itest_uc_013_exists_method.IntegrationTestBase"
     ],
     patterns=["integration", "query-building", "error-handling"],

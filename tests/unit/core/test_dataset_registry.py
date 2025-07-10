@@ -25,7 +25,7 @@ from typing import List, Dict, Any
 # Импорты для тестирования
 from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk.core.dataset_schema import DatasetSchema
-from b3sdk.types.exceptions import SchemaDiscoveryError, SchemaConflictError
+from b3sdk._types.exceptions import SchemaDiscoveryError, SchemaConflictError
 
 # Импорт констант для тестов
 from tests.constants import TestDatasets
@@ -89,8 +89,8 @@ from tests.unit.base import BaseUnitTest
     depends_on=[
         "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk._core.dataset_schema.DatasetSchema",
-        "b3sdk.types.exceptions.SchemaDiscoveryError",
-        "b3sdk.types.exceptions.SchemaConflictError",
+        "b3sdk._types.exceptions.SchemaDiscoveryError",
+        "b3sdk._types.exceptions.SchemaConflictError",
         "unittest.mock.patch",
         "unittest.mock.mock_open",
         "unittest.mock.MagicMock",
@@ -194,7 +194,7 @@ class BaseDatasetRegistryTest(BaseUnitTest):
     depends_on=[
         "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk._core.dataset_schema.DatasetSchema",
-        "b3sdk.types.exceptions.SchemaDiscoveryError",
+        "b3sdk._types.exceptions.SchemaDiscoveryError",
         "tests.constants.TestDatasets"
     ],
     patterns=["unit", "dataset-discovery", "caching"],
@@ -703,7 +703,7 @@ class TestDatasetRegistrySchemaValidation(BaseDatasetRegistryTest):
     covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
         "b3sdk._core.dataset_registry.DatasetRegistry",
-        "b3sdk.types.exceptions.SchemaDiscoveryError",
+        "b3sdk._types.exceptions.SchemaDiscoveryError",
         "tests.constants.TestDatasets"
     ],
     patterns=["unit", "dataset-discovery", "error-handling"],
@@ -935,7 +935,7 @@ class TestDatasetRegistryDiagnostics(BaseDatasetRegistryTest):
     covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
         "b3sdk._core.dataset_registry.DatasetRegistry",
-        "b3sdk.types.exceptions.SchemaDiscoveryError",
+        "b3sdk._types.exceptions.SchemaDiscoveryError",
         "tests.constants.TestDatasets"
     ],
     patterns=["unit", "caching", "dataset-discovery"],
@@ -994,7 +994,7 @@ class TestDatasetRegistryCacheBehavior(BaseDatasetRegistryTest):
     covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
         "b3sdk._core.dataset_registry.DatasetRegistry",
-        "b3sdk.types.exceptions.SchemaDiscoveryError",
+        "b3sdk._types.exceptions.SchemaDiscoveryError",
         "tests.constants.TestDatasets"
     ],
     patterns=["unit", "dataset-discovery", "error-handling"],

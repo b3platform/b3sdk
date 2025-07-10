@@ -12,8 +12,8 @@ import unittest
 from dataclasses import FrozenInstanceError
 from typing import Dict, Any
 
-from b3sdk.types.field import Field
-from b3sdk.types.exceptions import DatasetFieldValidationError
+from b3sdk._types.field import Field
+from b3sdk._types.exceptions import DatasetFieldValidationError
 from tests import test_context
 
 
@@ -188,7 +188,7 @@ class TestFieldImmutability(unittest.TestCase):
     covers=["b3sdk._core.field.Field"],
     depends_on=[
         "b3sdk._core.field.Field",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "unittest.TestCase"
     ],
     patterns=["unit", "validation", "error-handling"],
@@ -288,7 +288,7 @@ class TestFieldRequiredValidation(unittest.TestCase):
     covers=["b3sdk._core.field.Field"],
     depends_on=[
         "b3sdk._core.field.Field",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "unittest.TestCase"
     ],
     patterns=["unit", "validation", "error-handling"],
@@ -344,7 +344,7 @@ class TestFieldOptionalValidation(unittest.TestCase):
     covers=["b3sdk._core.field.Field"],
     depends_on=[
         "b3sdk._core.field.Field",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "unittest.TestCase"
     ],
     patterns=["unit", "validation", "error-handling"],
@@ -484,7 +484,7 @@ class TestFieldTypeValidation(unittest.TestCase):
     covers=["b3sdk._core.field.Field"],
     depends_on=[
         "b3sdk._core.field.Field",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "unittest.TestCase"
     ],
     patterns=["unit", "validation", "error-handling"],
@@ -567,7 +567,7 @@ class TestFieldEnumValidation(unittest.TestCase):
     covers=["b3sdk._core.field.Field"],
     depends_on=[
         "b3sdk._core.field.Field",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "unittest.TestCase"
     ],
     patterns=["unit", "validation", "error-handling"],
@@ -712,7 +712,7 @@ class TestFieldEdgeCases(unittest.TestCase):
     covers=["b3sdk._core.field.Field"],
     depends_on=[
         "b3sdk._core.field.Field",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "unittest.TestCase"
     ],
     patterns=["unit", "validation", "error-handling"],

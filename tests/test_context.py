@@ -20,7 +20,7 @@ class test_context:
         @test_context(
             purpose="Validate INN format and checksum",
             covers=["b3sdk._core.validators.validate_inn"],
-            depends_on=["b3sdk.types.exceptions.ValidationError"],
+            depends_on=["b3sdk._types.exceptions.ValidationError"],
             patterns=["validation", "boundary-testing"],
             ai_hints={
                 "when_to_modify": "When INN validation rules change",

@@ -15,7 +15,7 @@ from b3sdk.core.dataset_service import DatasetRepository
 from b3sdk.core.dataset_schema import DatasetSchema
 from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk._transport.base import Transport
-from b3sdk.types.exceptions import SchemaDiscoveryError
+from b3sdk._types.exceptions import SchemaDiscoveryError
 
 
 @test_context(
@@ -27,7 +27,7 @@ from b3sdk.types.exceptions import SchemaDiscoveryError
         "b3sdk._core.dataset_schema.DatasetSchema",
         "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk._transport.base.Transport",
-        "b3sdk.types.exceptions.SchemaDiscoveryError",
+        "b3sdk._types.exceptions.SchemaDiscoveryError",
         "unittest.mock.Mock",
         "unittest.mock.patch",
         "unittest.mock.MagicMock"

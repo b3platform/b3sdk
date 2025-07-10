@@ -9,7 +9,7 @@ from unittest.mock import Mock, call
 from tests import test_context
 from b3sdk.core.query_builder import QuerySet
 from b3sdk.core.field_function import F
-from b3sdk.types.exceptions import ValidationError
+from b3sdk._types.exceptions import ValidationError
 
 
 @test_context(
@@ -18,7 +18,7 @@ from b3sdk.types.exceptions import ValidationError
     depends_on=[
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._core.query_builder.F",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.ValidationError",
         "unittest.mock.Mock",
         "unittest.TestCase"
     ],

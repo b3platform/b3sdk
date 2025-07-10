@@ -21,7 +21,7 @@
 """
 import warnings
 from typing import Any, Dict, List, Optional, Tuple, Union
-from b3sdk.types.query_types import (
+from b3sdk._types.query_types import (
     FilterOperator, FilterOperatorCompat, 
     is_valid_operator as is_valid_operator_impl,
     normalize_operator

@@ -13,8 +13,8 @@ import unittest
 from typing import Dict, Any
 
 from b3sdk.core.dataset_schema import DatasetSchema
-from b3sdk.types.field import Field
-from b3sdk.types.exceptions import DatasetFieldValidationError
+from b3sdk._types.field import Field
+from b3sdk._types.exceptions import DatasetFieldValidationError
 from tests import test_context
 
 
@@ -423,7 +423,7 @@ class TestDatasetSchemaTypeMapping(unittest.TestCase):
     covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk._core.dataset_schema.DatasetSchema",
-        "b3sdk.types.exceptions.DatasetFieldValidationError"
+        "b3sdk._types.exceptions.DatasetFieldValidationError"
     ],
     patterns=["unit", "validation"],
     ai_hints={
@@ -806,7 +806,7 @@ class TestDatasetSchemaEdgeCases(unittest.TestCase):
     covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk._core.dataset_schema.DatasetSchema",
-        "b3sdk.types.exceptions.DatasetFieldValidationError"
+        "b3sdk._types.exceptions.DatasetFieldValidationError"
     ],
     patterns=["unit", "validation", "crud"],
     ai_hints={
@@ -1162,7 +1162,7 @@ class TestDatasetSchemaGetFieldsNames(unittest.TestCase):
     covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk._core.dataset_schema.DatasetSchema",
-        "b3sdk.types.exceptions.DatasetFieldValidationError"
+        "b3sdk._types.exceptions.DatasetFieldValidationError"
     ],
     patterns=["unit", "validation", "error-handling"],
     ai_hints={

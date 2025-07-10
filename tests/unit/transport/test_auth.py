@@ -23,7 +23,7 @@ from tests import test_context
 # from b3sdk._transport.auth.credentials import CredentialsAuthProvider
 # from b3sdk._transport.auth.jwt import JWTAuthProvider
 # from b3sdk._transport.authenticated import AuthenticatedTransport
-# from b3sdk.types.exceptions import AuthenticationError, TokenExpiredError, InvalidCredentialsError, JWTError
+# from b3sdk._types.exceptions import AuthenticationError, TokenExpiredError, InvalidCredentialsError, JWTError
 
 
 @test_context(
@@ -410,8 +410,8 @@ class TestJWTAuthProvider(unittest.TestCase):
     covers=["b3sdk._transport.authenticated.AuthenticatedTransport"],
     depends_on=[
         "b3sdk._transport.authenticated.AuthenticatedTransport",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "unittest.mock.Mock",
         "unittest.TestCase"
     ],
@@ -481,7 +481,7 @@ class TestAuthenticatedTransport(unittest.TestCase):
         """request должен повторить запрос после обновления токена при 401 ошибке."""
         # Arrange
         from b3sdk._transport.authenticated import AuthenticatedTransport
-        from b3sdk.types.exceptions import NetworkError
+        from b3sdk._types.exceptions import NetworkError
         
         mock_base_transport = Mock()
         # Первый вызов - 401 ошибка, второй - успех
@@ -509,7 +509,7 @@ class TestAuthenticatedTransport(unittest.TestCase):
         """request должен выбросить AuthenticationError если токен не обновился."""
         # Arrange
         from b3sdk._transport.authenticated import AuthenticatedTransport
-        from b3sdk.types.exceptions import NetworkError, AuthenticationError
+        from b3sdk._types.exceptions import NetworkError, AuthenticationError
         
         mock_base_transport = Mock()
         # Оба вызова возвращают 401

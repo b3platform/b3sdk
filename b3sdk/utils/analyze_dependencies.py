@@ -38,14 +38,14 @@ class DependencyAnalyzer:
     """Анализатор зависимостей между модулями."""
     
     # Архитектурные слои в порядке зависимости (верхний зависит от нижнего)
-    LAYERS = ["api", "_core", "_transport", "types", "utils"]
+    LAYERS = ["api", "_core", "_transport", "_types", "utils"]
     
     # Разрешенные зависимости между слоями
     ALLOWED_DEPENDENCIES = {
-        "api": ["_core", "types", "utils"],
-        "_core": ["_transport", "types", "utils"],
-        "_transport": ["types", "utils"],
-        "types": ["utils"],  # types может использовать utils для валидации
+        "api": ["_core", "_types", "utils"],
+        "_core": ["_transport", "_types", "utils"],
+        "_transport": ["_types", "utils"],
+        "_types": ["utils"],  # _types может использовать utils для валидации
         "utils": []  # utils не должен зависеть от других слоев
     }
     

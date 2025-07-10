@@ -39,7 +39,7 @@ import logging
 
 from tests import test_context
 from b3sdk import B3Client, F
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     NetworkError,
     B3SDKException,
     ValidationError,
@@ -53,10 +53,10 @@ from b3sdk.types.exceptions import (
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "unittest.TestCase"
@@ -292,8 +292,8 @@ class ComplexQueriesIntegrationTestCase(unittest.TestCase):
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "tests.integration.itest_uc_022_complex_queries.ComplexQueriesIntegrationTestCase"
     ],
     patterns=["integration", "query-building"],
@@ -780,8 +780,8 @@ class TestFExpressionsWithBasicCombinations(ComplexQueriesIntegrationTestCase):
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "tests.integration.itest_uc_022_complex_queries.ComplexQueriesIntegrationTestCase"
     ],
     patterns=["integration", "query-building", "error-handling"],
@@ -861,8 +861,8 @@ class TestFExpressionsEdgeCasesAndErrors(ComplexQueriesIntegrationTestCase):
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "tests.integration.itest_uc_022_complex_queries.ComplexQueriesIntegrationTestCase"
     ],
     patterns=["integration", "query-building", "performance-testing"],

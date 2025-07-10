@@ -13,7 +13,7 @@ import os
 from unittest.mock import Mock, patch, mock_open, PropertyMock
 
 from b3sdk.core.platform import DatasetPlatformAPI
-from b3sdk.types.exceptions import SchemaNotFoundError, SchemaValidationError
+from b3sdk._types.exceptions import SchemaNotFoundError, SchemaValidationError
 
 
 class TestDatasetPlatformAPI(unittest.TestCase):

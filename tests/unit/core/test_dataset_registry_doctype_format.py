@@ -17,7 +17,7 @@ import json
 
 from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk.core.dataset_schema import DatasetSchema
-from b3sdk.types.exceptions import SchemaDiscoveryError
+from b3sdk._types.exceptions import SchemaDiscoveryError
 
 from tests.unit.core.test_dataset_registry import BaseDatasetRegistryTest
 from tests import test_context

@@ -12,7 +12,7 @@ import threading
 from typing import Dict, Optional
 import httpx
 from .base import AuthProvider
-from ...types.exceptions import AuthenticationError
+from ..._types.exceptions import AuthenticationError
 
 logger = logging.getLogger(__name__)
 

@@ -29,7 +29,7 @@ import httpx
 import requests
 
 from b3sdk import B3Client
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     NetworkError, 
     B3SDKException,
     AuthenticationError,
@@ -45,11 +45,11 @@ from tests import test_context
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.AuthenticationError",
-        "b3sdk.types.exceptions.NotFoundError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.constants.TestDatasets",
         "unittest.TestCase",
         "unittest.mock.patch",
@@ -211,7 +211,7 @@ class IntegrationTestBase(unittest.TestCase):
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk._core.query_builder.QueryBuilder",
-        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.B3SDKException",
         "tests.constants.TestDatasets"
     ],
     patterns=["integration", "query-building", "crud"],
@@ -431,9 +431,9 @@ class TestExecuteSuccess(IntegrationTestBase):
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk._transport.http.HttpTransport",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.AuthenticationError",
-        "b3sdk.types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.B3SDKException",
         "unittest.mock.Mock",
         "unittest.mock.patch",
         "tests.constants.TestDatasets"
@@ -642,8 +642,8 @@ class TestExecuteFailure(IntegrationTestBase):
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk._core.query_builder.QueryBuilder",
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.NetworkError",
         "unittest.mock.Mock",
         "unittest.mock.patch",
         "tests.constants.TestDatasets"
@@ -864,7 +864,7 @@ class TestExecuteEdgeCases(IntegrationTestBase):
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk._transport.http.HttpTransport",
-        "b3sdk.types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.NetworkError",
         "unittest.mock.Mock",
         "unittest.mock.patch",
         "tests.constants.TestDatasets"

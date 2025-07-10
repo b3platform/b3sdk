@@ -19,7 +19,7 @@ from decimal import Decimal
 from typing import List, Dict, Any
 
 from b3sdk import B3Client, F
-from b3sdk.types.exceptions import ValidationError
+from b3sdk._types.exceptions import ValidationError
 from tests import test_context
 
 
@@ -29,7 +29,7 @@ from tests import test_context
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.ValidationError",
         "unittest.TestCase"
     ],
     patterns=["integration", "configuration"],
@@ -82,7 +82,7 @@ class BaseExcludeTestCase(unittest.TestCase):
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
-        "b3sdk.types.exceptions.ValidationError"
+        "b3sdk._types.exceptions.ValidationError"
     ],
     patterns=["integration", "query-building"],
     ai_hints={
@@ -190,7 +190,7 @@ class TestExcludeBasicFunctionality(BaseExcludeTestCase):
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
-        "b3sdk.types.exceptions.ValidationError"
+        "b3sdk._types.exceptions.ValidationError"
     ],
     patterns=["integration", "query-building"],
     ai_hints={
@@ -312,7 +312,7 @@ class TestExcludeCombinations(BaseExcludeTestCase):
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
-        "b3sdk.types.exceptions.ValidationError"
+        "b3sdk._types.exceptions.ValidationError"
     ],
     patterns=["integration", "validation", "error-handling"],
     ai_hints={
@@ -387,7 +387,7 @@ class TestExcludeValidation(BaseExcludeTestCase):
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
-        "b3sdk.types.exceptions.ValidationError"
+        "b3sdk._types.exceptions.ValidationError"
     ],
     patterns=["integration", "query-building", "error-handling"],
     ai_hints={
@@ -514,7 +514,7 @@ class TestExcludeEdgeCases(BaseExcludeTestCase):
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
-        "b3sdk.types.exceptions.ValidationError"
+        "b3sdk._types.exceptions.ValidationError"
     ],
     patterns=["integration", "query-building", "performance-testing"],
     ai_hints={
@@ -570,7 +570,7 @@ class TestExcludePerformance(BaseExcludeTestCase):
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
-        "b3sdk.types.exceptions.ValidationError"
+        "b3sdk._types.exceptions.ValidationError"
     ],
     patterns=["integration", "query-building"],
     ai_hints={

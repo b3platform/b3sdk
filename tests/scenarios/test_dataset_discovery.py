@@ -21,7 +21,7 @@ from typing import Optional, Dict, Any
 from b3sdk import B3Client
 from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk.core.dataset_service import DatasetRepository
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     SchemaNotFoundError, 
     DatasetFieldValidationError,
     SchemaDiscoveryError
@@ -56,8 +56,8 @@ class DatasetTestMixin:
     depends_on=[
         "b3sdk.B3Client",
         "b3sdk._core.dataset_registry.DatasetRegistry",
-        "b3sdk.types.exceptions.SchemaNotFoundError",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.SchemaNotFoundError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "unittest.mock.patch",
         "tests.scenarios.base.BaseScenarioTest"
     ],
@@ -188,8 +188,8 @@ class TestDeveloperFirstExperience(BaseScenarioTest, DatasetTestMixin):
     depends_on=[
         "b3sdk.B3Client",
         "b3sdk._core.dataset_registry.DatasetRegistry",
-        "b3sdk.types.exceptions.SchemaNotFoundError",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.SchemaNotFoundError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "unittest.mock.patch",
         "tests.scenarios.base.BaseScenarioTest"
     ],
@@ -320,7 +320,7 @@ class TestMigrationFromManualToAutomatic(BaseScenarioTest, DatasetTestMixin):
     depends_on=[
         "b3sdk.B3Client",
         "b3sdk._core.dataset_registry.DatasetRegistry",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "unittest.mock.patch",
         "tests.scenarios.base.BaseScenarioTest"
     ],
@@ -526,7 +526,7 @@ class TestMultipleDatasetWorkflows(BaseScenarioTest, DatasetTestMixin):
     depends_on=[
         "b3sdk.B3Client",
         "b3sdk._core.dataset_registry.DatasetRegistry",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "unittest.mock.patch",
         "tests.scenarios.base.BaseScenarioTest"
     ],
@@ -723,7 +723,7 @@ class TestComplexDataValidation(BaseScenarioTest):
     depends_on=[
         "b3sdk.B3Client",
         "b3sdk._core.dataset_registry.DatasetRegistry",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "unittest.mock.patch",
         "tests.scenarios.base.BaseScenarioTest"
     ],

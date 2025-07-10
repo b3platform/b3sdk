@@ -1,5 +1,5 @@
 # Типы и исключения
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     B3SDKException,
     ValidationError,
     NotFoundError,
@@ -11,8 +11,8 @@ from b3sdk.types.exceptions import (
     InitializationError
 )
 
-from b3sdk.types.field import Field
-from b3sdk.types.query_types import (
+from b3sdk._types.field import Field
+from b3sdk._types.query_types import (
     FilterOperator,
     QueryParam,
     SortDirection,

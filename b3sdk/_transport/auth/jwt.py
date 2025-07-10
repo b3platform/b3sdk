@@ -14,7 +14,7 @@ from typing import Dict, Any, Union, Optional
 import httpx
 import jwt  # PyJWT
 from .base import AuthProvider
-from ...types.exceptions import AuthenticationError
+from ..._types.exceptions import AuthenticationError
 
 logger = logging.getLogger(__name__)
 

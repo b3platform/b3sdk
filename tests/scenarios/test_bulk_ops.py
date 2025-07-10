@@ -17,7 +17,7 @@ from typing import Dict, Any, List
 import time
 
 from b3sdk import B3Client
-from b3sdk.types.exceptions import DatasetFieldValidationError
+from b3sdk._types.exceptions import DatasetFieldValidationError
 from tests.constants import TestDatasets
 from tests.scenarios.base import BaseScenarioTest
 from tests import test_context
@@ -28,7 +28,7 @@ from tests import test_context
     covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "tests.scenarios.base.BaseScenarioTest",
         "tests.constants.TestDatasets"
     ],
@@ -115,7 +115,7 @@ class TestBulkDataValidation(BaseScenarioTest):
     covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "tests.scenarios.base.BaseScenarioTest",
         "tests.constants.TestDatasets"
     ],
@@ -216,7 +216,7 @@ class TestBatchValidation(BaseScenarioTest):
     covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "tests.scenarios.base.BaseScenarioTest",
         "tests.constants.TestDatasets"
     ],
@@ -297,7 +297,7 @@ class TestParticipantBulkValidation(BaseScenarioTest):
     covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "tests.scenarios.base.BaseScenarioTest",
         "tests.constants.TestDatasets"
     ],

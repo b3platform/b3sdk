@@ -26,7 +26,7 @@ import json
 
 from tests import test_context
 from b3sdk import B3Client
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     NetworkError,
     ServerError,
     B3SDKException,
@@ -39,9 +39,9 @@ from b3sdk.types.exceptions import (
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.ValidationError",
         "unittest.TestCase",
         "unittest.mock.patch",
         "unittest.mock.Mock"
@@ -177,8 +177,8 @@ class IntegrationTestBase(unittest.TestCase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -279,8 +279,8 @@ class TestTextLookupsBasic(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -358,8 +358,8 @@ class TestTextLookupsCaseInsensitive(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -424,8 +424,8 @@ class TestTextLookupsPositional(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
     ],
     patterns=["integration", "query-building", "error-handling"],
@@ -501,8 +501,8 @@ class TestTextLookupsEdgeCases(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
     ],
     patterns=["integration", "query-building", "error-handling"],
@@ -592,8 +592,8 @@ class TestTextLookupsSpecialChars(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -672,8 +672,8 @@ class TestTextLookupsUnicode(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
     ],
     patterns=["integration", "query-building", "performance-testing"],
@@ -754,8 +754,8 @@ class TestTextLookupsPerformance(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.NetworkError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NetworkError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
     ],
     patterns=["integration", "query-building", "error-handling"],

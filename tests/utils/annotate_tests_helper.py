@@ -185,7 +185,7 @@ class TestAnnotationHelper:
         
         # Common dependencies
         if any('validat' in cover for cover in covers):
-            depends_on.add('b3sdk.types.exceptions.ValidationError')
+            depends_on.add('b3sdk._types.exceptions.ValidationError')
         
         # Look for exception imports
         for name, full_name in imports.items():

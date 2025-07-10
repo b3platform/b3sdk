@@ -230,7 +230,7 @@ results = dataset.filter().execute()
 ### ALWAYS handle specific exceptions:
 
 ```python
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     ValidationError,
     NotFoundError,
     DatasetFieldValidationError,
@@ -250,34 +250,34 @@ except DatasetFieldValidationError as e:
     print(f"Field: {e.field_name}")
     print(f"Error: {e.message}")
     print(f"Validation: {e.validation_type}")
-    
+
 # Pattern 2: Record not found
 try:
     record = dataset.get(99999)
 except NotFoundError as e:
     print(f"Record not found: {e.message}")
     # Handle missing record
-    
+
 # Pattern 3: Schema configuration
 try:
     dataset = client.dataset("non_existent")
 except SchemaNotFoundError as e:
     print(f"Dataset not configured: {e.dataset_code}")
     print(f"Search paths: {e.search_paths}")
-    
+
 # Pattern 4: Authentication issues
 try:
     client = B3Client.from_credentials(url, "bad_user", "bad_pass")
 except AuthenticationError as e:
     print(f"Auth failed: {e.message}")
-    
+
 # Pattern 5: Bulk operation errors
 try:
     created, errors = dataset.bulk_create(records, ignore_errors=False)
 except ValidationError as e:
     for idx, error in e.validation_errors.items():
         print(f"Record {idx}: {error}")
-        
+
 # Pattern 6: Network and server errors
 try:
     results = dataset.filter().execute()
@@ -343,7 +343,8 @@ for record in dataset.all().execute():
 os.environ["B3SDK_MOCK_MODE"] = "true"
 
 # Or programmatically
-from b3sdk.types.config import Settings
+from b3sdk._types.config import Settings
+
 Settings.MOCK_MODE = True
 
 # Mock mode returns predictable test data
@@ -355,41 +356,43 @@ results = dataset.filter(anything="works").execute()
 ## Complete Working Examples
 
 ### Example 1: Territory Management
+
 ```python
 from b3sdk import B3Client, F
-from b3sdk.types.exceptions import ValidationError, NotFoundError
+from b3sdk._types.exceptions import ValidationError, NotFoundError
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
 
+
 def manage_territories():
     """Complete example of territory management"""
-    
+
     with B3Client.from_token(
-        os.getenv("B3_API_URL"),
-        os.getenv("B3_API_TOKEN")
+            os.getenv("B3_API_URL"),
+            os.getenv("B3_API_TOKEN")
     ) as client:
         territories = client.dataset("territories")
-        
+
         # 1. Create new territories
         new_territories = [
             {"name": "Новосибирск", "type": "city", "population": 1625000},
             {"name": "Екатеринбург", "type": "city", "population": 1493000},
         ]
-        
+
         created, errors = territories.bulk_create(
-            new_territories, 
+            new_territories,
             ignore_errors=True
         )
         print(f"Created {len(created)} territories")
-        
+
         # 2. Find large cities
         large_cities = territories.filter(
             F("type") == "city",
             F("population") > 1000000
         ).order_by("-population").execute()
-        
+
         # 3. Update status
         updated = territories.filter(
             verified=False
@@ -398,12 +401,12 @@ def manage_territories():
             verified_date="2024-01-01"
         )
         print(f"Updated {updated} records")
-        
+
         # 4. Search and process
         moscow_regions = territories.search("Москов").filter(
             type__in=["city", "region"]
         ).execute()
-        
+
         for region in moscow_regions:
             print(f"{region['name']} ({region['type']})")
 ```
@@ -900,10 +903,12 @@ print("Search paths:", diagnostics['search_paths'])
 
 # Enable debug logging
 import logging
+
 logging.basicConfig(level=logging.DEBUG)
 
 # Check current settings
-from b3sdk.types.config import Settings
+from b3sdk._types.config import Settings
+
 print(f"Mock mode: {Settings.MOCK_MODE}")
 print(f"Dataset paths: {Settings.DATASET_PATHS}")
 
@@ -914,9 +919,10 @@ try:
     ).execute()
 except Exception as e:
     import traceback
+
     print(f"Query failed: {type(e).__name__}: {e}")
     traceback.print_exc()
-    
+
     # Check generated URL
     qs = dataset.filter(complex_condition=True)
     print(f"Generated query: {qs._build_query_params()}")

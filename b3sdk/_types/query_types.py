@@ -10,7 +10,7 @@
 - Union для гибких параметров запросов
 
 Примеры использования:
-    from b3sdk.types.query_types import FilterOperator, FilterExpression
+    from b3sdk._types.query_types import FilterOperator, FilterExpression
     
     # Создание типизированного фильтра
     filter_expr: FilterExpression = {

@@ -9,7 +9,7 @@ from typing import List
 from tests import test_context
 
 # Импорт исключений, которые еще не существуют (TDD RED phase)
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     B3SDKException,
     SchemaDiscoveryError, 
     SchemaConflictError,
@@ -24,15 +24,15 @@ from tests.unit.base import BaseUnitTest
 @test_context(
     purpose="Тестирует исключения для работы со схемами датасетов",
     covers=[
-        "b3sdk.types.exceptions.SchemaDiscoveryError",
-        "b3sdk.types.exceptions.SchemaConflictError",
-        "b3sdk.types.exceptions.DatasetFieldValidationError"
+        "b3sdk._types.exceptions.SchemaDiscoveryError",
+        "b3sdk._types.exceptions.SchemaConflictError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError"
     ],
     depends_on=[
-        "b3sdk.types.exceptions.B3SDKException",
-        "b3sdk.types.exceptions.SchemaDiscoveryError", 
-        "b3sdk.types.exceptions.SchemaConflictError",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.B3SDKException",
+        "b3sdk._types.exceptions.SchemaDiscoveryError",
+        "b3sdk._types.exceptions.SchemaConflictError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],

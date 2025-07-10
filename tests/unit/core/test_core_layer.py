@@ -571,7 +571,7 @@ class TestQuerySetExecution(BaseUnitTest):
         "b3sdk._core.dataset_schema.DatasetSchema",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._transport.base.BaseTransport",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.ValidationError",
         "unittest.mock.Mock",
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
@@ -813,8 +813,8 @@ class TestDatasetRepository(BaseUnitTest):
     depends_on=[
         "b3sdk._core.dataset_schema.DatasetSchema",
         "b3sdk._core.field.Field",
-        "b3sdk.types.exceptions.SchemaError",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.SchemaError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
@@ -881,7 +881,7 @@ class TestDatasetSchema(BaseUnitTest):
         """Тест валидации при отсутствии обязательного поля."""
         # Arrange
         from b3sdk.core import DatasetSchema
-        from b3sdk.types.exceptions import DatasetFieldValidationError
+        from b3sdk._types.exceptions import DatasetFieldValidationError
         
         schema = self.create_test_schema({
             "id": {"type": "number", "required": True},
@@ -898,7 +898,7 @@ class TestDatasetSchema(BaseUnitTest):
         """Тест валидации при неправильном типе данных."""
         # Arrange
         from b3sdk.core import DatasetSchema
-        from b3sdk.types.exceptions import DatasetFieldValidationError
+        from b3sdk._types.exceptions import DatasetFieldValidationError
         
         schema = self.create_test_schema({
             "count": {"type": "number", "required": True}
@@ -1083,7 +1083,7 @@ class TestDatasetRegistry(BaseUnitTest):
     ],
     depends_on=[
         "b3sdk._core.field.Field",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.unit.base.BaseUnitTest"
     ],
     patterns=["unit", "validation"],
@@ -1123,7 +1123,7 @@ class TestField(BaseUnitTest):
         """Тест валидации строкового поля."""
         # Arrange
         from b3sdk.core import Field
-        from b3sdk.types.exceptions import DatasetFieldValidationError
+        from b3sdk._types.exceptions import DatasetFieldValidationError
         
         field = Field(
             code="name",
@@ -1152,7 +1152,7 @@ class TestField(BaseUnitTest):
         """Тест валидации числового поля."""
         # Arrange
         from b3sdk.core import Field
-        from b3sdk.types.exceptions import DatasetFieldValidationError
+        from b3sdk._types.exceptions import DatasetFieldValidationError
         
         field = Field(
             code="count",
@@ -1179,7 +1179,7 @@ class TestField(BaseUnitTest):
         """Тест валидации булевого поля."""
         # Arrange
         from b3sdk.core import Field
-        from b3sdk.types.exceptions import DatasetFieldValidationError
+        from b3sdk._types.exceptions import DatasetFieldValidationError
         
         field = Field(
             code="is_active",
@@ -1227,7 +1227,7 @@ class TestField(BaseUnitTest):
         """Тест валидации поля массива."""
         # Arrange
         from b3sdk.core import Field
-        from b3sdk.types.exceptions import DatasetFieldValidationError
+        from b3sdk._types.exceptions import DatasetFieldValidationError
         
         field = Field(
             code="tags",

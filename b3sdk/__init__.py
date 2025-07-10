@@ -34,7 +34,7 @@ from b3sdk.client import B3Client
 from b3sdk.api.query import F
 
 # Исключения  
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     B3SDKException,
     ValidationError,
     NotFoundError,

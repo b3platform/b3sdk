@@ -27,7 +27,7 @@ from typing import List, Dict, Any
 from decimal import Decimal
 
 from b3sdk import B3Client
-from b3sdk.types.exceptions import ValidationError
+from b3sdk._types.exceptions import ValidationError
 from tests import test_context
 
 
@@ -38,7 +38,7 @@ from tests import test_context
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.ValidationError"
+        "b3sdk._types.exceptions.ValidationError"
     ],
     patterns=["integration", "update", "crud"],
     ai_hints={

@@ -16,7 +16,7 @@ from unittest.mock import Mock, patch
 from tests import test_context
 from b3sdk import B3Client
 from b3sdk.core.dataset_registry import DatasetRegistry
-from b3sdk.types.exceptions import (
+from b3sdk._types.exceptions import (
     ValidationError,
     NotFoundError,
     PermissionError,
@@ -33,11 +33,11 @@ from tests.scenarios.base import BaseScenarioTest
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.dataset_registry.DatasetRegistry",
-        "b3sdk.types.exceptions.ValidationError",
-        "b3sdk.types.exceptions.NotFoundError",
-        "b3sdk.types.exceptions.PermissionError",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
-        "b3sdk.types.exceptions.SchemaNotFoundError",
+        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.PermissionError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.SchemaNotFoundError",
         "tests.constants.TestDatasets",
         "tests.scenarios.base.BaseScenarioTest",
         "unittest.mock.Mock",
@@ -135,7 +135,7 @@ class TestCRUDWithRealSchemas(BaseScenarioTest):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository", 
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "tests.constants.TestDatasets",
         "tests.scenarios.base.BaseScenarioTest"
     ],
@@ -294,7 +294,7 @@ class TestBasicCRUDOperations(BaseScenarioTest):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "tests.constants.TestDatasets",
         "tests.scenarios.base.BaseScenarioTest"
     ],
@@ -376,11 +376,11 @@ class TestErrorHandlingAndEdgeCases(BaseScenarioTest):
 
 @test_context(
     purpose="Тестирует информативность сообщений валидации для улучшения пользовательского опыта",
-    covers=["b3sdk.types.exceptions.DatasetFieldValidationError"],
+    covers=["b3sdk._types.exceptions.DatasetFieldValidationError"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "tests.constants.TestDatasets",
         "tests.scenarios.base.BaseScenarioTest"
     ],
@@ -462,7 +462,7 @@ class TestValidationMessages(BaseScenarioTest):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "tests.constants.TestDatasets",
         "tests.scenarios.base.BaseScenarioTest"
     ],

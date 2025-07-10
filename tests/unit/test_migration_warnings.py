@@ -22,7 +22,7 @@ from tests import test_context
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.dataset_service.DatasetRepository",
-        "b3sdk.types.exceptions.SchemaNotFoundError",
+        "b3sdk._types.exceptions.SchemaNotFoundError",
         "tests.constants.TestDatasets",
         "tests.constants.DEPRECATED_DATASETS",
         "unittest.mock.Mock",
@@ -113,7 +113,7 @@ class TestMigrationWarnings(unittest.TestCase):
     @unittest.skip("Функционал не готов: SchemaNotFoundError не поддерживает available_datasets")
     def test_missing_dataset_shows_available_options(self):
         """При отсутствии датасета должен показываться список доступных."""
-        from b3sdk.types.exceptions import SchemaNotFoundError
+        from b3sdk._types.exceptions import SchemaNotFoundError
         
         with self.assertRaises(SchemaNotFoundError) as ctx:
             # Симулируем поиск несуществующего датасета

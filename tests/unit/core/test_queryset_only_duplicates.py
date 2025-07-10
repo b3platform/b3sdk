@@ -15,7 +15,7 @@
 import unittest
 from tests.unit.base import BaseUnitTest
 from tests import test_context
-from b3sdk.types.exceptions import ValidationError
+from b3sdk._types.exceptions import ValidationError
 
 
 @test_context(
@@ -24,7 +24,7 @@ from b3sdk.types.exceptions import ValidationError
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.ValidationError",
         "tests.unit.base.BaseUnitTest"
     ],
     patterns=["unit", "validation", "query-building"],

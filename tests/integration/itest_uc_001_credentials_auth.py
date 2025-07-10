@@ -18,7 +18,7 @@ from unittest.mock import patch, Mock
 import httpx
 
 from b3sdk import B3Client
-from b3sdk.types.exceptions import AuthenticationError
+from b3sdk._types.exceptions import AuthenticationError
 from b3sdk._transport.auth.credentials import CredentialsAuthProvider
 from tests import test_context
 
@@ -28,7 +28,7 @@ from tests import test_context
     covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._transport.auth.credentials.CredentialsAuthProvider",
         "httpx.get",
         "httpx.RequestError",
@@ -336,7 +336,7 @@ class TestCredentialsAuthSuccess(IntegrationTestBase):
     covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "httpx.TimeoutException",
@@ -602,7 +602,7 @@ class TestTokenLifecycle(IntegrationTestBase):
     covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.types.exceptions.AuthenticationError",
+        "b3sdk._types.exceptions.AuthenticationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "tests.integration.itest_uc_001_credentials_auth.IntegrationTestBase",

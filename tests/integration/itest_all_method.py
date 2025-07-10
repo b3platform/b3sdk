@@ -24,7 +24,7 @@ from typing import List, Dict, Any, Set
 from decimal import Decimal
 
 from b3sdk import B3Client, F
-from b3sdk.types.exceptions import ValidationError
+from b3sdk._types.exceptions import ValidationError
 from tests import test_context
 
 
@@ -34,7 +34,7 @@ from tests import test_context
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
-        "b3sdk.types.exceptions.ValidationError",
+        "b3sdk._types.exceptions.ValidationError",
         "unittest.TestCase"
     ],
     patterns=["integration", "query-building"],

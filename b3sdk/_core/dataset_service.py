@@ -15,7 +15,7 @@ Query Builder интеграция:
 """
 from typing import Dict, Any, List, Optional, Union, Tuple, TYPE_CHECKING
 from b3sdk._transport.base import Transport
-from b3sdk.types.exceptions import ValidationError, NotFoundError, PermissionError
+from b3sdk._types.exceptions import ValidationError, NotFoundError, PermissionError
 
 if TYPE_CHECKING:
     from b3sdk.core.query_builder import QuerySet, FilterExpression

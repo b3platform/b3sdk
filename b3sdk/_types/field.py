@@ -15,7 +15,7 @@ Field - типизированное представление поля дат�
 from dataclasses import dataclass, field as dataclass_field
 from typing import Any, Dict
 
-from b3sdk.types.exceptions import DatasetFieldValidationError
+from b3sdk._types.exceptions import DatasetFieldValidationError
 
 
 @dataclass(frozen=True)

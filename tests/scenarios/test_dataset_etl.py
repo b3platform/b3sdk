@@ -15,7 +15,7 @@ from typing import List, Dict, Any
 
 from tests import test_context
 from tests.scenarios.base import BaseScenarioTest
-from b3sdk.types.exceptions import DatasetFieldValidationError
+from b3sdk._types.exceptions import DatasetFieldValidationError
 from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk import B3Client
 
@@ -29,7 +29,7 @@ from b3sdk import B3Client
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.dataset_registry.DatasetRegistry",
-        "b3sdk.types.exceptions.DatasetFieldValidationError",
+        "b3sdk._types.exceptions.DatasetFieldValidationError",
         "unittest.mock.patch",
         "tests.scenarios.base.BaseScenarioTest"
     ],
