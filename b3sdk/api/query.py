@@ -13,7 +13,7 @@ fluent interface и Django-friendly синтаксиса.
 
 Примеры использования:
     from b3sdk import B3Client, F
-    from b3sdk.api.query import FieldError, QueryError
+    from b3sdk.exceptions import FieldError, QueryError
     
     # F выражения для фильтров
     territories.filter(F("population") > 1000000)
@@ -29,10 +29,12 @@ fluent interface и Django-friendly синтаксиса.
     except QueryError as e:
         print(f"Query error: {e.message}")
 """
+# Обратная совместимость: реэкспорт из новых публичных модулей
+# TODO (2025-03): Deprecated - используйте b3sdk.datasets и b3sdk.exceptions
 from typing import List, Dict, Any, Union
-from b3sdk._core.field_function import F
+from b3sdk.datasets import F
 from b3sdk._core.query_builder import FieldExpression, FilterExpression, LogicalExpression
-from b3sdk._types.exceptions import B3SDKException, FieldError, QueryError
+from b3sdk.exceptions import B3SDKException, FieldError, QueryError
 
 
 __all__ = [

@@ -238,7 +238,7 @@ class DatasetRepository:
             
         Examples:
             # Новый синтаксис с F() объектами
-            from b3sdk.api.query import F
+            from b3sdk import F
             
             territories.filter(F("population") > 1000000)
             territories.filter(

@@ -30,11 +30,11 @@ Query Builder Example:
 # Основные компоненты
 from b3sdk.client import B3Client
 
-# Query Builder
-from b3sdk.api.query import F
+# Query Builder - импорт из публичного модуля datasets
+from b3sdk.datasets import F
 
-# Исключения  
-from b3sdk._types.exceptions import (
+# Исключения - импорт из публичного модуля exceptions
+from b3sdk.exceptions import (
     B3SDKException,
     ValidationError,
     NotFoundError,
@@ -53,28 +53,29 @@ from b3sdk._types.exceptions import (
     QueryError
 )
 
-# Публичный API
+# Публичный API согласно ADR-028
+# Самые частые экспорты в корневом модуле
 __all__ = [
-    # Основные классы
+    # Основные классы (90% случаев использования)
     'B3Client',
-    
-    # Query Builder
     'F',
-    'FieldError',
-    'QueryError',
     
-    # Исключения
+    # Часто используемые исключения
     'B3SDKException',
     'ValidationError', 
     'NotFoundError',
     'PermissionError',
     'NetworkError',
+    'AuthenticationError',
+    'FieldError',
+    'QueryError',
+    
+    # Остальные исключения (реже используются)
     'SchemaValidationError',
     'SchemaNotFoundError',
     'PermissionDeniedError',
     'ConfigurationError',
     'InitializationError',
-    'AuthenticationError',
     'TokenExpiredError',
     'InvalidCredentialsError',
     'JWTError',
