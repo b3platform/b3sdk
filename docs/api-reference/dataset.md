@@ -351,7 +351,7 @@ for field in fields:
 
 ## Platform Dataset API
 
-`DatasetRepository` предоставляет Platform Dataset API через свойство `platform`. Этот API позволяет управлять наборами данных в Платформе Б3 — создавать наборы данных в Платформе Б3, проверять их существование и валидировать структуру.
+`DatasetRepository` предоставляет Platform Dataset API через свойство `platform`. Этот API позволяет управлять наборами данных в Платформе Б3 — создавать их, проверять существование и валидировать структуру.
 
 ### Работа с наборами данных в платформе
 
@@ -368,6 +368,60 @@ for field in fields:
 - Валидацию данных на уровне платформы
 - Оптимизацию хранения и индексации
 - Версионирование структуры данных
+
+### Основные понятия
+
+Для работы с Platform Dataset API важно понимать разницу между двумя ключевыми концепциями:
+
+#### Схема набора данных
+
+**Схема** — это JSON-файл с описанием структуры данных. Думайте о ней как о чертеже или шаблоне. Схема определяет:
+- Какие поля будут в наборе данных
+- Типы данных для каждого поля
+- Правила валидации
+- Обязательность полей
+
+Пример схемы `territories_dataset.json`:
+```json
+{
+  "dataset_name": "Территории",
+  "dataset_code": "territories",
+  "fields": [
+    {
+      "name": "Название",
+      "code": "name",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "Население",
+      "code": "population",
+      "type": "integer",
+      "required": false
+    }
+  ]
+}
+```
+
+#### Набор данных в платформе
+
+**Набор данных** — это реальная структура хранения в базе данных платформы, созданная на основе схемы. Если схема — это чертеж дома, то набор данных — это построенный дом.
+
+После выполнения `dataset.platform.create()`:
+- В платформе создается структура для хранения данных
+- Настраиваются индексы и оптимизации
+- Становятся доступны CRUD операции
+
+#### Процесс работы в картинках
+
+```
+┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐     ┌──────────────┐
+│   JSON-схема    │ --> │ platform.create()│ --> │ Набор данных    │ --> │ CRUD операции│
+│   (чертеж)      │     │                  │     │   в БД          │     │              │
+└─────────────────┘     └──────────────────┘     └─────────────────┘     └──────────────┘
+```
+
+Без создания набора данных в платформе невозможно выполнять операции с данными, даже если схема существует локально.
 
 ### platform
 
@@ -746,6 +800,200 @@ for dataset_code in datasets_to_prepare:
         # exit(1)
 
 print("\nПодготовка завершена!")
+```
+
+### Типы данных Platform Dataset API
+
+#### PlatformOperationResult
+
+Результат операции создания набора данных в платформе.
+
+```python
+@dataclass
+class PlatformOperationResult:
+    success: bool        # Успешность операции
+    message: str        # Человекочитаемое сообщение о результате
+    operation: str      # Тип операции (всегда "create")
+    dataset_code: str   # Код набора данных
+```
+
+**Пример использования:**
+```python
+result = territories.platform.create()
+if result.success:
+    print(f"✓ Операция '{result.operation}' для '{result.dataset_code}' выполнена")
+    print(f"Сообщение: {result.message}")
+else:
+    print(f"✗ Ошибка: {result.message}")
+```
+
+#### ValidationResult
+
+Результат валидации схемы набора данных.
+
+```python
+@dataclass
+class ValidationResult:
+    is_valid: bool                    # Прошла ли схема валидацию
+    errors: List[ValidationError]     # Список ошибок валидации
+    warnings: List[str]               # Список предупреждений
+    
+    def get_error_summary(self, max_errors: int = 3) -> str:
+        """Получить краткое описание первых max_errors ошибок"""
+```
+
+**Методы:**
+- `get_error_summary(max_errors=3)` — возвращает краткую сводку ошибок в виде строки
+
+**Пример использования:**
+```python
+validation = products.platform.validate()
+if not validation.is_valid:
+    # Краткая сводка
+    print(f"Ошибки: {validation.get_error_summary()}")
+    
+    # Детальный разбор
+    for error in validation.errors:
+        print(f"Поле {error.field}: {error.message}")
+```
+
+#### ValidationError
+
+Описание отдельной ошибки валидации.
+
+```python
+@dataclass
+class ValidationError:
+    field: str      # Путь к полю с ошибкой (например, "fields.name.type")
+    message: str    # Описание ошибки
+    code: str       # Код ошибки для программной обработки
+```
+
+**Типичные коды ошибок:**
+- `missing_required_field` — отсутствует обязательное поле
+- `invalid_type` — неверный тип данных
+- `invalid_value` — недопустимое значение
+- `duplicate_field` — дублирование поля
+
+### Идемпотентность операции create()
+
+**Идемпотентность** означает, что повторный вызов операции с теми же параметрами безопасен и не приводит к ошибкам.
+
+Для `platform.create()` это значит:
+- **Первый вызов** — создает набор данных в платформе
+- **Повторные вызовы** — обновляют схему, если она изменилась, или возвращают успех без изменений
+
+```python
+# Безопасно вызывать многократно
+result1 = territories.platform.create()  # Создает набор данных
+result2 = territories.platform.create()  # Обновляет или возвращает успех
+result3 = territories.platform.create()  # Обновляет или возвращает успех
+
+# Все вызовы вернут success=True при отсутствии ошибок
+```
+
+Это особенно полезно в CI/CD процессах, где скрипт может запускаться многократно.
+
+### Частые вопросы
+
+#### Зачем нужен двухэтапный процесс (схема → создание)?
+
+Разделение на схему и набор данных дает несколько преимуществ:
+- **Версионирование** — схема хранится в git вместе с кодом
+- **Тестирование** — можно проверить схему локально перед созданием
+- **Миграции** — легко отслеживать изменения структуры данных
+- **Переносимость** — одна схема работает в разных окружениях
+
+#### Что происходит при изменении схемы?
+
+При изменении локальной схемы и повторном вызове `platform.create()`:
+1. Платформа проверяет совместимость изменений
+2. Обновляет структуру набора данных, если это возможно
+3. Возвращает ошибку, если изменения несовместимы (например, изменение типа поля)
+
+```python
+# Безопасные изменения:
+# - Добавление новых необязательных полей
+# - Изменение описаний и названий
+# - Ослабление ограничений (required: true → false)
+
+# Опасные изменения:
+# - Удаление полей с данными
+# - Изменение типов полей
+# - Добавление обязательных полей к существующим данным
+```
+
+#### Как работать с разными окружениями (dev/staging/prod)?
+
+Используйте разные экземпляры клиента для разных окружений:
+
+```python
+# config.py
+ENVIRONMENTS = {
+    "dev": {
+        "url": "https://dev-api.example.com",
+        "token": os.getenv("DEV_TOKEN")
+    },
+    "prod": {
+        "url": "https://api.example.com",
+        "token": os.getenv("PROD_TOKEN")
+    }
+}
+
+# main.py
+env = os.getenv("ENVIRONMENT", "dev")
+config = ENVIRONMENTS[env]
+client = B3Client.from_token(config["url"], config["token"])
+
+# Схема одна, но наборы данных создаются в разных средах
+territories = client.dataset("territories")
+if not territories.platform.exists():
+    territories.platform.create()
+```
+
+#### Что делать при ошибке "Схема не найдена"?
+
+Эта ошибка означает, что SDK не может найти файл схемы. Проверьте:
+
+1. **Имя файла** — должно быть `{dataset_code}_dataset.json`
+   ```bash
+   # Для dataset("territories") нужен файл:
+   territories_dataset.json
+   ```
+
+2. **Расположение** — файл должен быть в одной из директорий `B3SDK_DATASET_PATHS`
+   ```bash
+   # Проверить текущие пути
+   echo $B3SDK_DATASET_PATHS
+   
+   # Установить пути (Linux/Mac)
+   export B3SDK_DATASET_PATHS="./datasets:./schemas"
+   
+   # Установить пути (Windows)
+   set B3SDK_DATASET_PATHS=.\datasets;.\schemas
+   ```
+
+3. **Формат JSON** — файл должен быть валидным JSON
+   ```bash
+   # Проверить синтаксис
+   python -m json.tool territories_dataset.json
+   ```
+
+#### Как отладить проблемы с Platform Dataset API?
+
+Включите логирование для детальной информации:
+
+```python
+import logging
+
+# Включить debug логи для b3sdk
+logging.basicConfig(level=logging.DEBUG)
+logger = logging.getLogger('b3sdk')
+logger.setLevel(logging.DEBUG)
+
+# Теперь будут видны детали запросов
+territories = client.dataset("territories")
+result = territories.platform.create()
 ```
 
 ## Query методы
