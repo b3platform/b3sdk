@@ -1,6 +1,6 @@
 # Документация b3sdk
 
-**b3sdk** — Python библиотека для интеграции с Платформой BIG3.
+**b3sdk** — Python библиотека для интеграции с Платформой Б3.
 
 ## Разделы документации
 
@@ -38,7 +38,7 @@ from b3sdk import B3Client
 client = B3Client.from_token("https://api.example.com", "your-token")
 territories = client.dataset("territories")
 
-# Убедиться, что набор данных существует в платформе
+# Убедиться, что набор данных существует в Платформе Б3
 if not territories.platform.exists():
     result = territories.platform.create()
     print(result.message)
