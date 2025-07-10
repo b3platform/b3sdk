@@ -52,8 +52,7 @@ import uuid
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
 from tests import test_context
-from b3sdk import B3Client
-from b3sdk.api.query import F
+from b3sdk import B3Client, F
 from b3sdk._types.exceptions import (
     NetworkError, 
     ValidationError,
@@ -71,7 +70,7 @@ from b3sdk._types.exceptions import (
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.ValidationError",
@@ -204,7 +203,7 @@ class BaseLimitIntegrationTest(unittest.TestCase):
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk._types.exceptions.NetworkError",
@@ -337,7 +336,7 @@ class TestLimitMethod(BaseLimitIntegrationTest):
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk._types.exceptions.NetworkError",
@@ -494,7 +493,7 @@ class TestLimitChaining(BaseLimitIntegrationTest):
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk._types.exceptions.NetworkError",
@@ -628,7 +627,7 @@ class TestLimitErrorHandling(BaseLimitIntegrationTest):
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk._transport.http.HttpTransport",

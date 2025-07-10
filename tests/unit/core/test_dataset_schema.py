@@ -543,7 +543,7 @@ class TestDatasetSchemaValidation(unittest.TestCase):
         }
         
         # Act & Assert
-        with self.assertRaises(ValueError) as ctx:
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
             self.schema.validate_data(data, partial=False)
         
         self.assertIn("Unknown field 'unknown_field'", str(ctx.exception))
@@ -675,8 +675,8 @@ class TestDatasetSchemaEdgeCases(unittest.TestCase):
             "non_existing": "should fail"
         }
         
-        # Assert - должна быть ошибка
-        with self.assertRaises(ValueError) as ctx:
+        # Assert - должна быть ошибка DatasetFieldValidationError
+        with self.assertRaises(DatasetFieldValidationError) as ctx:
             schema.validate_data(data, partial=False)
         
         self.assertIn("Unknown field 'non_existing'", str(ctx.exception))

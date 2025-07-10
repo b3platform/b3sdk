@@ -42,6 +42,11 @@ class TestPortalBuilderAdapter(unittest.TestCase):
                 {"code": "age", "name": "Age", "type": "int"}
             ]
         }
+        # Добавляем метод get_full_schema для поддержки статусов
+        self.mock_schema.get_full_schema.return_value = {
+            "datasets": [{"code": "test_dataset"}],
+            "statuses": [{"code": "active", "name": "Active"}]
+        }
         
     def test_all_methods_are_private(self):
         """Проверка что ВСЕ методы адаптера приватные."""

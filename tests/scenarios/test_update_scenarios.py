@@ -24,8 +24,9 @@ from unittest.mock import Mock
 from typing import List, Dict, Any
 
 from tests import test_context
-from b3sdk._types.exceptions import ValidationError
-from b3sdk._core.query_builder import QuerySet, F
+from b3sdk._types.exceptions import ValidationError  
+from b3sdk._core.query_builder import QuerySet
+from b3sdk import F
 
 
 @test_context(

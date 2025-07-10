@@ -56,7 +56,7 @@ import uuid
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
 from b3sdk import B3Client
-from b3sdk.api.query import F
+from b3sdk import F
 from b3sdk._types.exceptions import (
     NetworkError, 
     ValidationError,
@@ -75,7 +75,7 @@ from tests import test_context
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
@@ -270,7 +270,7 @@ class BaseOrderByIntegrationTest(unittest.TestCase):
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.ValidationError",
@@ -436,7 +436,7 @@ class TestOrderBySingleField(BaseOrderByIntegrationTest):
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.ValidationError",
@@ -581,7 +581,7 @@ class TestOrderByMultipleFields(BaseOrderByIntegrationTest):
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.ValidationError",
@@ -681,7 +681,7 @@ class TestOrderByChaining(BaseOrderByIntegrationTest):
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.ValidationError",
@@ -762,7 +762,7 @@ class TestOrderByValidation(BaseOrderByIntegrationTest):
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.ValidationError",

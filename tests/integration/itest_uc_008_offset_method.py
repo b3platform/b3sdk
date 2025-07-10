@@ -53,8 +53,7 @@ import uuid
 # Добавляем путь к b3sdk в Python path для импорта
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
-from b3sdk import B3Client
-from b3sdk.api.query import F
+from b3sdk import B3Client, F
 from b3sdk._types.exceptions import (
     NetworkError, 
     ValidationError,
@@ -70,7 +69,7 @@ from tests import test_context
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
@@ -258,7 +257,7 @@ class BaseOffsetIntegrationTest(unittest.TestCase):
     covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.ValidationError",
@@ -443,7 +442,7 @@ class TestOffsetMethod(BaseOffsetIntegrationTest):
     covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.ValidationError",
@@ -652,7 +651,7 @@ class TestOffsetPagination(BaseOffsetIntegrationTest):
     covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F", 
+        "b3sdk._core.field.F", 
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.ValidationError",
@@ -835,7 +834,7 @@ class TestOffsetErrorHandling(BaseOffsetIntegrationTest):
     covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.api.query.F",
+        "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.ValidationError",

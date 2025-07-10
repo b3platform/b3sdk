@@ -13,7 +13,7 @@ from tests import test_context
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
-        "b3sdk.api.query",
+        "b3sdk._core.field",
         "tests.unit.base.BaseUnitTest"
     ],
     patterns=["integration", "query-building", "crud"],
@@ -95,8 +95,8 @@ class TestRefactoringIntegration(BaseUnitTest):
     def test_q_objects_are_removed(self):
         """Q объекты удалены из API."""
         # Проверяем что Q больше нельзя импортировать
-        with self.assertRaises(ImportError):
-            from b3sdk.api.query import Q
+        with self.assertRaises((ImportError, AttributeError)):
+            from b3sdk import Q
     
     def test_mixed_kwargs_and_f_expressions(self):
         """Смешанные kwargs и F выражения должны работать."""
