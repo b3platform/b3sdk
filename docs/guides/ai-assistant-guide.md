@@ -895,7 +895,7 @@ with measure_time("Fetch large dataset"):
 
 ```python
 # Check dataset configuration
-from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_registry import DatasetRegistry
 
 diagnostics = DatasetRegistry.get_diagnostics()
 print("Available datasets:", list(diagnostics['discovered_schemas'].keys()))

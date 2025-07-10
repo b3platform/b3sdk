@@ -211,7 +211,7 @@ B3SDK_DATASET_PATHS=.\datasets;C:\schemas;D:\project\datasets
 ### Диагностика конфигурации
 
 ```python
-from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_registry import DatasetRegistry
 
 diagnostics = DatasetRegistry.get_diagnostics()
 print("Настроенные пути:", diagnostics['configured_paths'])
@@ -290,7 +290,7 @@ def import_territories(external_data):
 - Кеш можно очистить при необходимости:
 
 ```python
-from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_registry import DatasetRegistry
 DatasetRegistry.clear_cache()
 ```
 

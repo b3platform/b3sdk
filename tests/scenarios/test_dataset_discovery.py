@@ -19,8 +19,8 @@ from contextlib import contextmanager
 from typing import Optional, Dict, Any
 
 from b3sdk import B3Client
-from b3sdk.core.dataset_registry import DatasetRegistry
-from b3sdk.core.dataset_service import DatasetRepository
+from b3sdk._core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_service import DatasetRepository
 from b3sdk._types.exceptions import (
     SchemaNotFoundError, 
     DatasetFieldValidationError,

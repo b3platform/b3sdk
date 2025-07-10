@@ -12,7 +12,7 @@ Comprehensive unit тесты для класса DatasetSchema.
 import unittest
 from typing import Dict, Any
 
-from b3sdk.core.dataset_schema import DatasetSchema
+from b3sdk._core.dataset_schema import DatasetSchema
 from b3sdk._types.field import Field
 from b3sdk._types.exceptions import DatasetFieldValidationError
 from tests import test_context

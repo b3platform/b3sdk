@@ -179,7 +179,7 @@ class TestB3ClientDatasets(BaseUnitTest):
         super().setUp()
         
         # Настраиваем mock схему
-        from b3sdk.core.dataset_schema import DatasetSchema
+        from b3sdk._core.dataset_schema import DatasetSchema
         self.mock_schema = Mock(spec=DatasetSchema)
         self.mock_schema.model_code = TestDatasets.TERRITORIES.value
         self.mock_schema.dataset_code = TestDatasets.TERRITORIES.value
@@ -674,7 +674,7 @@ class TestB3ClientTransportIntegration(BaseUnitTest):
         """Тест инъекции кастомного транспорта."""
         # Arrange
         from b3sdk import B3Client
-        from b3sdk.core.dataset_schema import DatasetSchema
+        from b3sdk._core.dataset_schema import DatasetSchema
         
         # Создаем mock транспорт
         mock_transport = Mock()

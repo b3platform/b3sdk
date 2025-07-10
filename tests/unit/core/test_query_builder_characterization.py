@@ -23,7 +23,7 @@ class TestFilterConditionTransformValue(unittest.TestCase):
     
     def test_in_lookup_with_values(self):
         """Тест преобразования для in lookup."""
-        from b3sdk.core.query_builder import FilterCondition
+        from b3sdk._core.query_builder import FilterCondition
         
         # Обычные значения
         fc = FilterCondition("status", "in", ["active", "pending"])
@@ -35,7 +35,7 @@ class TestFilterConditionTransformValue(unittest.TestCase):
         
     def test_in_lookup_with_none(self):
         """Тест преобразования для in lookup с None."""
-        from b3sdk.core.query_builder import FilterCondition
+        from b3sdk._core.query_builder import FilterCondition
         
         # None в списке
         fc = FilterCondition("status", "in", ["active", None, "pending"])
@@ -47,21 +47,21 @@ class TestFilterConditionTransformValue(unittest.TestCase):
     
     def test_not_in_lookup(self):
         """Тест преобразования для not_in lookup."""
-        from b3sdk.core.query_builder import FilterCondition
+        from b3sdk._core.query_builder import FilterCondition
         
         fc = FilterCondition("status", "not_in", ["deleted", "archived"])
         self.assertEqual(fc._transform_value(), "deleted,archived")
     
     def test_range_lookup(self):
         """Тест преобразования для range lookup."""
-        from b3sdk.core.query_builder import FilterCondition
+        from b3sdk._core.query_builder import FilterCondition
         
         fc = FilterCondition("age", "range", (18, 65))
         self.assertEqual(fc._transform_value(), "18,65")
     
     def test_isnull_lookup(self):
         """Тест преобразования для isnull lookup."""
-        from b3sdk.core.query_builder import FilterCondition
+        from b3sdk._core.query_builder import FilterCondition
         
         # True
         fc = FilterCondition("deleted_at", "isnull", True)
@@ -73,7 +73,7 @@ class TestFilterConditionTransformValue(unittest.TestCase):
     
     def test_boolean_values(self):
         """Тест преобразования булевых значений."""
-        from b3sdk.core.query_builder import FilterCondition
+        from b3sdk._core.query_builder import FilterCondition
         
         fc = FilterCondition("is_active", "exact", True)
         self.assertEqual(fc._transform_value(), "true")
@@ -83,7 +83,7 @@ class TestFilterConditionTransformValue(unittest.TestCase):
     
     def test_regular_values(self):
         """Тест обычных значений."""
-        from b3sdk.core.query_builder import FilterCondition
+        from b3sdk._core.query_builder import FilterCondition
         
         # Строка
         fc = FilterCondition("name", "exact", "test")
@@ -111,7 +111,7 @@ class TestQuerySetBuildParams(unittest.TestCase):
     def setUp(self):
         """Подготовка тестового окружения."""
         from unittest.mock import Mock
-        from b3sdk.core.query_builder import QuerySet
+        from b3sdk._core.query_builder import QuerySet
         
         self.mock_transport = Mock()
         self.mock_transport.base_url = "https://api.test.com"
@@ -119,7 +119,7 @@ class TestQuerySetBuildParams(unittest.TestCase):
         
     def test_simple_filters(self):
         """Тест простых фильтров."""
-        from b3sdk.core.query_builder import QuerySet, FilterCondition
+        from b3sdk._core.query_builder import QuerySet, FilterCondition
         
         qs = QuerySet(self.mock_transport, self.dataset_type)
         qs._filters = [
@@ -135,7 +135,7 @@ class TestQuerySetBuildParams(unittest.TestCase):
     
     def test_filters_with_lookups(self):
         """Тест фильтров с lookups."""
-        from b3sdk.core.query_builder import QuerySet, FilterCondition
+        from b3sdk._core.query_builder import QuerySet, FilterCondition
         
         qs = QuerySet(self.mock_transport, self.dataset_type)
         qs._filters = [
@@ -151,7 +151,7 @@ class TestQuerySetBuildParams(unittest.TestCase):
     
     def test_with_only_fields(self):
         """Тест с only полями."""
-        from b3sdk.core.query_builder import QuerySet
+        from b3sdk._core.query_builder import QuerySet
         
         qs = QuerySet(self.mock_transport, self.dataset_type)
         qs._only_fields = ["id", "name", "status"]
@@ -163,7 +163,7 @@ class TestQuerySetBuildParams(unittest.TestCase):
     
     def test_with_ordering(self):
         """Тест с сортировкой."""
-        from b3sdk.core.query_builder import QuerySet
+        from b3sdk._core.query_builder import QuerySet
         
         qs = QuerySet(self.mock_transport, self.dataset_type)
         qs._order_by_fields = ["-created", "name"]
@@ -175,7 +175,7 @@ class TestQuerySetBuildParams(unittest.TestCase):
     
     def test_with_pagination(self):
         """Тест с пагинацией."""
-        from b3sdk.core.query_builder import QuerySet
+        from b3sdk._core.query_builder import QuerySet
         
         qs = QuerySet(self.mock_transport, self.dataset_type)
         qs._limit_value = 10
@@ -189,7 +189,7 @@ class TestQuerySetBuildParams(unittest.TestCase):
     
     def test_with_search(self):
         """Тест с поиском."""
-        from b3sdk.core.query_builder import QuerySet
+        from b3sdk._core.query_builder import QuerySet
         
         qs = QuerySet(self.mock_transport, self.dataset_type)
         qs._search_query = "test query"
@@ -201,7 +201,7 @@ class TestQuerySetBuildParams(unittest.TestCase):
     
     def test_complex_scenario(self):
         """Тест комплексного сценария."""
-        from b3sdk.core.query_builder import QuerySet, FilterCondition
+        from b3sdk._core.query_builder import QuerySet, FilterCondition
         
         qs = QuerySet(self.mock_transport, self.dataset_type)
         qs._filters = [

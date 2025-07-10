@@ -5,7 +5,7 @@
 """
 import unittest
 from tests import test_context
-from b3sdk.core.query_builder import FilterCondition
+from b3sdk._core.query_builder import FilterCondition
 
 
 @test_context(
@@ -109,7 +109,7 @@ class TestNoneInLists(unittest.TestCase):
         import os
         os.environ['B3SDK_DATASET_PATHS'] = './tests/datasets'
         
-        from b3sdk.core.dataset_registry import DatasetRegistry
+        from b3sdk._core.dataset_registry import DatasetRegistry
         DatasetRegistry.discover_datasets.cache_clear()
         
         client = B3Client("https://api.test.com", "test_token")

@@ -49,7 +49,7 @@ class TestFieldExpressions(BaseUnitTest):
     def test_f_object_creation(self):
         """Тест создания F-объекта для поля."""
         # Arrange & Act
-        from b3sdk.core import F
+        from b3sdk._core import F
         field_expr = F("ownership_mode")
         
         # Assert
@@ -60,7 +60,7 @@ class TestFieldExpressions(BaseUnitTest):
     def test_f_object_equality_comparison(self):
         """Тест операции равенства F-объекта."""
         # Arrange
-        from b3sdk.core import F
+        from b3sdk._core import F
         
         # Act
         expr = F("ownership_mode") == "ООО"
@@ -76,7 +76,7 @@ class TestFieldExpressions(BaseUnitTest):
     
     def test_f_object_django_lookups(self):
         """Тест Django lookups через синтаксис field__lookup."""
-        from b3sdk.core import F
+        from b3sdk._core import F
         
         test_cases = [
             # (field__lookup, value, expected_in_filter)
@@ -101,7 +101,7 @@ class TestFieldExpressions(BaseUnitTest):
     def test_f_object_comparison_operators(self):
         """Тест операторов сравнения для F-объектов через Django lookups."""
         # Arrange
-        from b3sdk.core import F
+        from b3sdk._core import F
         
         # Act & Assert - используем Django lookup синтаксис
         expr_gt = F("count__gt") == 10
@@ -153,7 +153,7 @@ class TestLogicalExpressions(BaseUnitTest):
     def test_and_expression_two_conditions(self):
         """Тест логического AND между двумя условиями."""
         # Arrange
-        from b3sdk.core import F
+        from b3sdk._core import F
         
         # Act
         expr = (F("ownership_mode") == "ООО") & (F("is_active") == True)
@@ -170,7 +170,7 @@ class TestLogicalExpressions(BaseUnitTest):
     def test_or_expression_two_conditions(self):
         """Тест логического OR между двумя условиями."""
         # Arrange
-        from b3sdk.core import F
+        from b3sdk._core import F
         
         # Act
         expr = (F("is_resident") == True) | (F("is_active") == True)
@@ -184,7 +184,7 @@ class TestLogicalExpressions(BaseUnitTest):
     def test_complex_nested_expression(self):
         """Тест сложного вложенного выражения с правильными приоритетами."""
         # Arrange
-        from b3sdk.core import F
+        from b3sdk._core import F
         
         # Act - (A AND B) OR C
         expr = ((F("ownership_mode") == "ООО") & (F("is_active") == True)) | (F("is_resident") == True)
@@ -200,7 +200,7 @@ class TestLogicalExpressions(BaseUnitTest):
     def test_multiple_and_conditions(self):
         """Тест цепочки AND условий."""
         # Arrange
-        from b3sdk.core import F
+        from b3sdk._core import F
         
         # Act
         expr = (F("ownership_mode") == "ООО") & (F("is_resident") == True) & (F("is_active") == True)
@@ -215,7 +215,7 @@ class TestLogicalExpressions(BaseUnitTest):
     def test_expression_with_none_value(self):
         """Тест выражения с None значением."""
         # Arrange
-        from b3sdk.core import F
+        from b3sdk._core import F
         
         # Act - используем Django lookup синтаксис
         expr = F("optional_field__isnull") == True
@@ -275,14 +275,14 @@ class TestQuerySet(BaseUnitTest):
         # Assert
         # Проверяем что QuerySet получил правильный full_dataset_code
         # Проверяем только тип и наличие атрибута
-        from b3sdk.core import QuerySet
+        from b3sdk._core import QuerySet
         self.assertIsInstance(qs, QuerySet)
         self.assertTrue(hasattr(qs, 'full_dataset_code'))
         # Проверяем что код содержит правильный dataset_code
         self.assertIn(TestDatasets.PARTICIPANTS.value, qs.full_dataset_code)
         self.assertIsNotNone(qs.transport)
         # Не проверяем внутреннюю реализацию, только публичное API
-        from b3sdk.core import QuerySet
+        from b3sdk._core import QuerySet
         self.assertIsInstance(qs, QuerySet)
     
     def test_queryset_immutability(self):
@@ -589,7 +589,7 @@ class TestDatasetRepository(BaseUnitTest):
     def setUp(self):
         """Подготовка тестового окружения."""
         super().setUp()
-        from b3sdk.core import DatasetRepository
+        from b3sdk._core import DatasetRepository
         
         # Создаём мок-транспорт
         self.mock_transport = Mock()
@@ -774,7 +774,7 @@ class TestDatasetRepository(BaseUnitTest):
     def test_all_returns_queryset(self):
         """Тест что all() возвращает QuerySet."""
         # Arrange
-        from b3sdk.core import QuerySet
+        from b3sdk._core import QuerySet
         
         # Act
         qs = self.repository.all()
@@ -831,7 +831,7 @@ class TestDatasetSchema(BaseUnitTest):
     def test_schema_creation_from_dict(self):
         """Тест создания схемы из словаря."""
         # Arrange
-        from b3sdk.core import DatasetSchema
+        from b3sdk._core import DatasetSchema
         
         schema_dict = {
             "model": TestDatasets.TEST_DATASET.value,
@@ -865,7 +865,7 @@ class TestDatasetSchema(BaseUnitTest):
     def test_validate_valid_data(self):
         """Тест валидации корректных данных."""
         # Arrange
-        from b3sdk.core import DatasetSchema
+        from b3sdk._core import DatasetSchema
         
         schema = self.create_test_schema({
             "id": {"type": "number", "required": True},
@@ -880,7 +880,7 @@ class TestDatasetSchema(BaseUnitTest):
     def test_validate_missing_required_field(self):
         """Тест валидации при отсутствии обязательного поля."""
         # Arrange
-        from b3sdk.core import DatasetSchema
+        from b3sdk._core import DatasetSchema
         from b3sdk._types.exceptions import DatasetFieldValidationError
         
         schema = self.create_test_schema({
@@ -897,7 +897,7 @@ class TestDatasetSchema(BaseUnitTest):
     def test_validate_wrong_type(self):
         """Тест валидации при неправильном типе данных."""
         # Arrange
-        from b3sdk.core import DatasetSchema
+        from b3sdk._core import DatasetSchema
         from b3sdk._types.exceptions import DatasetFieldValidationError
         
         schema = self.create_test_schema({
@@ -915,7 +915,7 @@ class TestDatasetSchema(BaseUnitTest):
     def test_validate_partial_update(self):
         """Тест валидации частичного обновления (не все обязательные поля)."""
         # Arrange
-        from b3sdk.core import DatasetSchema
+        from b3sdk._core import DatasetSchema
         
         schema = self.create_test_schema({
             "id": {"type": "number", "required": True},
@@ -931,7 +931,7 @@ class TestDatasetSchema(BaseUnitTest):
     def test_get_field_names(self):
         """Тест получения списка имён полей."""
         # Arrange
-        from b3sdk.core import DatasetSchema
+        from b3sdk._core import DatasetSchema
         
         schema = self.create_test_schema({
             "id": {"type": "number"},
@@ -949,7 +949,7 @@ class TestDatasetSchema(BaseUnitTest):
     def test_has_field(self):
         """Тест проверки наличия поля в схеме."""
         # Arrange
-        from b3sdk.core import DatasetSchema
+        from b3sdk._core import DatasetSchema
         
         schema = self.create_test_schema({
             "id": {"type": "number"},
@@ -988,7 +988,7 @@ class TestDatasetRegistry(BaseUnitTest):
     def test_get_schema_found(self):
         """Тест получения существующей схемы."""
         # Arrange
-        from b3sdk.core import DatasetRegistry
+        from b3sdk._core import DatasetRegistry
         
         registry = DatasetRegistry()
         
@@ -1010,7 +1010,7 @@ class TestDatasetRegistry(BaseUnitTest):
     def test_get_schema_not_found_returns_none(self):
         """Тест получения несуществующей схемы возвращает None."""
         # Arrange
-        from b3sdk.core import DatasetRegistry
+        from b3sdk._core import DatasetRegistry
         
         registry = DatasetRegistry()
         
@@ -1029,7 +1029,7 @@ class TestDatasetRegistry(BaseUnitTest):
     def test_discover_datasets(self, mock_json_load, mock_open, mock_glob):
         """Тест обнаружения датасетов."""
         # Arrange
-        from b3sdk.core import DatasetRegistry
+        from b3sdk._core import DatasetRegistry
         
         # Настраиваем моки
         mock_glob.return_value = ['/path/to/test_dataset.json']
@@ -1051,7 +1051,7 @@ class TestDatasetRegistry(BaseUnitTest):
     def test_clear_cache(self):
         """Тест очистки кеша схем."""
         # Arrange
-        from b3sdk.core import DatasetRegistry
+        from b3sdk._core import DatasetRegistry
         
         registry = DatasetRegistry()
         
@@ -1099,7 +1099,7 @@ class TestField(BaseUnitTest):
     def test_field_creation(self):
         """Тест создания объекта Field."""
         # Arrange
-        from b3sdk.core import Field
+        from b3sdk._core import Field
         
         # Act
         field = Field(
@@ -1122,7 +1122,7 @@ class TestField(BaseUnitTest):
     def test_validate_string_field(self):
         """Тест валидации строкового поля."""
         # Arrange
-        from b3sdk.core import Field
+        from b3sdk._core import Field
         from b3sdk._types.exceptions import DatasetFieldValidationError
         
         field = Field(
@@ -1151,7 +1151,7 @@ class TestField(BaseUnitTest):
     def test_validate_number_field(self):
         """Тест валидации числового поля."""
         # Arrange
-        from b3sdk.core import Field
+        from b3sdk._core import Field
         from b3sdk._types.exceptions import DatasetFieldValidationError
         
         field = Field(
@@ -1178,7 +1178,7 @@ class TestField(BaseUnitTest):
     def test_validate_boolean_field(self):
         """Тест валидации булевого поля."""
         # Arrange
-        from b3sdk.core import Field
+        from b3sdk._core import Field
         from b3sdk._types.exceptions import DatasetFieldValidationError
         
         field = Field(
@@ -1204,7 +1204,7 @@ class TestField(BaseUnitTest):
     def test_validate_date_field(self):
         """Тест валидации поля даты."""
         # Arrange
-        from b3sdk.core import Field
+        from b3sdk._core import Field
         
         field = Field(
             code="registration_date",
@@ -1226,7 +1226,7 @@ class TestField(BaseUnitTest):
     def test_validate_array_field(self):
         """Тест валидации поля массива."""
         # Arrange
-        from b3sdk.core import Field
+        from b3sdk._core import Field
         from b3sdk._types.exceptions import DatasetFieldValidationError
         
         field = Field(
@@ -1250,7 +1250,7 @@ class TestField(BaseUnitTest):
     def test_optional_field_none_value(self):
         """Тест что необязательное поле принимает None."""
         # Arrange
-        from b3sdk.core import Field
+        from b3sdk._core import Field
         
         field = Field(
             code="optional",
@@ -1492,7 +1492,7 @@ class TestCompleteScenarios(BaseUnitTest):
             }
             
             # Используем DatasetRepository напрямую для обновления
-            from b3sdk.core import DatasetRepository
+            from b3sdk._core import DatasetRepository
             repo = DatasetRepository(TestDatasets.PARTICIPANTS.value, self.mock_transport, self.participants._schema)
             
             result = repo.update(record["id"], {"is_active": True})

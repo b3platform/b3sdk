@@ -15,7 +15,7 @@ from pathlib import Path
 import shutil
 
 from b3sdk import B3Client
-from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_registry import DatasetRegistry
 from b3sdk._types.exceptions import DatasetFieldValidationError
 from tests.constants import TestDatasets
 from tests.scenarios.base import BaseScenarioTest

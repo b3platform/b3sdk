@@ -108,7 +108,7 @@ class FilterCondition:
         Использует ValueTransformers для декомпозиции сложной логики.
         Цикломатическая сложность снижена с 12 до < 5.
         """
-        from b3sdk.core.value_transformers import ValueTransformers
+        from b3sdk._core.value_transformers import ValueTransformers
         
         return ValueTransformers.transform(self.lookup, self.value)
 
@@ -138,7 +138,7 @@ class FieldExpression(FilterExpression):
     
     def _parse_field_path(self) -> None:
         """Парсинг пути к полю для извлечения поля и lookup."""
-        from b3sdk.core.validators import is_valid_lookup, validate_lookup
+        from b3sdk._core.validators import is_valid_lookup, validate_lookup
         
         # Если есть __, проверяем является ли последняя часть lookup'ом
         if "__" in self.field_path:
@@ -170,7 +170,7 @@ class FieldExpression(FilterExpression):
             F("name__icontains") == "test"   # name__icontains=test
             F("price__gt") == 100            # price > 100
         """
-        from b3sdk.core.validators import validate_lookup, process_lookup_value
+        from b3sdk._core.validators import validate_lookup, process_lookup_value
         
         # Валидация и обработка lookup
         validate_lookup(self.field, self.lookup)
@@ -270,7 +270,7 @@ class FieldExpression(FilterExpression):
         Использует LookupRegistry для декомпозиции сложной логики.
         Цикломатическая сложность снижена с 32 до < 10.
         """
-        from b3sdk.core.lookup_registry import LookupRegistry
+        from b3sdk._core.lookup_registry import LookupRegistry
         
         parts = []
         for condition in self.conditions:
@@ -434,7 +434,7 @@ class QuerySet:
         
         # Обработка kwargs (Django-style)
         if kwargs:
-            from b3sdk.core.validators import parse_field_lookup
+            from b3sdk._core.validators import parse_field_lookup
             
             for field_lookup, value in kwargs.items():
                 # Разбираем field__lookup
@@ -487,7 +487,7 @@ class QuerySet:
         
         # Обработка kwargs - преобразуем в __not lookups
         if kwargs:
-            from b3sdk.core.validators import parse_field_lookup, process_lookup_value
+            from b3sdk._core.validators import parse_field_lookup, process_lookup_value
             
             for field_lookup, value in kwargs.items():
                 # Разбираем field__lookup
@@ -674,7 +674,7 @@ class QuerySet:
         Raises:
             NotImplementedError: При попытке использовать Q объекты или неподдерживаемые выражения
         """
-        from b3sdk.core.param_builders import ParamBuilders
+        from b3sdk._core.param_builders import ParamBuilders
         
         return ParamBuilders.build_all(
             filters=self._filters,

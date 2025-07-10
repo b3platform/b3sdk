@@ -191,7 +191,7 @@ def get_popular_content(base_url, token):
 **С B3SDK**
 ```python
 from b3sdk import B3Client
-from b3sdk.core import F
+from b3sdk._core import F
 
 # Инициализация клиента
 client = B3Client.from_token(
@@ -248,7 +248,7 @@ def get_popular_content():
 **Знакомый синтаксис**
 ```python
 from b3sdk import B3Client
-from b3sdk.core import F
+from b3sdk._core import F
 
 # Инициализация
 client = B3Client.from_token(base_url, token)

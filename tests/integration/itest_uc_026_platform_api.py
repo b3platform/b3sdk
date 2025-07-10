@@ -68,7 +68,7 @@ class TestPlatformAPI(unittest.TestCase):
         
         try:
             # Сначала очищаем кеш DatasetRegistry чтобы он перечитал пути
-            from b3sdk.core.dataset_registry import DatasetRegistry
+            from b3sdk._core.dataset_registry import DatasetRegistry
             DatasetRegistry.discover_datasets.cache_clear()
             
             from b3sdk import B3Client
@@ -148,8 +148,8 @@ class TestPlatformAPI(unittest.TestCase):
         # Импортируем классы
         try:
             from b3sdk import B3Client
-            from b3sdk.core.platform.api import DatasetPlatformAPI
-            from b3sdk.core.platform.types import (
+            from b3sdk._core.platform.api import DatasetPlatformAPI
+            from b3sdk._core.platform.types import (
                 PlatformOperationResult, 
                 ValidationResult,
                 ValidationError
@@ -331,7 +331,7 @@ class TestPlatformAPI(unittest.TestCase):
         Returns:
             DatasetSchema объект
         """
-        from b3sdk.core.dataset_schema import DatasetSchema
+        from b3sdk._core.dataset_schema import DatasetSchema
         
         if invalid:
             # Невалидная схема с ошибками
@@ -387,7 +387,7 @@ class TestPlatformAPI(unittest.TestCase):
         Returns:
             tuple: (DatasetSchema, unique_code)
         """
-        from b3sdk.core.dataset_schema import DatasetSchema
+        from b3sdk._core.dataset_schema import DatasetSchema
         import time
         
         # Генерируем уникальный код
@@ -533,7 +533,7 @@ class TestPlatformAPI(unittest.TestCase):
         
         # Создаем mock схему для несуществующего датасета
         from unittest.mock import patch, MagicMock
-        from b3sdk.core.dataset_schema import DatasetSchema
+        from b3sdk._core.dataset_schema import DatasetSchema
         
         # Создаем схему для несуществующего датасета
         mock_schema = self._create_test_schema(non_existent_code)
@@ -556,7 +556,7 @@ class TestPlatformAPI(unittest.TestCase):
         # Arrange - создаем временную схему с уникальным кодом
         import time
         from unittest.mock import patch
-        from b3sdk.core.dataset_schema import DatasetSchema
+        from b3sdk._core.dataset_schema import DatasetSchema
         
         unique_code = f"test_create_{int(time.time())}"
         schema_dict = {
@@ -635,7 +635,7 @@ class TestPlatformAPI(unittest.TestCase):
         """Platform API должен исключать системные статусы при создании датасета."""
         # Arrange - создаем схему с системными статусами
         from unittest.mock import patch
-        from b3sdk.core.dataset_schema import DatasetSchema
+        from b3sdk._core.dataset_schema import DatasetSchema
         
         # Используем уникальный код для теста
         test_code = f"test_system_statuses_{int(time.time())}"

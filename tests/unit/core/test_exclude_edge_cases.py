@@ -5,7 +5,7 @@
 """
 import unittest
 from unittest.mock import Mock
-from b3sdk.core.query_builder import QuerySet
+from b3sdk._core.query_builder import QuerySet
 from tests import test_context
 
 

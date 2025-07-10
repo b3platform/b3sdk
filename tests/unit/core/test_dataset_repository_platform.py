@@ -34,8 +34,8 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
     
     def setUp(self):
         """Подготовка тестового окружения."""
-        from b3sdk.core.dataset_service import DatasetRepository
-        from b3sdk.core.dataset_schema import DatasetSchema
+        from b3sdk._core.dataset_service import DatasetRepository
+        from b3sdk._core.dataset_schema import DatasetSchema
         
         # Создаем mock для transport
         self.mock_transport = Mock()
@@ -72,7 +72,7 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
     )
     def test_platform_property_returns_correct_type(self):
         """Platform property возвращает экземпляр DatasetPlatformAPI."""
-        from b3sdk.core.platform.api import DatasetPlatformAPI
+        from b3sdk._core.platform.api import DatasetPlatformAPI
         
         # Act
         platform = self.dataset_repo.platform

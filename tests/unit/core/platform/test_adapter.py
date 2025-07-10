@@ -12,13 +12,13 @@ import unittest
 from unittest.mock import Mock, patch, MagicMock
 from requests import HTTPError, ConnectionError, Timeout
 
-from b3sdk.core.platform.adapter import PortalBuilderAdapter
-from b3sdk.core.platform.types import (
+from b3sdk._core.platform.adapter import PortalBuilderAdapter
+from b3sdk._core.platform.types import (
     PlatformOperationResult,
     ValidationResult,
     ValidationError
 )
-from b3sdk.core.dataset_schema import DatasetSchema
+from b3sdk._core.dataset_schema import DatasetSchema
 
 
 class TestPortalBuilderAdapter(unittest.TestCase):

@@ -8,8 +8,8 @@ from unittest.mock import Mock, patch, MagicMock
 import warnings
 from typing import Dict, Any
 
-from b3sdk.core.dataset_service import DatasetRepository
-from b3sdk.core.dataset_schema import DatasetSchema
+from b3sdk._core.dataset_service import DatasetRepository
+from b3sdk._core.dataset_schema import DatasetSchema
 from b3sdk._types.field import Field
 from b3sdk._transport.base import Transport
 from b3sdk._types.exceptions import DatasetFieldValidationError

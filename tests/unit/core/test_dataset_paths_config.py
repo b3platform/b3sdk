@@ -6,7 +6,7 @@ from unittest.mock import patch, MagicMock
 import shutil
 import time
 
-from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_registry import DatasetRegistry
 from tests import test_context
 
 

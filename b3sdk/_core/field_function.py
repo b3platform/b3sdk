@@ -9,7 +9,7 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from b3sdk.core.query_builder import FieldExpression
+    from b3sdk._core.query_builder import FieldExpression
 
 
 def F(field_path: str) -> 'FieldExpression':
@@ -43,5 +43,5 @@ def F(field_path: str) -> 'FieldExpression':
         F("participant__ownership_mode") == "ООО"
         F("addresses__city__icontains") == "москв"
     """
-    from b3sdk.core.query_builder import FieldExpression
+    from b3sdk._core.query_builder import FieldExpression
     return FieldExpression(field_path)

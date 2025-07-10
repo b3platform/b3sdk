@@ -7,7 +7,7 @@
 import unittest
 from unittest.mock import Mock
 from tests import test_context
-from b3sdk.core.query_builder import QuerySet
+from b3sdk._core.query_builder import QuerySet
 
 
 @test_context(
@@ -157,7 +157,7 @@ class TestDatasetRepositoryQuerySetIntegration(unittest.TestCase):
     def test_dataset_repository_filter_passes_full_dataset_code(self):
         """DatasetRepository.filter() должен передавать full_dataset_code в QuerySet."""
         # Arrange
-        from b3sdk.core.dataset_service import DatasetRepository
+        from b3sdk._core.dataset_service import DatasetRepository
         repo = DatasetRepository("waste_site", self.transport, self.schema)
         
         # Act
@@ -174,7 +174,7 @@ class TestDatasetRepositoryQuerySetIntegration(unittest.TestCase):
     def test_dataset_repository_all_passes_full_dataset_code(self):
         """DatasetRepository.all() должен передавать full_dataset_code в QuerySet."""
         # Arrange
-        from b3sdk.core.dataset_service import DatasetRepository
+        from b3sdk._core.dataset_service import DatasetRepository
         self.schema.model_code = "participant"
         repo = DatasetRepository("participant", self.transport, self.schema)
         
@@ -192,7 +192,7 @@ class TestDatasetRepositoryQuerySetIntegration(unittest.TestCase):
     def test_dataset_repository_search_passes_full_dataset_code(self):
         """DatasetRepository.search() должен передавать full_dataset_code в QuerySet."""
         # Arrange
-        from b3sdk.core.dataset_service import DatasetRepository
+        from b3sdk._core.dataset_service import DatasetRepository
         self.schema.model_code = "territory"
         repo = DatasetRepository("territory", self.transport, self.schema)
         
@@ -210,7 +210,7 @@ class TestDatasetRepositoryQuerySetIntegration(unittest.TestCase):
     def test_dataset_repository_exclude_passes_full_dataset_code(self):
         """DatasetRepository.exclude() должен передавать full_dataset_code в QuerySet."""
         # Arrange
-        from b3sdk.core.dataset_service import DatasetRepository
+        from b3sdk._core.dataset_service import DatasetRepository
         repo = DatasetRepository("waste_site", self.transport, self.schema)
         
         # Act

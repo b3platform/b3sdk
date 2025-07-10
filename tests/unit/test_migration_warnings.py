@@ -8,7 +8,7 @@ import warnings
 from unittest.mock import Mock, patch
 
 from b3sdk import B3Client
-from b3sdk.core.dataset_service import DatasetRepository
+from b3sdk._core.dataset_service import DatasetRepository
 from tests.constants import TestDatasets, DEPRECATED_DATASETS
 from tests import test_context
 

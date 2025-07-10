@@ -72,7 +72,7 @@ B3SDK_DATASET_PATHS=.\datasets;C:\project\schemas
 ### Проверка конфигурации
 
 ```python
-from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_registry import DatasetRegistry
 
 diagnostics = DatasetRegistry.get_diagnostics()
 print("Найденные схемы:", list(diagnostics['discovered_schemas'].keys()))

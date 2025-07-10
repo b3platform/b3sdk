@@ -16,8 +16,8 @@ import unittest
 from unittest.mock import Mock, patch, call
 from typing import Dict, Any, List
 
-from b3sdk.core.dataset_service import DatasetRepository
-from b3sdk.core.dataset_schema import DatasetSchema
+from b3sdk._core.dataset_service import DatasetRepository
+from b3sdk._core.dataset_schema import DatasetSchema
 from b3sdk._types.exceptions import ValidationError, DatasetFieldValidationError
 from tests import test_context
 

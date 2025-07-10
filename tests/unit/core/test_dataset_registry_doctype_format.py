@@ -15,8 +15,8 @@ import unittest
 from pathlib import Path
 import json
 
-from b3sdk.core.dataset_registry import DatasetRegistry
-from b3sdk.core.dataset_schema import DatasetSchema
+from b3sdk._core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_schema import DatasetSchema
 from b3sdk._types.exceptions import SchemaDiscoveryError
 
 from tests.unit.core.test_dataset_registry import BaseDatasetRegistryTest

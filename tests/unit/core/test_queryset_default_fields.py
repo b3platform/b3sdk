@@ -7,7 +7,7 @@ DatasetRepository.all() должен запрашивать все поля из
 import unittest
 from unittest.mock import Mock
 from tests import test_context
-from b3sdk.core.query_builder import QuerySet
+from b3sdk._core.query_builder import QuerySet
 from b3sdk._types.field import Field
 
 
@@ -51,7 +51,7 @@ class TestDatasetRepositoryQuerySetFieldsIntegration(unittest.TestCase):
     def test_dataset_repository_filter_without_fields(self):
         """DatasetRepository.filter() не добавляет поля автоматически."""
         # Arrange
-        from b3sdk.core.dataset_service import DatasetRepository
+        from b3sdk._core.dataset_service import DatasetRepository
         repo = DatasetRepository("participant", self.transport, self.schema)
         
         # Act
@@ -70,7 +70,7 @@ class TestDatasetRepositoryQuerySetFieldsIntegration(unittest.TestCase):
     def test_dataset_repository_all_includes_schema_fields(self):
         """DatasetRepository.all() должен включать все поля из схемы."""
         # Arrange
-        from b3sdk.core.dataset_service import DatasetRepository
+        from b3sdk._core.dataset_service import DatasetRepository
         repo = DatasetRepository("participant", self.transport, self.schema)
         
         # Act

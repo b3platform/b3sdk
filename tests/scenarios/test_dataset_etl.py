@@ -16,7 +16,7 @@ from typing import List, Dict, Any
 from tests import test_context
 from tests.scenarios.base import BaseScenarioTest
 from b3sdk._types.exceptions import DatasetFieldValidationError
-from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_registry import DatasetRegistry
 from b3sdk import B3Client
 
 

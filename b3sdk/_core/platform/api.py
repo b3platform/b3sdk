@@ -15,15 +15,15 @@ DatasetPlatformAPI - публичное API для операций с плат�
 import logging
 from typing import TYPE_CHECKING
 
-from b3sdk.core.platform.types import (
+from b3sdk._core.platform.types import (
     PlatformOperationResult,
     ValidationResult,
     ValidationError
 )
 
 if TYPE_CHECKING:
-    from b3sdk.core.platform.adapter import PortalBuilderAdapter
-    from b3sdk.core.dataset_registry import DatasetRegistry
+    from b3sdk._core.platform.adapter import PortalBuilderAdapter
+    from b3sdk._core.dataset_registry import DatasetRegistry
 
 logger = logging.getLogger(__name__)
 

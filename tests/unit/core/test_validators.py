@@ -44,7 +44,7 @@ class TestLookupValidation(unittest.TestCase):
     
     def test_valid_lookups_recognized(self):
         """Тест распознавания валидных лукапов."""
-        from b3sdk.core.validators import is_valid_lookup
+        from b3sdk._core.validators import is_valid_lookup
         
         # Все 18 поддерживаемых лукапов должны быть валидными
         valid_lookups = [
@@ -63,7 +63,7 @@ class TestLookupValidation(unittest.TestCase):
     
     def test_invalid_lookups_rejected(self):
         """Тест отклонения невалидных лукапов."""
-        from b3sdk.core.validators import is_valid_lookup
+        from b3sdk._core.validators import is_valid_lookup
         
         invalid_lookups = [
             "unknown", "invalid", "custom",
@@ -77,7 +77,7 @@ class TestLookupValidation(unittest.TestCase):
     
     def test_lookup_warning_for_unknown(self):
         """Тест генерации предупреждения для неизвестных лукапов."""
-        from b3sdk.core.validators import validate_lookup
+        from b3sdk._core.validators import validate_lookup
         
         # Должно генерировать предупреждение для неизвестного лукапа
         with warnings.catch_warnings(record=True) as w:
@@ -114,7 +114,7 @@ class TestFieldLookupParsing(unittest.TestCase):
     
     def test_parse_simple_field_lookup(self):
         """Тест парсинга простого field__lookup."""
-        from b3sdk.core.validators import parse_field_lookup
+        from b3sdk._core.validators import parse_field_lookup
         
         # Простые случаи
         test_cases = [
@@ -131,7 +131,7 @@ class TestFieldLookupParsing(unittest.TestCase):
     
     def test_parse_nested_field_lookup(self):
         """Тест парсинга вложенных полей с лукапами."""
-        from b3sdk.core.validators import parse_field_lookup
+        from b3sdk._core.validators import parse_field_lookup
         
         # Вложенные поля
         test_cases = [
@@ -147,7 +147,7 @@ class TestFieldLookupParsing(unittest.TestCase):
     
     def test_parse_field_without_lookup(self):
         """Тест парсинга поля без лукапа (по умолчанию exact)."""
-        from b3sdk.core.validators import parse_field_lookup
+        from b3sdk._core.validators import parse_field_lookup
         
         # Поля без лукапа должны использовать exact по умолчанию
         test_cases = [
@@ -163,7 +163,7 @@ class TestFieldLookupParsing(unittest.TestCase):
     
     def test_parse_edge_cases(self):
         """Тест граничных случаев парсинга."""
-        from b3sdk.core.validators import parse_field_lookup
+        from b3sdk._core.validators import parse_field_lookup
         
         # Множественные __ в поле
         field, lookup = parse_field_lookup("field__with__underscores__exact")
@@ -198,7 +198,7 @@ class TestValueConversion(unittest.TestCase):
     
     def test_boolean_conversion(self):
         """Тест преобразования булевых значений."""
-        from b3sdk.core.validators import convert_value_for_lookup
+        from b3sdk._core.validators import convert_value_for_lookup
         
         # isnull принимает True/False
         self.assertEqual(convert_value_for_lookup("isnull", True), True)
@@ -210,7 +210,7 @@ class TestValueConversion(unittest.TestCase):
     
     def test_list_conversion(self):
         """Тест преобразования списков."""
-        from b3sdk.core.validators import convert_value_for_lookup
+        from b3sdk._core.validators import convert_value_for_lookup
         
         # in/not_in должны преобразовывать в список
         self.assertEqual(convert_value_for_lookup("in", [1, 2, 3]), [1, 2, 3])
@@ -228,7 +228,7 @@ class TestValueConversion(unittest.TestCase):
     
     def test_string_conversion(self):
         """Тест преобразования строк."""
-        from b3sdk.core.validators import convert_value_for_lookup
+        from b3sdk._core.validators import convert_value_for_lookup
         
         # Строковые лукапы (кроме exact, который сохраняет тип)
         lookups = ["iexact", "contains", "icontains", 
@@ -247,7 +247,7 @@ class TestValueConversion(unittest.TestCase):
     
     def test_numeric_preservation(self):
         """Тест сохранения числовых типов."""
-        from b3sdk.core.validators import convert_value_for_lookup
+        from b3sdk._core.validators import convert_value_for_lookup
         
         # Числовые лукапы должны сохранять тип
         numeric_lookups = ["gt", "gte", "lt", "lte"]
@@ -282,7 +282,7 @@ class TestLookupToOperatorMapping(unittest.TestCase):
     
     def test_get_operator_for_lookup(self):
         """Тест получения оператора для лукапа."""
-        from b3sdk.core.validators import get_operator_for_lookup
+        from b3sdk._core.validators import get_operator_for_lookup
         
         # Маппинг лукапов на операторы
         mappings = {
@@ -313,7 +313,7 @@ class TestLookupToOperatorMapping(unittest.TestCase):
     
     def test_invalid_lookup_operator(self):
         """Тест обработки невалидного лукапа."""
-        from b3sdk.core.validators import get_operator_for_lookup
+        from b3sdk._core.validators import get_operator_for_lookup
         
         # Невалидный лукап должен вернуть None или выбросить исключение
         with self.assertRaises(ValueError):

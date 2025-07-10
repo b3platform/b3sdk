@@ -6,7 +6,7 @@
 import unittest
 from unittest.mock import Mock, patch
 from b3sdk import F, B3Client
-from b3sdk.core.query_builder import FilterCondition, QuerySet
+from b3sdk._core.query_builder import FilterCondition, QuerySet
 from tests import test_context
 
 
@@ -44,7 +44,7 @@ class TestFieldFilterConsistency(unittest.TestCase):
         os.environ['B3SDK_DATASET_PATHS'] = './tests/datasets'
         
         # Очищаем кэш DatasetRegistry
-        from b3sdk.core.dataset_registry import DatasetRegistry
+        from b3sdk._core.dataset_registry import DatasetRegistry
         DatasetRegistry.discover_datasets.cache_clear()
         
         self.client = B3Client("https://api.test.com", "test_token")

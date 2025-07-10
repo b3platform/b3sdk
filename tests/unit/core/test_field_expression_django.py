@@ -127,7 +127,7 @@ class TestFieldExpressionDjangoLookups(unittest.TestCase):
     def test_invalid_lookup_warning(self):
         """Тест предупреждения для неизвестных лукапов."""
         from b3sdk import F
-        from b3sdk.core.validators import validate_lookup
+        from b3sdk._core.validators import validate_lookup
         
         # Должно генерировать предупреждение при явной валидации
         with warnings.catch_warnings(record=True) as w:
@@ -260,7 +260,7 @@ class TestFieldExpressionIntegration(unittest.TestCase):
         import os
         os.environ['B3SDK_DATASET_PATHS'] = './tests/datasets'
         
-        from b3sdk.core.dataset_registry import DatasetRegistry
+        from b3sdk._core.dataset_registry import DatasetRegistry
         DatasetRegistry.discover_datasets.cache_clear()
         
         client = B3Client("https://api.test.com", "test_token")

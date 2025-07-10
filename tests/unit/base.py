@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 from typing import Optional, Dict, Any, List
 import json
 
-from b3sdk.core.dataset_schema import DatasetSchema
+from b3sdk._core.dataset_schema import DatasetSchema
 from b3sdk._transport.base import Transport
 from tests.constants import TestDatasets, DEPRECATED_DATASETS
 
@@ -190,7 +190,7 @@ class BaseUnitTest(unittest.TestCase):
             )
         
         # Создаем mock репозитория
-        from b3sdk.core.dataset_service import DatasetRepository
+        from b3sdk._core.dataset_service import DatasetRepository
         mock_repo = Mock(spec=DatasetRepository)
         mock_repo.dataset_code = dataset_code
         
@@ -226,7 +226,7 @@ class BaseUnitTest(unittest.TestCase):
                 "name": {"type": "string", "required": True}
             })
         """
-        from b3sdk.core import DatasetSchema
+        from b3sdk._core import DatasetSchema
         
         schema_dict = {
             "model": TestDatasets.TEST_DATASET.value,

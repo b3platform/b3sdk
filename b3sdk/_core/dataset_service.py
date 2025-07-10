@@ -18,8 +18,8 @@ from b3sdk._transport.base import Transport
 from b3sdk._types.exceptions import ValidationError, NotFoundError, PermissionError
 
 if TYPE_CHECKING:
-    from b3sdk.core.query_builder import QuerySet, FilterExpression
-    from b3sdk.core.dataset_schema import DatasetSchema
+    from b3sdk._core.query_builder import QuerySet, FilterExpression
+    from b3sdk._core.dataset_schema import DatasetSchema
 
 
 class DatasetRepository:
@@ -64,8 +64,8 @@ class DatasetRepository:
             DatasetPlatformAPI для операций с платформой
         """
         if self._platform_api is None:
-            from b3sdk.core.platform import DatasetPlatformAPI, PortalBuilderAdapter
-            from b3sdk.core.dataset_registry import DatasetRegistry
+            from b3sdk._core.platform import DatasetPlatformAPI, PortalBuilderAdapter
+            from b3sdk._core.dataset_registry import DatasetRegistry
             
             # Создаем адаптер для Portal Builder
             adapter = PortalBuilderAdapter(
@@ -248,7 +248,7 @@ class DatasetRepository:
             # Старый синтаксис (обратная совместимость)
             territories.filter(status="active", type="city")
         """
-        from b3sdk.core.query_builder import QuerySet
+        from b3sdk._core.query_builder import QuerySet
         
         # Создаем QuerySet
         qs = QuerySet(self.full_dataset_code, self.transport)
@@ -283,7 +283,7 @@ class DatasetRepository:
             # Исключение из списка  
             territories.exclude(type__in=["archived", "draft"])
         """
-        from b3sdk.core.query_builder import QuerySet
+        from b3sdk._core.query_builder import QuerySet
         
         # Создаем QuerySet и передаем параметры напрямую
         qs = QuerySet(self.full_dataset_code, self.transport)
@@ -303,7 +303,7 @@ class DatasetRepository:
             territories.search("Москва")
             territories.search("город").filter(F("population") > 100000)
         """
-        from b3sdk.core.query_builder import QuerySet
+        from b3sdk._core.query_builder import QuerySet
         
         qs = QuerySet(self.full_dataset_code, self.transport)
         return qs.search(query)
@@ -325,7 +325,7 @@ class DatasetRepository:
             # С пагинацией
             territories.all().limit(10).offset(20).execute()
         """
-        from b3sdk.core.query_builder import QuerySet
+        from b3sdk._core.query_builder import QuerySet
         fields_names = self._schema.get_fields_names()
         
         # Всегда включаем id, даже если его нет в схеме

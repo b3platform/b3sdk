@@ -15,7 +15,7 @@ from unittest.mock import Mock, patch
 
 from tests import test_context
 from b3sdk import B3Client
-from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_registry import DatasetRegistry
 from b3sdk._types.exceptions import (
     ValidationError,
     NotFoundError,

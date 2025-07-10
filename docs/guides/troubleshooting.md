@@ -41,7 +41,7 @@ pip install b3sdk
 
 **Диагностика**:
 ```python
-from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_registry import DatasetRegistry
 
 diagnostics = DatasetRegistry.get_diagnostics()
 print("Настроенные пути:", diagnostics['configured_paths'])
@@ -198,7 +198,7 @@ for field in schema.get_fields():
 3. **Кеширование схем**:
    ```python
    # Схемы кешируются автоматически, но можно очистить кеш
-   from b3sdk.core.dataset_registry import DatasetRegistry
+   from b3sdk._core.dataset_registry import DatasetRegistry
    DatasetRegistry.clear_cache()  # При необходимости
    ```
 

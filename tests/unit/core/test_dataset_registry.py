@@ -23,8 +23,8 @@ import time
 from typing import List, Dict, Any
 
 # Импорты для тестирования
-from b3sdk.core.dataset_registry import DatasetRegistry
-from b3sdk.core.dataset_schema import DatasetSchema
+from b3sdk._core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_schema import DatasetSchema
 from b3sdk._types.exceptions import SchemaDiscoveryError, SchemaConflictError
 
 # Импорт констант для тестов

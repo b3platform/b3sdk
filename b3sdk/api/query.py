@@ -30,62 +30,17 @@ fluent interface и Django-friendly синтаксиса.
         print(f"Query error: {e.message}")
 """
 from typing import List, Dict, Any, Union
-from b3sdk._core.field_function import F as _F
+from b3sdk._core.field_function import F
 from b3sdk._core.query_builder import FieldExpression, FilterExpression, LogicalExpression
 from b3sdk._types.exceptions import B3SDKException, FieldError, QueryError
 
 
-# Публичный экспорт F() функции
-def F(field_name: str) -> FieldExpression:
-    """
-    Создаёт Field Expression для Fluent Query API.
-    
-    F-объекты являются ключевым элементом Fluent Query API, позволяя создавать
-    динамические выражения с полями, используя Django-friendly синтаксис.
-    
-    Args:
-        field_name: Имя поля для создания выражения
-        
-    Returns:
-        FieldExpression объект для построения фильтров
-        
-    Examples:
-        # Простые фильтры
-        F("status") == "active"
-        F("population") > 1000000
-        
-        # Сложные условия с логическими операторами  
-        (F("type") == "city") & (F("population") > 500000)
-        (F("is_capital") == True) | (F("population") > 5000000)
-        
-        # Специальные операторы
-        F("name").icontains("москв")           # case-insensitive поиск
-        F("tags").contains(["megapolis"])       # содержит элемент
-        F("region_code").in_(["77", "50"])     # IN оператор
-        F("deleted_at").isnull()               # IS NULL проверка
-        
-        # Использование в запросах
-        from b3sdk import B3Client, F
-        
-        client = B3Client("https://api.big3.ru", "token")
-        territories = client.dataset("territories")
-        
-        # Простой фильтр
-        big_cities = territories.filter(F("population") > 1000000)
-        
-        # Цепочка фильтров с сортировкой
-        results = territories \\
-            .filter(F("type") == "city") \\
-            .filter(F("population") > 500000) \\
-            .only("id", "name", "population") \\
-            .order_by("-population") \\
-            .limit(10) \\
-            .execute()
-        
-        # Сложные логические условия
-        results = territories.filter(
-            ((F("type") == "city") & (F("population") > 500000)) |
-            (F("is_capital") == True)
-        ).execute()
-    """
-    return _F(field_name)
+__all__ = [
+    'F',
+    'FilterExpression',
+    'FieldExpression',
+    'LogicalExpression',
+    'FieldError',
+    'B3SDKException',
+    'QueryError',
+]

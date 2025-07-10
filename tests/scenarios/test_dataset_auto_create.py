@@ -18,7 +18,7 @@ from unittest.mock import Mock, patch, MagicMock
 
 from b3sdk.client import B3Client
 from b3sdk._types.exceptions import NotFoundError
-from b3sdk.core.dataset_registry import DatasetRegistry
+from b3sdk._core.dataset_registry import DatasetRegistry
 
 
 class TestDatasetAutoCreate(unittest.TestCase):

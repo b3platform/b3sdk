@@ -590,7 +590,7 @@ class TestOnlyURLFormation(OnlyTestBase):
         }
         
         # Create QuerySet with mock transport directly
-        from b3sdk.core.query_builder import QuerySet
+        from b3sdk._core.query_builder import QuerySet
         qs = QuerySet(self.dataset.full_dataset_code, mock_transport)
         
         # Act

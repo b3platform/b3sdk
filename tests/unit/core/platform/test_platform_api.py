@@ -7,8 +7,8 @@ Unit тесты для DatasetPlatformAPI.
 import unittest
 from unittest.mock import Mock, patch, MagicMock
 
-from b3sdk.core.platform.api import DatasetPlatformAPI
-from b3sdk.core.platform.types import (
+from b3sdk._core.platform.api import DatasetPlatformAPI
+from b3sdk._core.platform.types import (
     PlatformOperationResult,
     ValidationResult,
     ValidationError

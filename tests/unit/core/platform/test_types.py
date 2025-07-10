@@ -10,7 +10,7 @@ Unit тесты для типов Platform API.
 import unittest
 from dataclasses import FrozenInstanceError
 
-from b3sdk.core.platform.types import (
+from b3sdk._core.platform.types import (
     PlatformOperationResult,
     ValidationError,
     ValidationResult

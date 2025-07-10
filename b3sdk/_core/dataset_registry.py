@@ -20,7 +20,7 @@ import logging
 import os
 import time
 
-from b3sdk.core.dataset_schema import DatasetSchema
+from b3sdk._core.dataset_schema import DatasetSchema
 from b3sdk._types.exceptions import SchemaDiscoveryError, SchemaConflictError
 
 
