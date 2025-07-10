@@ -18,7 +18,7 @@
 
 ### Справочник API
 - [**B3Client**](api-reference/client.md) — основной класс для работы с API
-- [**DatasetRepository**](api-reference/dataset.md) — операции с данными
+- [**DatasetRepository**](api-reference/dataset.md) — операции с данными и Platform Dataset API
 - [**Query API**](api-reference/query.md) — запросы в Django-стиле
 
 ### Развитие продукта
@@ -38,6 +38,12 @@ from b3sdk import B3Client
 client = B3Client.from_token("https://api.example.com", "your-token")
 territories = client.dataset("territories")
 
+# Убедиться, что набор данных существует в платформе
+if not territories.platform.exists():
+    result = territories.platform.create()
+    print(result.message)
+
+# Создать объект
 city = territories.create({
     "name": "Москва",
     "type": "city",

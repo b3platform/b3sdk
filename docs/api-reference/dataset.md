@@ -349,6 +349,225 @@ for field in fields:
         print(f"Поле {field.name} может принимать значения: {values}")
 ```
 
+## Platform Dataset API
+
+`DatasetRepository` предоставляет Platform Dataset API через свойство `platform`. Этот API позволяет управлять наборами данных на платформе Portal Builder — создавать наборы данных в платформе, проверять их существование и валидировать их структуру.
+
+### platform
+
+Свойство для доступа к Platform Dataset API.
+
+```python
+@property
+def platform(self) -> DatasetPlatformAPI
+```
+
+#### Возвращает
+
+`DatasetPlatformAPI` — объект для выполнения операций со схемами на платформе.
+
+#### Доступные методы
+
+- `exists()` — проверка существования набора данных на платформе
+- `create()` — создание набора данных на платформе (идемпотентная операция)
+- `validate()` — валидация схемы без создания набора данных
+
+### platform.exists
+
+Проверить существование набора данных в платформе Portal Builder.
+
+```python
+def exists(self) -> bool
+```
+
+#### Возвращает
+
+`bool` — `True` если набор данных существует, `False` если нет.
+
+#### Примеры
+
+```python
+# Проверка перед созданием
+territories = client.dataset("territories")
+
+if territories.platform.exists():
+    print("Набор данных уже существует в платформе")
+else:
+    print("Набор данных отсутствует, можно создавать")
+    
+# Условное создание
+if not territories.platform.exists():
+    result = territories.platform.create()
+    print(result.message)
+```
+
+### platform.create
+
+Создать набор данных в платформе Portal Builder. Операция идемпотентна — безопасна для повторного вызова.
+
+```python
+def create(self) -> PlatformOperationResult
+```
+
+#### Возвращает
+
+`PlatformOperationResult` — результат операции со следующими атрибутами:
+- `success: bool` — успешность операции
+- `message: str` — человекочитаемое сообщение о результате
+- `operation: str` — тип операции ("create")
+- `dataset_code: str` — код набора данных
+
+#### Примеры
+
+```python
+# Создание набора данных
+territories = client.dataset("territories")
+result = territories.platform.create()
+
+if result.success:
+    print(f"✓ {result.message}")
+else:
+    print(f"✗ Ошибка: {result.message}")
+
+# Идемпотентность - безопасно вызывать повторно
+result1 = territories.platform.create()  # Создаст набор данных
+result2 = territories.platform.create()  # Обновит существующий
+# Оба вызова вернут success=True
+
+# Обработка различных сценариев
+products = client.dataset("products")
+result = products.platform.create()
+
+if result.success:
+    if "created" in result.message.lower():
+        print("Новый набор данных успешно создан")
+    elif "updated" in result.message.lower():
+        print("Существующий набор данных обновлен")
+else:
+    # Обработка ошибок
+    if "authentication" in result.message.lower():
+        print("Проблема с авторизацией")
+    elif "network" in result.message.lower():
+        print("Сетевая ошибка")
+    else:
+        print(f"Ошибка: {result.message}")
+```
+
+### platform.validate
+
+Валидировать схему набора данных без создания в платформе. Полезно для проверки корректности схемы перед попыткой создания.
+
+```python
+def validate(self) -> ValidationResult
+```
+
+#### Возвращает
+
+`ValidationResult` — результат валидации со следующими атрибутами:
+- `is_valid: bool` — прошла ли схема валидацию
+- `errors: List[ValidationError]` — список ошибок валидации
+- `warnings: List[str]` — список предупреждений (необязательные замечания)
+
+Каждая `ValidationError` содержит:
+- `field: str` — путь к полю с ошибкой
+- `message: str` — описание ошибки
+- `code: str` — код ошибки для программной обработки
+
+#### Примеры
+
+```python
+# Простая валидация
+territories = client.dataset("territories")
+validation = territories.platform.validate()
+
+if validation.is_valid:
+    print("✓ Схема валидна, можно создавать набор данных")
+else:
+    print("✗ Обнаружены ошибки в схеме:")
+    for error in validation.errors:
+        print(f"  - {error.field}: {error.message}")
+
+# Проверка перед созданием
+products = client.dataset("products")
+validation = products.platform.validate()
+
+if validation.is_valid:
+    # Схема валидна, создаем набор данных
+    result = products.platform.create()
+    print(result.message)
+else:
+    # Есть ошибки, выводим краткую сводку
+    print(f"Ошибки валидации: {validation.get_error_summary()}")
+    
+    # Или детальный разбор
+    print("\nДетальный список ошибок:")
+    for i, error in enumerate(validation.errors, 1):
+        print(f"{i}. Поле '{error.field}':")
+        print(f"   Ошибка: {error.message}")
+        print(f"   Код: {error.code}")
+
+# Обработка предупреждений
+if validation.warnings:
+    print("\nПредупреждения:")
+    for warning in validation.warnings:
+        print(f"  ⚠ {warning}")
+```
+
+### Полный пример работы с Platform Dataset API
+
+```python
+from b3sdk import B3Client
+
+# Инициализация клиента
+client = B3Client.from_token("https://api.example.com", "your-token")
+
+# Работа с набором данных "products"
+products = client.dataset("products")
+
+# 1. Проверка существования
+if products.platform.exists():
+    print("Набор данных уже существует")
+else:
+    print("Набор данных не найден")
+
+# 2. Валидация схемы
+validation = products.platform.validate()
+if not validation.is_valid:
+    print(f"Схема содержит ошибки: {validation.get_error_summary()}")
+    # Исправляем схему и повторяем...
+else:
+    print("Схема валидна")
+
+# 3. Создание/обновление набора данных
+result = products.platform.create()
+if result.success:
+    print(f"Успех: {result.message}")
+    
+    # Теперь можно работать с данными
+    products.create({
+        "name": "Ноутбук",
+        "price": 75000,
+        "category": "electronics"
+    })
+else:
+    print(f"Ошибка: {result.message}")
+
+# Типичный сценарий для CI/CD
+def ensure_dataset_exists(dataset_repo):
+    """Убедиться, что набор данных существует в платформе."""
+    if not dataset_repo.platform.exists():
+        result = dataset_repo.platform.create()
+        if not result.success:
+            raise RuntimeError(f"Failed to create dataset: {result.message}")
+    return True
+
+# Использование
+for dataset_code in ["products", "orders", "customers"]:
+    dataset = client.dataset(dataset_code)
+    ensure_dataset_exists(dataset)
+    print(f"✓ Dataset {dataset_code} готов к использованию")
+```
+
 ## Query методы
 
 ### filter

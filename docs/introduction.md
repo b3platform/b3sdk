@@ -44,6 +44,23 @@ results = territories.filter(
 cities_and_towns = territories.filter(type__in=["city", "town"]).execute()
 ```
 
+### Интеграция с Portal Builder
+
+```python
+# Автоматическое управление наборами данных в платформе
+territories = client.dataset("territories")
+
+# Проверка и создание набора данных
+if not territories.platform.exists():
+    result = territories.platform.create()
+    print(result.message)
+
+# Валидация схемы перед работой
+validation = territories.platform.validate()
+if validation.is_valid:
+    print("Схема валидна и готова к использованию")
+```
+
 ### Полная типизация
 
 Поддержка автодополнения и проверки типов в современных IDE.

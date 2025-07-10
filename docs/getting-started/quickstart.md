@@ -78,6 +78,20 @@ diagnostics = DatasetRegistry.get_diagnostics()
 print("Найденные схемы:", list(diagnostics['discovered_schemas'].keys()))
 ```
 
+## Проверка и создание набора данных в платформе
+
+Перед работой с данными рекомендуется убедиться, что набор данных существует в платформе:
+
+```python
+territories = client.dataset("territories")
+
+# Проверить существование
+if not territories.platform.exists():
+    # Создать набор данных
+    result = territories.platform.create()
+    print(result.message)
+```
+
 ## Базовые операции CRUD
 
 ### Получение репозитория набора данных
