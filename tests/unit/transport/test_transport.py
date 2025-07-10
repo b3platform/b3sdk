@@ -7,7 +7,7 @@ Unit тесты для контроля mock/real режимов в HttpTranspor
 import unittest
 import warnings
 from unittest.mock import Mock, patch, MagicMock
-from b3sdk.transport.http import HttpTransport
+from b3sdk._transport.http import HttpTransport
 from b3sdk import B3Client
 from b3sdk.utils.testing import expected_not_implemented
 from b3sdk.types.exceptions import NotFoundError
@@ -16,13 +16,13 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует контроль mock/real режимов в HttpTransport",
-    covers=["b3sdk.transport.http.HttpTransport"],
+    covers=["b3sdk._transport.http.HttpTransport"],
     depends_on=[
-        "b3sdk.transport.http.HttpTransport",
+        "b3sdk._transport.http.HttpTransport",
         "unittest.mock.Mock",
         "unittest.mock.patch"
     ],
-    patterns=["unit", "transport", "mock-mode"],
+    patterns=["unit", "_transport", "mock-mode"],
     ai_hints={
         "when_to_modify": "При изменении логики auto-mock или force_real_requests в HttpTransport",
         "when_to_delete": "Если убрана поддержка mock/real режимов в транспорте",

@@ -32,7 +32,7 @@ from typing import Any, Dict, List, Optional, Union, Tuple, TYPE_CHECKING
 from abc import ABC, abstractmethod
 
 if TYPE_CHECKING:
-    from b3sdk.transport.base import Transport
+    from b3sdk._transport.base import Transport
     
 from b3sdk.types.exceptions import ValidationError
 from b3sdk.types.query_types import (

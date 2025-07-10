@@ -623,7 +623,7 @@ logging.basicConfig(
 
 # Configure specific loggers
 logging.getLogger('b3sdk').setLevel(logging.DEBUG)
-logging.getLogger('b3sdk.transport').setLevel(logging.DEBUG)
+logging.getLogger('b3sdk._transport').setLevel(logging.DEBUG)
 logging.getLogger('b3sdk._core').setLevel(logging.INFO)
 ```
 

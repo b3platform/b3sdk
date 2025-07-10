@@ -430,7 +430,7 @@ class TestExecuteSuccess(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.transport.http.HttpTransport",
+        "b3sdk._transport.http.HttpTransport",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.AuthenticationError",
         "b3sdk.types.exceptions.B3SDKException",
@@ -438,7 +438,7 @@ class TestExecuteSuccess(IntegrationTestBase):
         "unittest.mock.patch",
         "tests.constants.TestDatasets"
     ],
-    patterns=["integration", "error-handling", "transport"],
+    patterns=["integration", "error-handling", "_transport"],
     ai_hints={
         "when_to_modify": "При изменении обработки ошибок или типов исключений",
         "when_to_delete": "Если обработка ошибок кардинально изменится",
@@ -863,7 +863,7 @@ class TestExecuteEdgeCases(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.transport.http.HttpTransport",
+        "b3sdk._transport.http.HttpTransport",
         "b3sdk.types.exceptions.NetworkError",
         "unittest.mock.Mock",
         "unittest.mock.patch",
@@ -899,7 +899,7 @@ class TestExecutePerformance(IntegrationTestBase):
         # Arrange
         dataset = self.client.dataset(self.test_dataset).filter().limit(5)
         
-        # Simulate slow network by mocking at transport level
+        # Simulate slow network by mocking at _transport level
         original_request = dataset.transport.request
         call_count = [0]
         

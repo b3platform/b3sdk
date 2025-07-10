@@ -11,7 +11,7 @@ from typing import Dict, Any
 from b3sdk.core.dataset_service import DatasetRepository
 from b3sdk.core.dataset_schema import DatasetSchema
 from b3sdk.types.field import Field
-from b3sdk.transport.base import Transport
+from b3sdk._transport.base import Transport
 from b3sdk.types.exceptions import DatasetFieldValidationError
 
 

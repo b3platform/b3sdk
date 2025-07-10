@@ -17,7 +17,7 @@ import json
 from typing import Dict, List, Any, Optional
 from requests import HTTPError, ConnectionError, Timeout
 
-from b3sdk.transport.authenticated import AuthenticatedTransport
+from b3sdk._transport.authenticated import AuthenticatedTransport
 from b3sdk.core.dataset_schema import DatasetSchema
 from b3sdk.core.platform.types import (
     PlatformOperationResult, 

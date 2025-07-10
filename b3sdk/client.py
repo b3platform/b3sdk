@@ -22,13 +22,13 @@ Example:
     territory = territories.get(123)
 """
 from typing import Optional, Dict, Any, Union
-from b3sdk.transport.base import Transport
-from b3sdk.transport.http import HttpTransport
-from b3sdk.transport.authenticated import AuthenticatedTransport
-from b3sdk.transport.auth.base import AuthProvider
-from b3sdk.transport.auth.token import TokenAuthProvider
-from b3sdk.transport.auth.credentials import CredentialsAuthProvider
-from b3sdk.transport.auth.jwt import JWTAuthProvider
+from b3sdk._transport.base import Transport
+from b3sdk._transport.http import HttpTransport
+from b3sdk._transport.authenticated import AuthenticatedTransport
+from b3sdk._transport.auth.base import AuthProvider
+from b3sdk._transport.auth.token import TokenAuthProvider
+from b3sdk._transport.auth.credentials import CredentialsAuthProvider
+from b3sdk._transport.auth.jwt import JWTAuthProvider
 from b3sdk.core.dataset_service import DatasetRepository
 from b3sdk.core.dataset_registry import DatasetRegistry
 from b3sdk.types.exceptions import SchemaNotFoundError

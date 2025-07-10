@@ -28,7 +28,7 @@ from tests import test_context
     depends_on=[
         "b3sdk._core.dataset_service.DatasetRepository",
         "b3sdk._core.dataset_schema.DatasetSchema",
-        "b3sdk.transport.base.Transport",
+        "b3sdk._transport.base.Transport",
         "unittest.TestCase"
     ],
     patterns=["unit", "crud", "bulk-operations"],
@@ -105,7 +105,7 @@ class TestDatasetRepositoryBulkCreate(unittest.TestCase):
         # Проверяем что валидация вызвана для каждой записи
         self.assertEqual(self.schema.validate_data.call_count, 2)
         
-        # Проверяем что transport вызван дважды
+        # Проверяем что _transport вызван дважды
         self.assertEqual(self.transport.request.call_count, 2)
     
     def test_bulk_create_with_validation_error(self):

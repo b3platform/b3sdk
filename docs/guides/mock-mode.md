@@ -161,7 +161,8 @@ class TestRealAPI(unittest.TestCase):
 Для более сложных сценариев можно создать свой mock транспорт:
 
 ```python
-from b3sdk.transport.base import Transport
+from b3sdk._transport.base import Transport
+
 
 class CustomMockTransport(Transport):
     def request(self, method, path, **kwargs):
@@ -175,6 +176,7 @@ class CustomMockTransport(Transport):
             }
         # Делегируем остальное базовому классу
         return super().request(method, path, **kwargs)
+
 
 # Использование
 client = B3Client(

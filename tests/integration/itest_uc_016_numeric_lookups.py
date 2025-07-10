@@ -957,7 +957,7 @@ class TestNumericLookupsEdgeCases(IntegrationTestBase):
     patterns=["integration", "query-building", "error-handling"],
     ai_hints={
         "when_to_modify": "При изменении обработки ошибок или валидации входных данных в числовых операторах",
-        "when_to_delete": "Если обработка ошибок стандартизирована на уровне transport layer",
+        "when_to_delete": "Если обработка ошибок стандартизирована на уровне _transport layer",
         "when_to_add": "При добавлении новых типов валидации или обнаружении новых сценариев ошибок",
         "common_failures": "NetworkError с HTTP 500 для некорректных значений, ValidationError для неподдерживаемых lookups",
         "edge_cases": "Нечисловые значения, некорректные lookup имена, специальные float значения (NaN, Infinity)"

@@ -759,7 +759,7 @@ class TestQuerySetChaining(unittest.TestCase):
         "unittest.TestCase",
         "unittest.mock.Mock"
     ],
-    patterns=["unit", "query-building", "transport"],
+    patterns=["unit", "query-building", "_transport"],
     ai_hints={
         "when_to_modify": "При изменении методов выполнения запросов или транспорта",
         "when_to_delete": "Если способ выполнения запросов изменился",

@@ -64,7 +64,7 @@ class TestDuplicationAlgorithmCorrectness(unittest.TestCase):
             },
             "Transport": {
                 "covers": ["b3sdk.client.B3Client"],
-                "patterns": ["unit", "transport"]
+                "patterns": ["unit", "_transport"]
             }
         }
         

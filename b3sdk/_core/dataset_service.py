@@ -14,7 +14,7 @@ Query Builder интеграция:
 - Обратная совместимость с существующими методами
 """
 from typing import Dict, Any, List, Optional, Union, Tuple, TYPE_CHECKING
-from b3sdk.transport.base import Transport
+from b3sdk._transport.base import Transport
 from b3sdk.types.exceptions import ValidationError, NotFoundError, PermissionError
 
 if TYPE_CHECKING:

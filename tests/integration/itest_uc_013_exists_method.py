@@ -540,7 +540,7 @@ class TestExistsPerformance(IntegrationTestBase):
     patterns=["integration", "query-building", "error-handling"],
     ai_hints={
         "when_to_modify": "При добавлении новых типов ошибок или изменении стратегии их обработки",
-        "when_to_delete": "Если обработка ошибок exists() перенесена на уровень transport",
+        "when_to_delete": "Если обработка ошибок exists() перенесена на уровень _transport",
         "when_to_add": "При поддержке новых типов сетевых ошибок или retry механизмов"
     }
 )

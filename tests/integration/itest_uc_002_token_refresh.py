@@ -21,17 +21,17 @@ import httpx
 
 from b3sdk import B3Client
 from b3sdk.types.exceptions import AuthenticationError
-from b3sdk.transport.auth.credentials import CredentialsAuthProvider
+from b3sdk._transport.auth.credentials import CredentialsAuthProvider
 from tests import test_context
 
 
 @test_context(
     purpose="Тестирует базовый функционал для интеграционных тестов token refresh",
-    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.AuthenticationError",
-        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk._transport.auth.credentials.CredentialsAuthProvider",
         "unittest.mock.Mock",
         "unittest.mock.patch",
         "httpx.Client",
@@ -202,10 +202,10 @@ class TokenRefreshIntegrationTestBase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует успешное автоматическое обновление токена при приближении истечения",
-    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk._transport.auth.credentials.CredentialsAuthProvider",
         "tests.integration.itest_uc_002_token_refresh.TokenRefreshIntegrationTestBase",
         "unittest.mock.Mock",
         "time.time"
@@ -358,10 +358,10 @@ class TestAutomaticTokenRefresh(TokenRefreshIntegrationTestBase):
 
 @test_context(
     purpose="Тестирует fallback сценарии при неудачном refresh токена",
-    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk._transport.auth.credentials.CredentialsAuthProvider",
         "tests.integration.itest_uc_002_token_refresh.TokenRefreshIntegrationTestBase",
         "unittest.mock.Mock",
         "time.time"
@@ -439,10 +439,10 @@ class TestRefreshFallbackScenarios(TokenRefreshIntegrationTestBase):
 
 @test_context(
     purpose="Тестирует управление состоянием токена после refresh",
-    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk._transport.auth.credentials.CredentialsAuthProvider",
         "tests.integration.itest_uc_002_token_refresh.TokenRefreshIntegrationTestBase",
         "unittest.mock.Mock",
         "time.time"
@@ -533,10 +533,10 @@ class TestTokenStateManagement(TokenRefreshIntegrationTestBase):
 
 @test_context(
     purpose="Тестирует thread-safety механизма refresh токена в многопоточной среде",
-    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk._transport.auth.credentials.CredentialsAuthProvider",
         "tests.integration.itest_uc_002_token_refresh.TokenRefreshIntegrationTestBase",
         "unittest.mock.Mock",
         "time.time",
@@ -650,10 +650,10 @@ class TestConcurrentTokenRefresh(TokenRefreshIntegrationTestBase):
 
 @test_context(
     purpose="Тестирует обработку сетевых ошибок при refresh токена",
-    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk._transport.auth.credentials.CredentialsAuthProvider",
         "tests.integration.itest_uc_002_token_refresh.TokenRefreshIntegrationTestBase",
         "unittest.mock.Mock",
         "unittest.mock.patch",

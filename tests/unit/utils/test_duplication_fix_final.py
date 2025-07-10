@@ -26,15 +26,15 @@ class TestDuplicationFixFinal(unittest.TestCase):
         registry = {
             "tests.unit.test_client.TestHttpTransport": {
                 "purpose": "HTTP транспорт",
-                "covers": ["b3sdk.transport.http.HttpTransport"],
-                "patterns": ["unit", "transport", "mock-mode"],
+                "covers": ["b3sdk._transport.http.HttpTransport"],
+                "patterns": ["unit", "_transport", "mock-mode"],
                 "depends_on": [],
                 "ai_hints": {}
             },
-            "tests.unit.transport.test_transport.TestHttpTransportMockControl": {
+            "tests.unit._transport.test_transport.TestHttpTransportMockControl": {
                 "purpose": "Mock контроль HTTP транспорта",
-                "covers": ["b3sdk.transport.http.HttpTransport"],
-                "patterns": ["unit", "transport", "mock-mode"],
+                "covers": ["b3sdk._transport.http.HttpTransport"],
+                "patterns": ["unit", "_transport", "mock-mode"],
                 "depends_on": [],
                 "ai_hints": {}
             }
@@ -44,7 +44,7 @@ class TestDuplicationFixFinal(unittest.TestCase):
         
         # Проверяем similarity
         test1 = registry["tests.unit.test_client.TestHttpTransport"]
-        test2 = registry["tests.unit.transport.test_transport.TestHttpTransportMockControl"]
+        test2 = registry["tests.unit._transport.test_transport.TestHttpTransportMockControl"]
         
         similarity = generator._calculate_similarity(test1, test2)
         print(f"\nDEBUG: Similarity = {similarity}")

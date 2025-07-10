@@ -18,19 +18,19 @@ from tests import test_context
 
 # Импорты будущих классов (пока не существуют)
 # from b3sdk import B3Client
-# from b3sdk.transport.auth.base import AuthProvider
-# from b3sdk.transport.auth.token import TokenAuthProvider
-# from b3sdk.transport.auth.credentials import CredentialsAuthProvider
-# from b3sdk.transport.auth.jwt import JWTAuthProvider
-# from b3sdk.transport.authenticated import AuthenticatedTransport
+# from b3sdk._transport.auth.base import AuthProvider
+# from b3sdk._transport.auth.token import TokenAuthProvider
+# from b3sdk._transport.auth.credentials import CredentialsAuthProvider
+# from b3sdk._transport.auth.jwt import JWTAuthProvider
+# from b3sdk._transport.authenticated import AuthenticatedTransport
 # from b3sdk.types.exceptions import AuthenticationError, TokenExpiredError, InvalidCredentialsError, JWTError
 
 
 @test_context(
     purpose="Тестирует базовый интерфейс AuthProvider для определения обязательных методов авторизации",
-    covers=["b3sdk.transport.auth.base.AuthProvider"],
+    covers=["b3sdk._transport.auth.base.AuthProvider"],
     depends_on=[
-        "b3sdk.transport.auth.base.AuthProvider",
+        "b3sdk._transport.auth.base.AuthProvider",
         "unittest.TestCase"
     ],
     patterns=["unit", "auth", "validation"],
@@ -47,7 +47,7 @@ class TestAuthProviderInterface(unittest.TestCase):
     def test_auth_provider_interface_methods(self):
         """AuthProvider должен определять необходимые методы."""
         # Arrange
-        from b3sdk.transport.auth.base import AuthProvider
+        from b3sdk._transport.auth.base import AuthProvider
         
         # Assert - проверяем что интерфейс определяет нужные методы
         self.assertTrue(hasattr(AuthProvider, 'get_auth_headers'))
@@ -57,9 +57,9 @@ class TestAuthProviderInterface(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует TokenAuthProvider для авторизации готовыми Bearer токенами",
-    covers=["b3sdk.transport.auth.token.TokenAuthProvider"],
+    covers=["b3sdk._transport.auth.token.TokenAuthProvider"],
     depends_on=[
-        "b3sdk.transport.auth.token.TokenAuthProvider",
+        "b3sdk._transport.auth.token.TokenAuthProvider",
         "unittest.TestCase"
     ],
     patterns=["unit", "auth", "validation", "error-handling"],
@@ -76,7 +76,7 @@ class TestTokenAuthProvider(unittest.TestCase):
     def test_init_with_valid_token(self):
         """TokenAuthProvider должен принимать валидный токен."""
         # Arrange
-        from b3sdk.transport.auth.token import TokenAuthProvider
+        from b3sdk._transport.auth.token import TokenAuthProvider
         token = "valid_token_123"
         
         # Act
@@ -88,7 +88,7 @@ class TestTokenAuthProvider(unittest.TestCase):
     def test_init_with_empty_token_raises_error(self):
         """TokenAuthProvider должен отклонять пустой токен."""
         # Arrange
-        from b3sdk.transport.auth.token import TokenAuthProvider
+        from b3sdk._transport.auth.token import TokenAuthProvider
         
         # Act & Assert
         with self.assertRaises(ValueError) as ctx:
@@ -99,7 +99,7 @@ class TestTokenAuthProvider(unittest.TestCase):
     def test_get_auth_headers_returns_bearer_token(self):
         """get_auth_headers должен возвращать заголовок Authorization."""
         # Arrange
-        from b3sdk.transport.auth.token import TokenAuthProvider
+        from b3sdk._transport.auth.token import TokenAuthProvider
         token = "test_token_456"
         provider = TokenAuthProvider(token)
         
@@ -112,7 +112,7 @@ class TestTokenAuthProvider(unittest.TestCase):
     def test_refresh_if_needed_does_nothing(self):
         """refresh_if_needed не должен ничего делать для статического токена."""
         # Arrange
-        from b3sdk.transport.auth.token import TokenAuthProvider
+        from b3sdk._transport.auth.token import TokenAuthProvider
         provider = TokenAuthProvider("static_token")
         
         # Act & Assert - не должно быть исключений
@@ -121,7 +121,7 @@ class TestTokenAuthProvider(unittest.TestCase):
     def test_force_refresh_raises_not_implemented(self):
         """force_refresh должен выбрасывать NotImplementedError."""
         # Arrange
-        from b3sdk.transport.auth.token import TokenAuthProvider
+        from b3sdk._transport.auth.token import TokenAuthProvider
         provider = TokenAuthProvider("static_token")
         
         # Act & Assert
@@ -133,14 +133,14 @@ class TestTokenAuthProvider(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует CredentialsAuthProvider для авторизации через логин/пароль с получением токенов",
-    covers=["b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
-        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk._transport.auth.credentials.CredentialsAuthProvider",
         "unittest.mock.patch",
         "unittest.mock.MagicMock",
         "unittest.TestCase"
     ],
-    patterns=["unit", "auth", "transport", "error-handling"],
+    patterns=["unit", "auth", "_transport", "error-handling"],
     ai_hints={
         "when_to_modify": "При изменении API авторизации, логики refresh токенов или обработки ошибок HTTP",
         "when_to_delete": "Если CredentialsAuthProvider заменен другим механизмом авторизации",
@@ -155,7 +155,7 @@ class TestCredentialsAuthProvider(unittest.TestCase):
     def test_init_with_credentials(self, mock_client_class):
         """CredentialsAuthProvider должен принимать логин и пароль."""
         # Arrange
-        from b3sdk.transport.auth.credentials import CredentialsAuthProvider
+        from b3sdk._transport.auth.credentials import CredentialsAuthProvider
         
         # Act
         provider = CredentialsAuthProvider(
@@ -174,7 +174,7 @@ class TestCredentialsAuthProvider(unittest.TestCase):
     def test_get_auth_headers_obtains_token_on_first_call(self, mock_client_class):
         """get_auth_headers должен получить токен при первом вызове."""
         # Arrange
-        from b3sdk.transport.auth.credentials import CredentialsAuthProvider
+        from b3sdk._transport.auth.credentials import CredentialsAuthProvider
         
         mock_client = MagicMock()
         mock_client_class.return_value = mock_client
@@ -213,7 +213,7 @@ class TestCredentialsAuthProvider(unittest.TestCase):
     def test_refresh_if_needed_refreshes_expiring_token(self, mock_time, mock_client_class):
         """refresh_if_needed должен обновлять истекающий токен."""
         # Arrange
-        from b3sdk.transport.auth.credentials import CredentialsAuthProvider
+        from b3sdk._transport.auth.credentials import CredentialsAuthProvider
         
         mock_client = MagicMock()
         mock_client_class.return_value = mock_client
@@ -252,7 +252,7 @@ class TestCredentialsAuthProvider(unittest.TestCase):
     def test_force_refresh_with_error_gets_new_token(self, mock_client_class):
         """force_refresh должен получить новый токен если refresh не работает."""
         # Arrange
-        from b3sdk.transport.auth.credentials import CredentialsAuthProvider
+        from b3sdk._transport.auth.credentials import CredentialsAuthProvider
         import httpx
         
         mock_client = MagicMock()
@@ -289,14 +289,14 @@ class TestCredentialsAuthProvider(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует JWTAuthProvider для авторизации через JWT токены с обменом на системные токены",
-    covers=["b3sdk.transport.auth.jwt.JWTAuthProvider"],
+    covers=["b3sdk._transport.auth.jwt.JWTAuthProvider"],
     depends_on=[
-        "b3sdk.transport.auth.jwt.JWTAuthProvider",
+        "b3sdk._transport.auth.jwt.JWTAuthProvider",
         "unittest.mock.patch",
         "unittest.mock.MagicMock",
         "unittest.TestCase"
     ],
-    patterns=["unit", "auth", "transport", "validation", "error-handling"],
+    patterns=["unit", "auth", "_transport", "validation", "error-handling"],
     ai_hints={
         "when_to_modify": "При изменении JWT payload структуры, алгоритмов подписи или API обмена токенов",
         "when_to_delete": "Если JWT авторизация заменена другим механизмом",
@@ -311,7 +311,7 @@ class TestJWTAuthProvider(unittest.TestCase):
     def test_init_with_valid_payload(self, mock_client_class):
         """JWTAuthProvider должен принимать валидный JWT payload."""
         # Arrange
-        from b3sdk.transport.auth.jwt import JWTAuthProvider
+        from b3sdk._transport.auth.jwt import JWTAuthProvider
         
         jwt_payload = {
             "user": {"esiaId": "123", "email": "user@example.com"},
@@ -335,7 +335,7 @@ class TestJWTAuthProvider(unittest.TestCase):
     def test_init_with_missing_required_fields_raises_error(self, mock_client_class):
         """JWTAuthProvider должен отклонять payload без обязательных полей."""
         # Arrange
-        from b3sdk.transport.auth.jwt import JWTAuthProvider
+        from b3sdk._transport.auth.jwt import JWTAuthProvider
         
         # Payload без поля "user"
         invalid_payload = {
@@ -358,7 +358,7 @@ class TestJWTAuthProvider(unittest.TestCase):
     def test_get_auth_headers_creates_jwt_and_exchanges_for_token(self, mock_jwt_encode, mock_client_class):
         """get_auth_headers должен создать JWT и обменять на системный токен."""
         # Arrange
-        from b3sdk.transport.auth.jwt import JWTAuthProvider
+        from b3sdk._transport.auth.jwt import JWTAuthProvider
         
         mock_client = MagicMock()
         mock_client_class.return_value = mock_client
@@ -407,15 +407,15 @@ class TestJWTAuthProvider(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует AuthenticatedTransport декоратор для добавления авторизации к базовому транспорту",
-    covers=["b3sdk.transport.authenticated.AuthenticatedTransport"],
+    covers=["b3sdk._transport.authenticated.AuthenticatedTransport"],
     depends_on=[
-        "b3sdk.transport.authenticated.AuthenticatedTransport",
+        "b3sdk._transport.authenticated.AuthenticatedTransport",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.AuthenticationError",
         "unittest.mock.Mock",
         "unittest.TestCase"
     ],
-    patterns=["unit", "transport", "auth", "error-handling"],
+    patterns=["unit", "_transport", "auth", "error-handling"],
     ai_hints={
         "when_to_modify": "При изменении логики retry на 401 ошибки, добавления заголовков или декорирования транспорта",
         "when_to_delete": "Если AuthenticatedTransport заменен другой реализацией декоратора",
@@ -427,9 +427,9 @@ class TestAuthenticatedTransport(unittest.TestCase):
     """Тесты для AuthenticatedTransport декоратора."""
     
     def test_init_with_base_transport_and_auth_provider(self):
-        """AuthenticatedTransport должен принимать base transport и auth provider."""
+        """AuthenticatedTransport должен принимать base _transport и auth provider."""
         # Arrange
-        from b3sdk.transport.authenticated import AuthenticatedTransport
+        from b3sdk._transport.authenticated import AuthenticatedTransport
         
         mock_base_transport = Mock()
         mock_auth_provider = Mock()
@@ -445,7 +445,7 @@ class TestAuthenticatedTransport(unittest.TestCase):
     def test_request_adds_auth_headers(self):
         """request должен добавлять заголовки авторизации к запросу."""
         # Arrange
-        from b3sdk.transport.authenticated import AuthenticatedTransport
+        from b3sdk._transport.authenticated import AuthenticatedTransport
         
         mock_base_transport = Mock()
         mock_base_transport.request.return_value = {"success": True, "data": "test"}
@@ -480,7 +480,7 @@ class TestAuthenticatedTransport(unittest.TestCase):
     def test_request_retries_on_401_error(self):
         """request должен повторить запрос после обновления токена при 401 ошибке."""
         # Arrange
-        from b3sdk.transport.authenticated import AuthenticatedTransport
+        from b3sdk._transport.authenticated import AuthenticatedTransport
         from b3sdk.types.exceptions import NetworkError
         
         mock_base_transport = Mock()
@@ -508,7 +508,7 @@ class TestAuthenticatedTransport(unittest.TestCase):
     def test_request_raises_authentication_error_on_second_401(self):
         """request должен выбросить AuthenticationError если токен не обновился."""
         # Arrange
-        from b3sdk.transport.authenticated import AuthenticatedTransport
+        from b3sdk._transport.authenticated import AuthenticatedTransport
         from b3sdk.types.exceptions import NetworkError, AuthenticationError
         
         mock_base_transport = Mock()
@@ -537,7 +537,7 @@ class TestAuthenticatedTransport(unittest.TestCase):
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.transport.auth.token.TokenAuthProvider",
+        "b3sdk._transport.auth.token.TokenAuthProvider",
         "unittest.mock.patch",
         "unittest.TestCase"
     ],
@@ -619,7 +619,7 @@ class TestB3ClientAuthIntegration(unittest.TestCase):
         """B3Client должен отклонять одновременное использование token и auth_provider."""
         # Arrange
         from b3sdk import B3Client
-        from b3sdk.transport.auth.token import TokenAuthProvider
+        from b3sdk._transport.auth.token import TokenAuthProvider
         
         auth_provider = TokenAuthProvider("test_token")
         

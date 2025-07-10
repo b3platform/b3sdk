@@ -34,7 +34,7 @@ from tests import test_context
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.transport.auth.token.TokenAuthProvider",
+        "b3sdk._transport.auth.token.TokenAuthProvider",
         "tests.unit.base.BaseUnitTest"
     ],
     patterns=["unit", "configuration", "factory"],
@@ -82,7 +82,7 @@ class TestB3ClientInitialization(BaseUnitTest):
         """Тест инициализации с auth_provider (новый способ)."""
         # Arrange
         from b3sdk import B3Client
-        from b3sdk.transport.auth.token import TokenAuthProvider
+        from b3sdk._transport.auth.token import TokenAuthProvider
         
         auth_provider = TokenAuthProvider("test_token")
         
@@ -127,7 +127,7 @@ class TestB3ClientInitialization(BaseUnitTest):
         """Тест что нельзя использовать token и auth_provider одновременно."""
         # Arrange
         from b3sdk import B3Client
-        from b3sdk.transport.auth.token import TokenAuthProvider
+        from b3sdk._transport.auth.token import TokenAuthProvider
         
         auth_provider = TokenAuthProvider("test_token")
         
@@ -279,8 +279,8 @@ class TestB3ClientDatasets(BaseUnitTest):
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
-        "b3sdk.transport.auth.jwt.JWTAuthProvider",
+        "b3sdk._transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk._transport.auth.jwt.JWTAuthProvider",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "tests.unit.base.BaseUnitTest"
@@ -376,7 +376,7 @@ class TestB3ClientFactoryMethods(BaseUnitTest):
         """Тест создания клиента через from_credentials."""
         # Arrange
         from b3sdk import B3Client
-        from b3sdk.transport.auth.credentials import CredentialsAuthProvider
+        from b3sdk._transport.auth.credentials import CredentialsAuthProvider
         
         with patch('b3sdk.client.CredentialsAuthProvider') as mock_cred_provider:
             mock_provider = Mock(spec=CredentialsAuthProvider)
@@ -399,7 +399,7 @@ class TestB3ClientFactoryMethods(BaseUnitTest):
         """Тест создания клиента через from_jwt."""
         # Arrange
         from b3sdk import B3Client
-        from b3sdk.transport.auth.jwt import JWTAuthProvider
+        from b3sdk._transport.auth.jwt import JWTAuthProvider
         
         jwt_payload = {
             "user": {"esiaId": "123", "email": "test@example.com"},
@@ -643,7 +643,7 @@ class TestB3ClientResourceManagement(BaseUnitTest):
         "unittest.mock.patch",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "transport"],
+    patterns=["unit", "_transport"],
     ai_hints={
         "when_to_modify": "При изменении логики ленивой инициализации транспорта",
         "when_to_delete": "Если транспорт станет обязательным для инициализации",
@@ -810,12 +810,12 @@ class TestB3SDKExceptions(BaseUnitTest):
 
 @test_context(
     purpose="Тестирует HTTP транспорт с инициализацией и mock режимом",
-    covers=["b3sdk.transport.http.HttpTransport"],
+    covers=["b3sdk._transport.http.HttpTransport"],
     depends_on=[
-        "b3sdk.transport.http.HttpTransport",
+        "b3sdk._transport.http.HttpTransport",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "transport", "mock-mode"],
+    patterns=["unit", "_transport", "mock-mode"],
     ai_hints={
         "when_to_modify": "При изменении HttpTransport или mock режима в тестах",
         "when_to_delete": "Если HttpTransport заменен другой реализацией",
@@ -828,7 +828,7 @@ class TestHttpTransport(BaseUnitTest):
     def test_transport_initialization(self):
         """Тест инициализации HttpTransport."""
         # Arrange & Act
-        from b3sdk.transport.http import HttpTransport
+        from b3sdk._transport.http import HttpTransport
         transport = HttpTransport("https://api.test.com", "test_token")
         
         # Assert - должен добавить /api к base_url
@@ -839,7 +839,7 @@ class TestHttpTransport(BaseUnitTest):
     def test_transport_with_api_suffix(self):
         """Тест что /api не дублируется если уже есть."""
         # Arrange & Act
-        from b3sdk.transport.http import HttpTransport
+        from b3sdk._transport.http import HttpTransport
         transport = HttpTransport("https://api.test.com/api", "test_token")
         
         # Assert - не должен добавить еще один /api
@@ -848,7 +848,7 @@ class TestHttpTransport(BaseUnitTest):
     def test_mock_request_in_test_environment(self):
         """Тест mock поведения в тестовом окружении."""
         # Arrange
-        from b3sdk.transport.http import HttpTransport
+        from b3sdk._transport.http import HttpTransport
         transport = HttpTransport("https://api.test.com", "test_token")
         
         # Act - в тестовом окружении должен вернуть mock ответ

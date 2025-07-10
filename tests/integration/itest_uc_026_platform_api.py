@@ -27,7 +27,7 @@ from tests.test_context import test_context
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.transport.http.HttpTransport",
+        "b3sdk._transport.http.HttpTransport",
         "b3sdk._core.dataset_registry.DatasetRegistry"
     ],
     patterns=["integration", "platform_api", "portal_builder"],

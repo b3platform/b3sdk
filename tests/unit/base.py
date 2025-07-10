@@ -9,7 +9,7 @@ from typing import Optional, Dict, Any, List
 import json
 
 from b3sdk.core.dataset_schema import DatasetSchema
-from b3sdk.transport.base import Transport
+from b3sdk._transport.base import Transport
 from tests.constants import TestDatasets, DEPRECATED_DATASETS
 
 

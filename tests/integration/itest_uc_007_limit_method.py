@@ -624,14 +624,14 @@ class TestLimitErrorHandling(BaseLimitIntegrationTest):
     purpose="Тестирует продвинутые сценарии использования limit() включая пагинацию и производительность",
     covers=[
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.transport.http.HttpTransport"
+        "b3sdk._transport.http.HttpTransport"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.transport.http.HttpTransport",
+        "b3sdk._transport.http.HttpTransport",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.AuthenticationError",

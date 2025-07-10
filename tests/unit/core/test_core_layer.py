@@ -427,7 +427,7 @@ class TestQuerySet(BaseUnitTest):
     depends_on=[
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
-        "b3sdk.transport.base.BaseTransport",
+        "b3sdk._transport.base.BaseTransport",
         "unittest.mock.Mock",
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
@@ -570,7 +570,7 @@ class TestQuerySetExecution(BaseUnitTest):
         "b3sdk._core.dataset_service.DatasetRepository",
         "b3sdk._core.dataset_schema.DatasetSchema",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk.transport.base.BaseTransport",
+        "b3sdk._transport.base.BaseTransport",
         "b3sdk.types.exceptions.ValidationError",
         "unittest.mock.Mock",
         "tests.constants.TestDatasets",

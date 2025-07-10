@@ -22,16 +22,16 @@ class TestRealDuplicationBug(unittest.TestCase):
         self.realistic_registry = {
             "tests.unit.test_client.TestHttpTransport": {
                 "purpose": "Тестирование HTTP транспорта",
-                "covers": ["b3sdk.transport.http.HttpTransport"],
-                "patterns": ["unit", "transport", "http"],
+                "covers": ["b3sdk._transport.http.HttpTransport"],
+                "patterns": ["unit", "_transport", "http"],
                 "depends_on": [],
                 "ai_hints": {}
             },
-            "tests.unit.transport.test_transport.TestHttpTransportMockControl": {
+            "tests.unit._transport.test_transport.TestHttpTransportMockControl": {
                 "purpose": "Тестирование mock контроля HTTP транспорта",
                 # Почти те же covers, но с небольшим дополнением
-                "covers": ["b3sdk.transport.http.HttpTransport", "b3sdk.transport.base.Transport"],
-                "patterns": ["unit", "transport", "http"],  # Те же patterns!
+                "covers": ["b3sdk._transport.http.HttpTransport", "b3sdk._transport.base.Transport"],
+                "patterns": ["unit", "_transport", "http"],  # Те же patterns!
                 "depends_on": [],
                 "ai_hints": {}
             }
@@ -42,7 +42,7 @@ class TestRealDuplicationBug(unittest.TestCase):
         generator = TestDocumentationGenerator()
         
         test1 = self.realistic_registry["tests.unit.test_client.TestHttpTransport"]
-        test2 = self.realistic_registry["tests.unit.transport.test_transport.TestHttpTransportMockControl"]
+        test2 = self.realistic_registry["tests.unit._transport.test_transport.TestHttpTransportMockControl"]
         
         similarity = generator._calculate_similarity(test1, test2)
         
@@ -93,15 +93,15 @@ class TestRealDuplicationBug(unittest.TestCase):
         real_data = {
             "tests.unit.test_client.TestB3ClientTransportIntegration": {
                 "purpose": "Интеграция клиента с транспортом",
-                "covers": ["b3sdk.client.B3Client", "b3sdk.transport.base.Transport"],
-                "patterns": ["unit", "transport"],
+                "covers": ["b3sdk.client.B3Client", "b3sdk._transport.base.Transport"],
+                "patterns": ["unit", "_transport"],
                 "depends_on": [],
                 "ai_hints": {}
             },
-            "tests.unit.transport.test_authenticated.TestB3ClientTransportIntegration": {
+            "tests.unit._transport.test_authenticated.TestB3ClientTransportIntegration": {
                 "purpose": "Интеграция аутентифицированного транспорта",
-                "covers": ["b3sdk.client.B3Client", "b3sdk.transport.base.Transport"],
-                "patterns": ["unit", "transport"],
+                "covers": ["b3sdk.client.B3Client", "b3sdk._transport.base.Transport"],
+                "patterns": ["unit", "_transport"],
                 "depends_on": [],
                 "ai_hints": {}
             }
@@ -110,7 +110,7 @@ class TestRealDuplicationBug(unittest.TestCase):
         generator = TestDocumentationGenerator()
         
         test1 = real_data["tests.unit.test_client.TestB3ClientTransportIntegration"]
-        test2 = real_data["tests.unit.transport.test_authenticated.TestB3ClientTransportIntegration"]
+        test2 = real_data["tests.unit._transport.test_authenticated.TestB3ClientTransportIntegration"]
         
         similarity = generator._calculate_similarity(test1, test2)
         

@@ -46,7 +46,7 @@ from b3sdk.types.exceptions import (
         "unittest.mock.patch",
         "unittest.mock.Mock"
     ],
-    patterns=["integration", "transport"],
+    patterns=["integration", "_transport"],
     ai_hints={
         "when_to_modify": "При изменении структуры интеграционных тестов или базовых методов валидации",
         "when_to_delete": "Если отказались от интеграционных тестов или изменилась архитектура тестирования",

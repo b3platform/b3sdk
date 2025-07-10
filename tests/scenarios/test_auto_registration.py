@@ -52,7 +52,7 @@ class TestAutoRegistration(unittest.TestCase):
         """Очистка после теста."""
         self.patcher.stop()
     
-    @patch('b3sdk.transport.http.HttpTransport.request')
+    @patch('b3sdk._transport.http.HttpTransport.request')
     def test_current_behavior_404_on_unregistered_dataset(self, mock_request):
         """Текущее поведение: 404 при обращении к незарегистрированному датасету."""
         # Arrange
@@ -122,7 +122,7 @@ class TestAutoRegistration(unittest.TestCase):
         
         self.assertTrue(True, "Концепция описана в комментариях")
     
-    @patch('b3sdk.transport.http.HttpTransport.request')
+    @patch('b3sdk._transport.http.HttpTransport.request')
     def test_ideal_workflow_simulation(self, mock_request):
         """Симуляция идеального workflow с автоматической регистрацией."""
         # Arrange

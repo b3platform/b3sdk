@@ -60,7 +60,7 @@ class TestDatasetAutoCreate(unittest.TestCase):
         self.registry_patcher.stop()
         self.find_schema_patcher.stop()
     
-    @patch('b3sdk.transport.http.HttpTransport.request')
+    @patch('b3sdk._transport.http.HttpTransport.request')
     def test_auto_create_workflow(self, mock_request):
         """Полный workflow: 404 -> create -> success."""
         # Arrange
@@ -128,7 +128,7 @@ class TestDatasetAutoCreate(unittest.TestCase):
         # Проверяем количество вызовов
         self.assertEqual(mock_request.call_count, 5)
     
-    @patch('b3sdk.transport.http.HttpTransport.request')
+    @patch('b3sdk._transport.http.HttpTransport.request')
     def test_create_only_when_not_exists(self, mock_request):
         """create() должен проверять существование перед созданием."""
         # Arrange
@@ -154,7 +154,7 @@ class TestDatasetAutoCreate(unittest.TestCase):
         # Дальнейшие вызовы create() не должны происходить
         self.assertEqual(mock_request.call_count, 1)
     
-    @patch('b3sdk.transport.http.HttpTransport.request')
+    @patch('b3sdk._transport.http.HttpTransport.request')
     def test_graceful_handling_of_missing_schema(self, mock_request):
         """Корректная обработка отсутствующей схемы."""
         # Arrange
@@ -188,7 +188,7 @@ class TestDatasetAutoCreate(unittest.TestCase):
         platform2 = camera_dataset.platform
         self.assertIs(platform, platform2)
     
-    @patch('b3sdk.transport.http.HttpTransport.request')
+    @patch('b3sdk._transport.http.HttpTransport.request')
     def test_real_world_scenario(self, mock_request):
         """Реальный сценарий использования с обработкой ошибок."""
         # Arrange

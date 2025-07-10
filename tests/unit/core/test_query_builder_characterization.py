@@ -97,7 +97,7 @@ class TestFilterConditionTransformValue(unittest.TestCase):
 @test_context(
     purpose="Характеризационные тесты QuerySet._build_params для рефакторинга",
     covers=["b3sdk._core.query_builder.QuerySet"],
-    depends_on=["b3sdk._core.query_builder.QuerySet", "b3sdk.transport.base.Transport"],
+    depends_on=["b3sdk._core.query_builder.QuerySet", "b3sdk._transport.base.Transport"],
     patterns=["unit", "characterization", "refactoring"],
     ai_hints={
         "when_to_modify": "При изменении логики построения параметров в QuerySet",

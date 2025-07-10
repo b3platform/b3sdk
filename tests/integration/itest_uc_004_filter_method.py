@@ -48,7 +48,7 @@ from tests import test_context
         "unittest.TestCase",
         "unittest.SkipTest"
     ],
-    patterns=["integration", "query-building", "transport"],
+    patterns=["integration", "query-building", "_transport"],
     ai_hints={
         "when_to_modify": "При изменении базовой инфраструктуры тестов или способа инициализации клиента",
         "when_to_delete": "Если интеграционные тесты перенесены на другой фреймворк или удалены",

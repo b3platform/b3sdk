@@ -19,17 +19,17 @@ import httpx
 
 from b3sdk import B3Client
 from b3sdk.types.exceptions import AuthenticationError
-from b3sdk.transport.auth.credentials import CredentialsAuthProvider
+from b3sdk._transport.auth.credentials import CredentialsAuthProvider
 from tests import test_context
 
 
 @test_context(
     purpose="Тестирует базовую инфраструктуру для интеграционных тестов авторизации",
-    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.AuthenticationError",
-        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk._transport.auth.credentials.CredentialsAuthProvider",
         "httpx.get",
         "httpx.RequestError",
         "unittest.TestCase"
@@ -132,10 +132,10 @@ class IntegrationTestBase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует успешную авторизацию по логину и паролю с реальным сервером",
-    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk._transport.auth.credentials.CredentialsAuthProvider",
         "tests.integration.itest_uc_001_credentials_auth.IntegrationTestBase"
     ],
     patterns=["integration", "auth", "crud"],
@@ -333,7 +333,7 @@ class TestCredentialsAuthSuccess(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует обработку ошибок авторизации включая неверные credentials и сетевые ошибки",
-    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.AuthenticationError",
@@ -472,10 +472,10 @@ class TestCredentialsAuthFailure(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует жизненный цикл токенов включая парсинг и управление временем истечения",
-    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
+        "b3sdk._transport.auth.credentials.CredentialsAuthProvider",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "tests.integration.itest_uc_001_credentials_auth.IntegrationTestBase"
@@ -599,7 +599,7 @@ class TestTokenLifecycle(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует граничные случаи авторизации включая спецсимволы и конкурентные запросы",
-    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.AuthenticationError",

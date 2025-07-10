@@ -171,7 +171,7 @@ class TestDuplicationDetection(unittest.TestCase):
             ("tests.unit.test_client.TestB3ClientFactoryMethods", ["unit", "factory", "auth"]),
             ("tests.unit.test_client.TestB3ClientBulkOperations", ["unit", "bulk-operations", "crud"]),
             ("tests.unit.test_client.TestB3ClientResourceManagement", ["unit", "configuration"]),
-            ("tests.unit.test_client.TestB3ClientTransportIntegration", ["unit", "transport"]),
+            ("tests.unit.test_client.TestB3ClientTransportIntegration", ["unit", "_transport"]),
         ]
         
         # Все тесты из одного файла test_client.py

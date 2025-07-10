@@ -219,7 +219,7 @@ class AuthErrorTestBase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует основные ошибки авторизации при неверных credentials в B3SDK",
-    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.AuthenticationError",
@@ -337,7 +337,7 @@ class TestBasicAuthenticationErrors(AuthErrorTestBase):
 
 @test_context(
     purpose="Тестирует обработку сетевых ошибок при авторизации в B3SDK",
-    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.AuthenticationError",
@@ -346,7 +346,7 @@ class TestBasicAuthenticationErrors(AuthErrorTestBase):
         "httpx.TimeoutException",
         "httpx.ConnectError"
     ],
-    patterns=["integration", "auth", "transport", "error-handling"],
+    patterns=["integration", "auth", "_transport", "error-handling"],
     ai_hints={
         "when_to_modify": "При изменении обработки сетевых ошибок или добавлении retry логики",
         "when_to_delete": "Если сетевые ошибки будут обрабатываться на другом уровне",
@@ -459,7 +459,7 @@ class TestNetworkErrors(AuthErrorTestBase):
 
 @test_context(
     purpose="Тестирует обработку невалидных форматов ответа сервера при авторизации",
-    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.AuthenticationError",
@@ -602,7 +602,7 @@ class TestResponseFormatErrors(AuthErrorTestBase):
 
 @test_context(
     purpose="Тестирует механизмы повторных попыток при временных ошибках авторизации",
-    covers=["b3sdk.client.B3Client", "b3sdk.transport.auth.credentials.CredentialsAuthProvider"],
+    covers=["b3sdk.client.B3Client", "b3sdk._transport.auth.credentials.CredentialsAuthProvider"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.AuthenticationError",

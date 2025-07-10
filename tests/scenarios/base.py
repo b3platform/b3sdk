@@ -35,7 +35,7 @@ class BaseScenarioTest(unittest.TestCase):
         # Очищаем кеш
         DatasetRegistry.clear_cache()
         
-        # Создаем клиент (с mock transport для сценариев)
+        # Создаем клиент (с mock _transport для сценариев)
         self.client = B3Client(
             base_url="https://app.test.big3.ru",
             token="test_token"
