@@ -33,11 +33,11 @@ from tests import test_context
 
 @test_context(
     purpose="Интеграционные тесты метода update() для массового обновления объектов",
-    covers=["b3sdk.core.query_builder.QuerySet.update"],
+    covers=["b3sdk._core.query_builder.QuerySet.update"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.ValidationError"
     ],
     patterns=["integration", "update", "crud"],

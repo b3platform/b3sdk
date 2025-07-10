@@ -131,9 +131,9 @@ class IntegrationTestBase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует базовую функциональность exists() - возврат boolean значений и согласованность с count()",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_013_exists_method.IntegrationTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -229,9 +229,9 @@ class TestExistsBasicFunctionality(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует exists() с различными фильтрами, exclude и Django-style lookups",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_013_exists_method.IntegrationTestBase"
     ],
     patterns=["integration", "query-building", "validation"],
@@ -345,9 +345,9 @@ class TestExistsWithFiltering(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует граничные случаи exists() - игнорирование limit/offset/only и цепочки методов",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_013_exists_method.IntegrationTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -443,9 +443,9 @@ class TestExistsEdgeCases(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует производительность exists() в сравнении с count() и оптимизацию запросов",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_013_exists_method.IntegrationTestBase"
     ],
     patterns=["integration", "query-building", "performance-testing"],
@@ -530,9 +530,9 @@ class TestExistsPerformance(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует обработку ошибок в exists() - сетевые ошибки, таймауты и некорректные ответы",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
         "tests.integration.itest_uc_013_exists_method.IntegrationTestBase"

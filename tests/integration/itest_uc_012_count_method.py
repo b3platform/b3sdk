@@ -212,10 +212,10 @@ class TestCountBasicFunctionality(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует count() метод с фильтрацией и exclude условиями",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     patterns=["integration", "query-building"],
     ai_hints={
@@ -316,10 +316,10 @@ class TestCountWithFiltering(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует граничные случаи count() метода с пустыми результатами и игнорированием limit/offset",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     patterns=["integration", "query-building"],
     ai_hints={
@@ -412,10 +412,10 @@ class TestCountEdgeCases(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует производительность count() метода и оптимизацию запросов",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     patterns=["integration", "query-building", "performance-testing"],
     ai_hints={
@@ -504,10 +504,10 @@ class TestCountPerformance(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует обработку ошибок в count() методе при сетевых сбоях и некорректных ответах API",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
         "b3sdk.types.exceptions.NotFoundError",

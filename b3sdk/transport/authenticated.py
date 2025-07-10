@@ -21,7 +21,7 @@ class AuthenticatedTransport(Transport):
     Декоратор для Transport, автоматически добавляющий авторизацию.
     
     Применяет принцип черного ящика - скрывает детали авторизации
-    от вышестоящих слоев (core/, api/).
+    от вышестоящих слоев (_core/, api/).
     """
     
     def __init__(self, base_transport: Transport, auth_provider: AuthProvider):

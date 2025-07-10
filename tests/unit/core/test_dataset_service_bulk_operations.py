@@ -24,10 +24,10 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует bulk_create метод DatasetRepository для массового создания записей",
-    covers=["b3sdk.core.dataset_service.DatasetRepository"],
+    covers=["b3sdk._core.dataset_service.DatasetRepository"],
     depends_on=[
-        "b3sdk.core.dataset_service.DatasetRepository",
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_service.DatasetRepository",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "b3sdk.transport.base.Transport",
         "unittest.TestCase"
     ],

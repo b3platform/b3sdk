@@ -92,10 +92,10 @@ MULTI_DATASET_SCHEMA = {
 
 @test_context(
     purpose="Тестирует нормализацию doc_type формата схем к единому формату",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
-        "b3sdk.core.dataset_schema.DatasetSchema"
+        "b3sdk._core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_schema.DatasetSchema"
     ],
     patterns=["unit", "dataset-discovery", "doctype-support"],
     ai_hints={
@@ -162,10 +162,10 @@ class TestDocTypeFormatNormalization(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует обнаружение и загрузку doc_type схем через discover_datasets",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
-        "b3sdk.core.dataset_schema.DatasetSchema"
+        "b3sdk._core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_schema.DatasetSchema"
     ],
     patterns=["unit", "dataset-discovery", "doctype-support"],
     ai_hints={
@@ -247,9 +247,9 @@ class TestDocTypeSchemaDiscovery(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует валидацию doc_type схем и обработку ошибок",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry"
+        "b3sdk._core.dataset_registry.DatasetRegistry"
     ],
     patterns=["unit", "validation", "doctype-support", "error-handling"],
     ai_hints={
@@ -314,10 +314,10 @@ class TestDocTypeSchemaValidation(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует специфичное поведение DatasetSchema с doc_type схемами",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
-        "b3sdk.core.dataset_schema.DatasetSchema"
+        "b3sdk._core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_schema.DatasetSchema"
     ],
     patterns=["unit", "dataset-discovery", "doctype-support"],
     ai_hints={
@@ -359,9 +359,9 @@ class TestDatasetSchemaWithDocType(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует граничные случаи работы с doc_type форматом",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry"
+        "b3sdk._core.dataset_registry.DatasetRegistry"
     ],
     patterns=["unit", "doctype-support", "error-handling"],
     ai_hints={

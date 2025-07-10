@@ -158,7 +158,7 @@ class TestB3ClientInitialization(BaseUnitTest):
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "b3sdk.types.exceptions.SchemaNotFoundError",
         "unittest.mock.Mock",
         "unittest.mock.patch",
@@ -638,7 +638,7 @@ class TestB3ClientResourceManagement(BaseUnitTest):
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "unittest.mock.Mock",
         "unittest.mock.patch",
         "tests.unit.base.BaseUnitTest"

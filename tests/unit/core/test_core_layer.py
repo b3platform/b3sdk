@@ -2,14 +2,14 @@
 Тесты для Core слоя B3SDK.
 
 Включает тесты для:
-- core/query_builder.py - QueryBuilder (F, QuerySet, LogicalExpression)
-- core/dataset_service.py - DatasetRepository
-- core/dataset_schema.py - DatasetSchema
-- core/dataset_registry.py - DatasetRegistry  
-- core/field.py - Field
-- core/validators.py - Validators
-- core/event_bus.py - EventBus (заглушка)
-- core/integration.py - IntegrationManager (заглушка)
+- _core/query_builder.py - QueryBuilder (F, QuerySet, LogicalExpression)
+- _core/dataset_service.py - DatasetRepository
+- _core/dataset_schema.py - DatasetSchema
+- _core/dataset_registry.py - DatasetRegistry
+- _core/field.py - Field
+- _core/validators.py - Validators
+- _core/event_bus.py - EventBus (заглушка)
+- _core/integration.py - IntegrationManager (заглушка)
 """
 import unittest
 from unittest.mock import Mock, patch, MagicMock
@@ -26,12 +26,12 @@ from tests import test_context
 @test_context(
     purpose="Тестирует F-объекты для создания выражений полей и Django lookups в QueryBuilder",
     covers=[
-        "b3sdk.core.field.F",
-        "b3sdk.core.field.FieldExpression"
+        "b3sdk._core.field.F",
+        "b3sdk._core.field.FieldExpression"
     ],
     depends_on=[
-        "b3sdk.core.field.F",
-        "b3sdk.core.field.FieldExpression",
+        "b3sdk._core.field.F",
+        "b3sdk._core.field.FieldExpression",
         "tests.unit.base.BaseUnitTest"
     ],
     patterns=["unit"],
@@ -129,13 +129,13 @@ class TestFieldExpressions(BaseUnitTest):
 @test_context(
     purpose="Тестирует логические операции (AND, OR, NOT) между условиями в QueryBuilder",
     covers=[
-        "b3sdk.core.field.LogicalExpression",
-        "b3sdk.core.field.FieldExpression"
+        "b3sdk._core.field.LogicalExpression",
+        "b3sdk._core.field.FieldExpression"
     ],
     depends_on=[
-        "b3sdk.core.field.F",
-        "b3sdk.core.field.LogicalExpression",
-        "b3sdk.core.field.FieldExpression",
+        "b3sdk._core.field.F",
+        "b3sdk._core.field.LogicalExpression",
+        "b3sdk._core.field.FieldExpression",
         "tests.unit.base.BaseUnitTest"
     ],
     patterns=["unit"],
@@ -229,10 +229,10 @@ class TestLogicalExpressions(BaseUnitTest):
 @test_context(
     purpose="Тестирует QuerySet API и fluent интерфейс для построения запросов в Django-стиле",
     covers=[
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "unittest.mock.Mock",
         "tests.constants.TestDatasets",
@@ -422,10 +422,10 @@ class TestQuerySet(BaseUnitTest):
 @test_context(
     purpose="Тестирует выполнение запросов QuerySet - execute(), exists(), count()",
     covers=[
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "b3sdk.transport.base.BaseTransport",
         "unittest.mock.Mock",
@@ -564,12 +564,12 @@ class TestQuerySetExecution(BaseUnitTest):
 @test_context(
     purpose="Тестирует паттерн Repository для CRUD операций над датасетами с валидацией схемы",
     covers=[
-        "b3sdk.core.dataset_service.DatasetRepository"
+        "b3sdk._core.dataset_service.DatasetRepository"
     ],
     depends_on=[
-        "b3sdk.core.dataset_service.DatasetRepository",
-        "b3sdk.core.dataset_schema.DatasetSchema",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.dataset_service.DatasetRepository",
+        "b3sdk._core.dataset_schema.DatasetSchema",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.transport.base.BaseTransport",
         "b3sdk.types.exceptions.ValidationError",
         "unittest.mock.Mock",
@@ -808,11 +808,11 @@ class TestDatasetRepository(BaseUnitTest):
 @test_context(
     purpose="Тестирует схему датасета для валидации структуры и типов данных",
     covers=[
-        "b3sdk.core.dataset_schema.DatasetSchema"
+        "b3sdk._core.dataset_schema.DatasetSchema"
     ],
     depends_on=[
-        "b3sdk.core.dataset_schema.DatasetSchema",
-        "b3sdk.core.field.Field",
+        "b3sdk._core.dataset_schema.DatasetSchema",
+        "b3sdk._core.field.Field",
         "b3sdk.types.exceptions.SchemaError",
         "b3sdk.types.exceptions.ValidationError",
         "tests.constants.TestDatasets",
@@ -965,11 +965,11 @@ class TestDatasetSchema(BaseUnitTest):
 @test_context(
     purpose="Тестирует реестр схем датасетов для динамического обнаружения и кеширования схем",
     covers=[
-        "b3sdk.core.dataset_registry.DatasetRegistry"
+        "b3sdk._core.dataset_registry.DatasetRegistry"
     ],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"
     ],
@@ -1079,10 +1079,10 @@ class TestDatasetRegistry(BaseUnitTest):
 @test_context(
     purpose="Тестирует класс Field для определения и валидации полей датасета с типизацией",
     covers=[
-        "b3sdk.core.field.Field"
+        "b3sdk._core.field.Field"
     ],
     depends_on=[
-        "b3sdk.core.field.Field",
+        "b3sdk._core.field.Field",
         "b3sdk.types.exceptions.ValidationError",
         "tests.unit.base.BaseUnitTest"
     ],
@@ -1267,10 +1267,10 @@ class TestField(BaseUnitTest):
 @test_context(
     purpose="Заглушка для будущих тестов EventBus - компонента event-driven архитектуры",
     covers=[
-        "b3sdk.core.event_bus.EventBus"
+        "b3sdk._core.event_bus.EventBus"
     ],
     depends_on=[
-        "b3sdk.core.event_bus.EventBus",
+        "b3sdk._core.event_bus.EventBus",
         "tests.unit.base.BaseUnitTest"
     ],
     patterns=["unit"],
@@ -1293,10 +1293,10 @@ class TestEventBus(BaseUnitTest):
 @test_context(
     purpose="Заглушка для будущих тестов IntegrationManager - управления внешними интеграциями",
     covers=[
-        "b3sdk.core.integration.IntegrationManager"
+        "b3sdk._core.integration.IntegrationManager"
     ],
     depends_on=[
-        "b3sdk.core.integration.IntegrationManager",
+        "b3sdk._core.integration.IntegrationManager",
         "tests.unit.base.BaseUnitTest"
     ],
     patterns=["unit"],
@@ -1319,14 +1319,14 @@ class TestIntegrationManager(BaseUnitTest):
 @test_context(
     purpose="Тестирует комплексные сценарии использования QueryBuilder в реальных кейсах",
     covers=[
-        "b3sdk.core.query_builder.QuerySet",
-        "b3sdk.core.dataset_service.DatasetRepository",
-        "b3sdk.core.field.F"
+        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk._core.dataset_service.DatasetRepository",
+        "b3sdk._core.field.F"
     ],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
-        "b3sdk.core.dataset_service.DatasetRepository",
-        "b3sdk.core.field.F",
+        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk._core.dataset_service.DatasetRepository",
+        "b3sdk._core.field.F",
         "b3sdk.client.B3Client",
         "unittest.mock.Mock",
         "tests.constants.TestDatasets",
@@ -1340,7 +1340,7 @@ class TestIntegrationManager(BaseUnitTest):
     }
 )
 class TestCompleteScenarios(BaseUnitTest):
-    """Комплексные сценарные тесты использования core слоя."""
+    """Комплексные сценарные тесты использования _core слоя."""
     
     def setUp(self):
         """Подготовка тестового окружения."""

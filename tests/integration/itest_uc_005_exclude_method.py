@@ -28,7 +28,7 @@ from tests import test_context
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.types.exceptions.ValidationError",
         "unittest.TestCase"
     ],
@@ -77,11 +77,11 @@ class BaseExcludeTestCase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует базовую функциональность exclude() метода с простыми условиями",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.types.exceptions.ValidationError"
     ],
     patterns=["integration", "query-building"],
@@ -185,11 +185,11 @@ class TestExcludeBasicFunctionality(BaseExcludeTestCase):
 
 @test_context(
     purpose="Тестирует комбинации exclude() с filter(), order_by() и другими методами QuerySet",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.types.exceptions.ValidationError"
     ],
     patterns=["integration", "query-building"],
@@ -307,11 +307,11 @@ class TestExcludeCombinations(BaseExcludeTestCase):
 
 @test_context(
     purpose="Тестирует валидацию параметров и обработку ошибок в exclude() методе",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.types.exceptions.ValidationError"
     ],
     patterns=["integration", "validation", "error-handling"],
@@ -382,11 +382,11 @@ class TestExcludeValidation(BaseExcludeTestCase):
 
 @test_context(
     purpose="Тестирует граничные случаи exclude() метода с None, пустыми строками и специальными символами",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.types.exceptions.ValidationError"
     ],
     patterns=["integration", "query-building", "error-handling"],
@@ -509,11 +509,11 @@ class TestExcludeEdgeCases(BaseExcludeTestCase):
 
 @test_context(
     purpose="Тестирует производительность exclude() метода в сравнении с filter()",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.types.exceptions.ValidationError"
     ],
     patterns=["integration", "query-building", "performance-testing"],
@@ -565,11 +565,11 @@ class TestExcludePerformance(BaseExcludeTestCase):
 
 @test_context(
     purpose="Тестирует формирование URL параметров с __not lookups в exclude() методе",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.types.exceptions.ValidationError"
     ],
     patterns=["integration", "query-building"],

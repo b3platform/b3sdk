@@ -25,11 +25,11 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует производительность method chaining QuerySet для различных сценариев нагрузки",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.field.F",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
     ],
@@ -301,11 +301,11 @@ class TestChainingPerformance(MethodChainingTestBase):
 
 @test_context(
     purpose="Тестирует граничные случаи и обработку ошибок в method chaining QuerySet",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.field.F",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
     ],
@@ -623,11 +623,11 @@ class TestChainingEdgeCases(MethodChainingTestBase):
 
 @test_context(
     purpose="Тестирует неизменяемость QuerySet и thread safety при method chaining",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.field.F",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
     ],
     patterns=["integration", "query-building"],

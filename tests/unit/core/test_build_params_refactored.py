@@ -11,10 +11,10 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует рефакторинг метода _build_params() в QuerySet для корректной генерации URL параметров",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
-        "b3sdk.core.query_builder.FilterCondition",
+        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.FilterCondition",
         "unittest.mock.Mock",
         "unittest.TestCase"
     ],

@@ -173,10 +173,10 @@ class IntegrationTestBase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует базовые Django text lookups (exact, contains) через реальные HTTP запросы к Platform API",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
@@ -275,10 +275,10 @@ class TestTextLookupsBasic(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует регистронезависимые Django text lookups (iexact, icontains) через реальные HTTP запросы",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
@@ -354,10 +354,10 @@ class TestTextLookupsCaseInsensitive(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует позиционные Django text lookups (startswith, endswith, istartswith) через HTTP запросы",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
@@ -420,10 +420,10 @@ class TestTextLookupsPositional(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует граничные случаи text lookups (пустые строки, null значения, длинные строки)",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
@@ -497,10 +497,10 @@ class TestTextLookupsEdgeCases(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует обработку специальных символов в text lookups (URL encoding, SQL wildcards, кавычки)",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
@@ -588,10 +588,10 @@ class TestTextLookupsSpecialChars(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует работу text lookups с Unicode текстом (кириллица, смешанные алфавиты, эмодзи)",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
@@ -668,10 +668,10 @@ class TestTextLookupsUnicode(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует производительность text lookups операций с временными ограничениями",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"
@@ -750,10 +750,10 @@ class TestTextLookupsPerformance(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует обработку ошибок в text lookups (невалидные lookups, некорректный синтаксис)",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_015_text_lookups.IntegrationTestBase"

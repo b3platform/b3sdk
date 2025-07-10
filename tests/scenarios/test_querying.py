@@ -550,7 +550,7 @@ class MockDatasetRepositoryWithQuery:
 
 @test_context(
     purpose="Тестирует базовую функциональность Query Builder - F-объекты, операторы сравнения и lookup методы",
-    covers=["b3sdk.core.field.F", "b3sdk.core.query_builder.FieldExpression"],
+    covers=["b3sdk._core.field.F", "b3sdk._core.query_builder.FieldExpression"],
     depends_on=[
         "unittest.TestCase",
         "unittest.mock.Mock"
@@ -649,7 +649,7 @@ class TestQueryBuilderBasics(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует fluent API цепочки вызовов QuerySet - неизменяемость, фильтры, сортировку, пагинацию",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "unittest.TestCase",
         "unittest.mock.Mock"
@@ -754,7 +754,7 @@ class TestQuerySetChaining(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует выполнение запросов QuerySet - методы execute(), exists(), count() с транспортом",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "unittest.TestCase",
         "unittest.mock.Mock"
@@ -856,7 +856,7 @@ class TestQuerySetExecution(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует обработку ошибок в Query Builder - FieldError и QueryError при некорректных запросах",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "unittest.TestCase",
         "unittest.mock.Mock"
@@ -914,7 +914,7 @@ class TestQueryBuilderErrorHandling(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует сложные сценарии Query Builder - JSON поля, комбинированные фильтры, исключения",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "unittest.TestCase",
         "unittest.mock.Mock"
@@ -1069,10 +1069,10 @@ class TestComplexQueryScenarios(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует Query Builder с реальными схемами датасетов - типы полей, валидация, Django-style lookups",
-    covers=["b3sdk.api.datasets.DatasetRepository", "b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk.api.datasets.DatasetRepository", "b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "tests.constants.TestDatasets",
         "tests.scenarios.base.BaseScenarioTest"

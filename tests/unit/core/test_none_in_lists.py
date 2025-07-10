@@ -10,12 +10,12 @@ from b3sdk.core.query_builder import FilterCondition
 
 @test_context(
     purpose="Тестирует обработку None значений в списках для __in и __not_in lookups",
-    covers=["b3sdk.core.query_builder.FilterCondition"],
+    covers=["b3sdk._core.query_builder.FilterCondition"],
     depends_on=[
-        "b3sdk.core.query_builder.FilterCondition",
+        "b3sdk._core.query_builder.FilterCondition",
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
-        "b3sdk.core.dataset_registry.DatasetRegistry"
+        "b3sdk._core.field.F",
+        "b3sdk._core.dataset_registry.DatasetRegistry"
     ],
     patterns=["unit", "query-building", "validation"],
     ai_hints={

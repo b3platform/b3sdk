@@ -50,8 +50,8 @@ class TestGeneratorBase(unittest.TestCase):
         # Примеры данных для тестов
         self.sample_registry = {
             "tests.unit.test_example.TestExample": {
-                "covers": ["b3sdk.core.example"],
-                "depends_on": ["unittest.TestCase", "b3sdk.core.example"],
+                "covers": ["b3sdk._core.example"],
+                "depends_on": ["unittest.TestCase", "b3sdk._core.example"],
                 "purpose": "Тестирует базовый функционал примера",
                 "patterns": ["unit", "validation"],
                 "ai_hints": {
@@ -61,7 +61,7 @@ class TestGeneratorBase(unittest.TestCase):
                 "test_file": "tests/unit/test_example.py"
             },
             "tests.unit.test_another.TestAnother": {
-                "covers": ["b3sdk.core.another"],
+                "covers": ["b3sdk._core.another"],
                 "depends_on": ["unittest.TestCase"],
                 "purpose": "Тестирует Another компонент",
                 "patterns": ["unit"],
@@ -353,11 +353,11 @@ class TestBuildMethods(TestGeneratorBase):
         
         # Assert
         self.assertEqual(len(coverage_map), 2)
-        self.assertIn("b3sdk.core.example", coverage_map)
-        self.assertIn("b3sdk.core.another", coverage_map)
-        self.assertEqual(len(coverage_map["b3sdk.core.example"]), 1)
+        self.assertIn("b3sdk._core.example", coverage_map)
+        self.assertIn("b3sdk._core.another", coverage_map)
+        self.assertEqual(len(coverage_map["b3sdk._core.example"]), 1)
         self.assertEqual(
-            coverage_map["b3sdk.core.example"][0]["test_key"],
+            coverage_map["b3sdk._core.example"][0]["test_key"],
             "tests.unit.test_example.TestExample"
         )
         
@@ -472,7 +472,7 @@ class TestFileGeneration(TestGeneratorBase):
         # Проверяем ключевые элементы контента
         self.assertIn("# 📋 Test Coverage Documentation", written_content)
         self.assertIn("Total Annotated Tests:", written_content)
-        self.assertIn("b3sdk.core.example", written_content)
+        self.assertIn("b3sdk._core.example", written_content)
         self.assertIn("## 🎯 Tests by Pattern", written_content)
         
     @patch('tests.utils.generate_test_docs.yaml.dump')

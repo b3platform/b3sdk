@@ -13,16 +13,16 @@ from tests import test_context
 @test_context(
     purpose="Тестирует консистентность между F выражениями и kwargs фильтрами в QuerySet",
     covers=[
-        "b3sdk.core.field.F",
-        "b3sdk.core.query_builder.FilterCondition",
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.field.F",
+        "b3sdk._core.query_builder.FilterCondition",
+        "b3sdk._core.query_builder.QuerySet"
     ],
     depends_on=[
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.FilterCondition",
-        "b3sdk.core.query_builder.QuerySet",
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.query_builder.FilterCondition",
+        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "unittest.mock.Mock",
         "unittest.mock.patch"
     ],

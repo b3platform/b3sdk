@@ -38,7 +38,7 @@ class BaseUnitTest(unittest.TestCase):
         }
         
         # Патчим DatasetRegistry чтобы не искать реальные файлы
-        self.registry_patcher = patch('b3sdk.core.dataset_registry.DatasetRegistry')
+        self.registry_patcher = patch('b3sdk._core.dataset_registry.DatasetRegistry')
         self.mock_registry = self.registry_patcher.start()
         
         # Настройка mock методов registry

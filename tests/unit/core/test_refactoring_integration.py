@@ -9,10 +9,10 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует интеграционную работу рефакторинга API запросов без Q объектов",
-    covers=["b3sdk.client.B3Client", "b3sdk.core.field.F"],
+    covers=["b3sdk.client.B3Client", "b3sdk._core.field.F"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.api.query",
         "tests.unit.base.BaseUnitTest"
     ],

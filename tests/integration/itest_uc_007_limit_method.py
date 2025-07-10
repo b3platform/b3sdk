@@ -199,13 +199,13 @@ class BaseLimitIntegrationTest(unittest.TestCase):
 @test_context(
     purpose="Тестирует основную функциональность метода limit() для ограничения количества записей в QuerySet",
     covers=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
@@ -333,12 +333,12 @@ class TestLimitMethod(BaseLimitIntegrationTest):
 @test_context(
     purpose="Тестирует цепочки вызовов метода limit() с другими методами QuerySet для сложных запросов",
     covers=[
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
@@ -489,13 +489,13 @@ class TestLimitChaining(BaseLimitIntegrationTest):
 @test_context(
     purpose="Тестирует обработку ошибок и валидацию параметров метода limit() на стороне клиента",
     covers=[
-        "b3sdk.core.query_builder.QuerySet",
-        "b3sdk.core.validators"
+        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk._core.validators"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
@@ -623,13 +623,13 @@ class TestLimitErrorHandling(BaseLimitIntegrationTest):
 @test_context(
     purpose="Тестирует продвинутые сценарии использования limit() включая пагинацию и производительность",
     covers=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.transport.http.HttpTransport"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk.transport.http.HttpTransport",
         "b3sdk.types.exceptions.NetworkError",

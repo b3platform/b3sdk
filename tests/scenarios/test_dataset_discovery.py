@@ -52,10 +52,10 @@ class DatasetTestMixin:
 
 @test_context(
     purpose="Тестирует пользовательские сценарии первого знакомства разработчика с B3SDK",
-    covers=["b3sdk.B3Client", "b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk.B3Client", "b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
         "b3sdk.B3Client",
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.types.exceptions.SchemaNotFoundError",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "unittest.mock.patch",
@@ -184,10 +184,10 @@ class TestDeveloperFirstExperience(BaseScenarioTest, DatasetTestMixin):
 
 @test_context(
     purpose="Тестирует сценарии миграции существующего кода на автоматическое обнаружение схем",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
         "b3sdk.B3Client",
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.types.exceptions.SchemaNotFoundError",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "unittest.mock.patch",
@@ -316,10 +316,10 @@ class TestMigrationFromManualToAutomatic(BaseScenarioTest, DatasetTestMixin):
 
 @test_context(
     purpose="Тестирует сценарии параллельной работы с несколькими датасетами и их кеширование",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
         "b3sdk.B3Client",
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "unittest.mock.patch",
         "tests.scenarios.base.BaseScenarioTest"
@@ -522,10 +522,10 @@ class TestMultipleDatasetWorkflows(BaseScenarioTest, DatasetTestMixin):
 
 @test_context(
     purpose="Тестирует валидацию сложных структур данных включая JSON, массивы и null значения",
-    covers=["b3sdk.core.validators"],
+    covers=["b3sdk._core.validators"],
     depends_on=[
         "b3sdk.B3Client",
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "unittest.mock.patch",
         "tests.scenarios.base.BaseScenarioTest"
@@ -722,7 +722,7 @@ class TestComplexDataValidation(BaseScenarioTest):
     covers=["b3sdk.B3Client"],
     depends_on=[
         "b3sdk.B3Client",
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "unittest.mock.patch",
         "tests.scenarios.base.BaseScenarioTest"

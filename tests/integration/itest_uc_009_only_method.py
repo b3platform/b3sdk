@@ -108,9 +108,9 @@ class OnlyTestBase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует базовый функционал метода only() для выбора конкретных полей",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_009_only_method.OnlyTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -207,9 +207,9 @@ class TestBasicOnlyFunctionality(OnlyTestBase):
 
 @test_context(
     purpose="Тестирует комбинации метода only() с filter(), order_by(), limit(), offset()",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_009_only_method.OnlyTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -330,9 +330,9 @@ class TestOnlyCombinations(OnlyTestBase):
 
 @test_context(
     purpose="Тестирует поведение при множественных вызовах метода only() и переопределение",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_009_only_method.OnlyTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -417,9 +417,9 @@ class TestOnlyOverrides(OnlyTestBase):
 
 @test_context(
     purpose="Тестирует граничные случаи и обработку ошибок метода only()",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_009_only_method.OnlyTestBase"
     ],
@@ -508,9 +508,9 @@ class TestOnlyEdgeCases(OnlyTestBase):
 
 @test_context(
     purpose="Тестирует производительность и оптимизацию размера ответа при использовании only()",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_009_only_method.OnlyTestBase"
     ],
     patterns=["integration", "query-building", "performance-testing"],
@@ -561,9 +561,9 @@ class TestOnlyPerformance(OnlyTestBase):
 
 @test_context(
     purpose="Тестирует корректность формирования URL параметров для метода only()",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "unittest.mock.Mock",
         "tests.integration.itest_uc_009_only_method.OnlyTestBase"
     ],

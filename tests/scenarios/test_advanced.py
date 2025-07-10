@@ -16,10 +16,10 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует конфигурацию интеграций и управление их жизненным циклом",
-    covers=["b3sdk.core.integration.Integration"],
+    covers=["b3sdk._core.integration.Integration"],
     depends_on=[
-        "b3sdk.core.integration.Integration",
-        "b3sdk.core.field.F",
+        "b3sdk._core.integration.Integration",
+        "b3sdk._core.field.F",
         "unittest.mock.Mock",
         "unittest.mock.MagicMock",
         "unittest.TestCase"
@@ -118,11 +118,11 @@ class TestIntegrationConfig(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует построитель порталов с иерархией страниц и контролем доступа",
-    covers=["b3sdk.core.portal.Portal", "b3sdk.core.portal.PortalPage"],
+    covers=["b3sdk._core.portal.Portal", "b3sdk._core.portal.PortalPage"],
     depends_on=[
-        "b3sdk.core.portal.Portal",
-        "b3sdk.core.portal.PortalPage",
-        "b3sdk.core.field.F",
+        "b3sdk._core.portal.Portal",
+        "b3sdk._core.portal.PortalPage",
+        "b3sdk._core.field.F",
         "unittest.mock.Mock",
         "unittest.mock.MagicMock",
         "unittest.TestCase"
@@ -260,11 +260,11 @@ class TestPortalBuilder(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует EAV модель и операции с JSON полями в атрибутах датасетов",
-    covers=["b3sdk.api.datasets.DatasetRepository", "b3sdk.core.dataset_service.DatasetService"],
+    covers=["b3sdk.api.datasets.DatasetRepository", "b3sdk._core.dataset_service.DatasetService"],
     depends_on=[
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.dataset_service.DatasetService",
-        "b3sdk.core.field.F",
+        "b3sdk._core.dataset_service.DatasetService",
+        "b3sdk._core.field.F",
         "unittest.mock.MagicMock",
         "unittest.TestCase"
     ],
@@ -426,7 +426,7 @@ class TestEAVJSON(unittest.TestCase):
     def test_complex_json_transformations(self):
         """Тест сложных трансформаций JSON данных.
         
-        TODO: Реализовать метод bulk_update в b3sdk/core/dataset_service.py
+        TODO: Реализовать метод bulk_update в b3sdk/_core/dataset_service.py
         Метод должен принимать список объектов с обязательным полем 'id'
         и выполнять массовое обновление через API endpoint /{dataset}/bulk_update/
         """

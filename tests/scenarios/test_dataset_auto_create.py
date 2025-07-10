@@ -51,7 +51,7 @@ class TestDatasetAutoCreate(unittest.TestCase):
         self.mock_registry_class.get_schema.return_value = self.mock_schema
         
         # Mock для поиска файла схемы
-        self.find_schema_patcher = patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
+        self.find_schema_patcher = patch('b3sdk._core.dataset_registry.DatasetRegistry._find_schema_file')
         self.mock_find_schema = self.find_schema_patcher.start()
         self.mock_find_schema.return_value = self.camera_schema_path
     

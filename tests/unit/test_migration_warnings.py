@@ -17,11 +17,11 @@ from tests import test_context
     purpose="Тестирует предупреждения о миграции со старого API на новый",
     covers=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.dataset_service.DatasetRepository"
+        "b3sdk._core.dataset_service.DatasetRepository"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.dataset_service.DatasetRepository",
+        "b3sdk._core.dataset_service.DatasetRepository",
         "b3sdk.types.exceptions.SchemaNotFoundError",
         "tests.constants.TestDatasets",
         "tests.constants.DEPRECATED_DATASETS",
@@ -87,7 +87,7 @@ class TestMigrationWarnings(unittest.TestCase):
         
         # DatasetRepository должен проверить схему при инициализации
         # Но сейчас он может не делать этого, поэтому мы эмулируем проверку
-        with patch('b3sdk.core.dataset_service.DatasetRepository.__init__') as mock_init:
+        with patch('b3sdk._core.dataset_service.DatasetRepository.__init__') as mock_init:
             def check_schema(dataset_code, transport, schema):
                 if schema is None:
                     raise ValueError(

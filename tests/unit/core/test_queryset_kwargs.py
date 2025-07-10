@@ -15,11 +15,11 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует kwargs-стиль фильтрации в QuerySet с Django-style lookups",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.field.F",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.unit.base.BaseUnitTest"
     ],
     patterns=["unit", "query-building"],
@@ -313,11 +313,11 @@ class TestQuerySetKwargsFilter(BaseUnitTest):
 
 @test_context(
     purpose="Тестирует интеграционные сценарии kwargs фильтрации с сложными запросами",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.field.F",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.unit.base.BaseUnitTest"
     ],
     patterns=["unit", "query-building"],

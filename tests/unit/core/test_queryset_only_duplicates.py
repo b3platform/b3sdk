@@ -20,10 +20,10 @@ from b3sdk.types.exceptions import ValidationError
 
 @test_context(
     purpose="Тестирует валидацию дубликатов полей в методе only()",
-    covers=["b3sdk.core.query_builder.QuerySet.only"],
+    covers=["b3sdk._core.query_builder.QuerySet.only"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.ValidationError",
         "tests.unit.base.BaseUnitTest"
     ],

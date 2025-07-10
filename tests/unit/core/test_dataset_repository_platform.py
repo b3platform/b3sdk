@@ -15,11 +15,11 @@ from tests.test_context import test_context
 
 @test_context(
     purpose="Unit тесты для platform property в DatasetRepository",
-    covers=["b3sdk.core.dataset_service.DatasetRepository.platform"],
+    covers=["b3sdk._core.dataset_service.DatasetRepository.platform"],
     depends_on=[
-        "b3sdk.core.dataset_service.DatasetRepository",
-        "b3sdk.core.platform.api.DatasetPlatformAPI",
-        "b3sdk.core.platform.adapter.PortalBuilderAdapter",
+        "b3sdk._core.dataset_service.DatasetRepository",
+        "b3sdk._core.platform.api.DatasetPlatformAPI",
+        "b3sdk._core.platform.adapter.PortalBuilderAdapter",
         "unittest.TestCase"
     ],
     patterns=["property", "lazy_loading", "integration"],

@@ -255,11 +255,11 @@ class BaseOffsetIntegrationTest(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует базовую функциональность метода offset() для пропуска записей в QuerySet",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.AuthenticationError", 
@@ -440,11 +440,11 @@ class TestOffsetMethod(BaseOffsetIntegrationTest):
 
 @test_context(
     purpose="Тестирует пагинацию с offset() и limit() для последовательного получения страниц данных",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.AuthenticationError",
@@ -649,11 +649,11 @@ class TestOffsetPagination(BaseOffsetIntegrationTest):
 
 @test_context(
     purpose="Тестирует валидацию и обработку ошибок метода offset() для некорректных значений",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F", 
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.AuthenticationError",
@@ -832,11 +832,11 @@ class TestOffsetErrorHandling(BaseOffsetIntegrationTest):
 
 @test_context(
     purpose="Тестирует продвинутые сценарии offset() с фильтрацией, сортировкой и производительностью",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
-        "b3sdk.core.query_builder.QuerySet", 
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.AuthenticationError",

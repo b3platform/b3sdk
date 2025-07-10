@@ -21,14 +21,14 @@ from tests.test_context import test_context
 @test_context(
     purpose="Интеграционное тестирование Platform API для Portal Builder",
     covers=[
-        "b3sdk.core.platform.api.DatasetPlatformAPI",
-        "b3sdk.core.platform.adapter.PortalBuilderAdapter",
-        "b3sdk.core.platform.types"
+        "b3sdk._core.platform.api.DatasetPlatformAPI",
+        "b3sdk._core.platform.adapter.PortalBuilderAdapter",
+        "b3sdk._core.platform.types"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.transport.http.HttpTransport",
-        "b3sdk.core.dataset_registry.DatasetRegistry"
+        "b3sdk._core.dataset_registry.DatasetRegistry"
     ],
     patterns=["integration", "platform_api", "portal_builder"],
     ai_hints={

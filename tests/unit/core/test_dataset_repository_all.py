@@ -13,12 +13,12 @@ from b3sdk.core.query_builder import QuerySet
 
 @test_context(
     purpose="Тестирует метод DatasetRepository.all() во всех сценариях",
-    covers=["b3sdk.core.dataset_service.DatasetRepository.all"],
+    covers=["b3sdk._core.dataset_service.DatasetRepository.all"],
     depends_on=[
-        "b3sdk.core.dataset_service.DatasetRepository",
-        "b3sdk.core.query_builder.QuerySet",
-        "b3sdk.core.dataset_schema.DatasetSchema",
-        "b3sdk.core.field.Field",
+        "b3sdk._core.dataset_service.DatasetRepository",
+        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk._core.dataset_schema.DatasetSchema",
+        "b3sdk._core.field.Field",
         "unittest.mock.Mock"
     ],
     patterns=["unit", "repository"],

@@ -85,10 +85,10 @@ from tests.unit.base import BaseUnitTest
 
 @test_context(
     purpose="Тестирует базовые утилиты и setup для тестов DatasetRegistry",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "b3sdk.types.exceptions.SchemaDiscoveryError",
         "b3sdk.types.exceptions.SchemaConflictError",
         "unittest.mock.patch",
@@ -190,10 +190,10 @@ class BaseDatasetRegistryTest(BaseUnitTest):
 
 @test_context(
     purpose="Тестирует базовую функциональность discover_datasets и кеширование",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "b3sdk.types.exceptions.SchemaDiscoveryError",
         "tests.constants.TestDatasets"
     ],
@@ -300,9 +300,9 @@ class TestDatasetRegistryBasicFunctionality(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует конфигурацию путей поиска через B3SDK_DATASET_PATHS",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "unittest.mock.patch"
     ],
     patterns=["unit", "configuration", "dataset-discovery"],
@@ -430,9 +430,9 @@ class TestDatasetRegistryPathConfiguration(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует валидацию путей поиска и безопасность доступа",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "unittest.mock.patch"
     ],
     patterns=["unit", "validation", "dataset-discovery", "error-handling"],
@@ -516,10 +516,10 @@ class TestDatasetRegistryPathValidation(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует приватные методы DatasetRegistry (white-box testing)",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "unittest.mock.MagicMock",
         "tests.constants.TestDatasets"
     ],
@@ -652,9 +652,9 @@ class TestDatasetRegistryPrivateMethods(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует валидацию структуры JSON схем датасетов",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry"
+        "b3sdk._core.dataset_registry.DatasetRegistry"
     ],
     patterns=["unit", "validation", "dataset-discovery"],
     ai_hints={
@@ -700,9 +700,9 @@ class TestDatasetRegistrySchemaValidation(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует обработку ошибок и граничных случаев в DatasetRegistry",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.types.exceptions.SchemaDiscoveryError",
         "tests.constants.TestDatasets"
     ],
@@ -800,9 +800,9 @@ class TestDatasetRegistryErrorHandling(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует обработку файлов схем с несколькими датасетами",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "tests.constants.TestDatasets"
     ],
     patterns=["unit", "dataset-discovery"],
@@ -853,9 +853,9 @@ class TestDatasetRegistryMultipleDatasets(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует диагностическое API get_diagnostics в DatasetRegistry",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "tests.constants.TestDatasets"
     ],
     patterns=["unit", "dataset-discovery"],
@@ -932,9 +932,9 @@ class TestDatasetRegistryDiagnostics(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует поведение кеширования схем в DatasetRegistry",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.types.exceptions.SchemaDiscoveryError",
         "tests.constants.TestDatasets"
     ],
@@ -991,9 +991,9 @@ class TestDatasetRegistryCacheBehavior(BaseDatasetRegistryTest):
 
 @test_context(
     purpose="Тестирует граничные случаи и особые сценарии в DatasetRegistry",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.types.exceptions.SchemaDiscoveryError",
         "tests.constants.TestDatasets"
     ],

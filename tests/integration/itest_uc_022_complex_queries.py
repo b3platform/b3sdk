@@ -49,10 +49,10 @@ from b3sdk.types.exceptions import (
 
 @test_context(
     purpose="Тестирует базовую инфраструктуру для интеграционных тестов сложных запросов UC-022",
-    covers=["b3sdk.client.B3Client", "b3sdk.core.field.F"],
+    covers=["b3sdk.client.B3Client", "b3sdk._core.field.F"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
         "b3sdk.types.exceptions.ValidationError",
@@ -287,11 +287,11 @@ class ComplexQueriesIntegrationTestCase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует базовые комбинации F expressions с Django-style lookups для сложных запросов",
-    covers=["b3sdk.core.field.F", "b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.field.F", "b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.field.F",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.AuthenticationError",
         "tests.integration.itest_uc_022_complex_queries.ComplexQueriesIntegrationTestCase"
@@ -775,11 +775,11 @@ class TestFExpressionsWithBasicCombinations(ComplexQueriesIntegrationTestCase):
 
 @test_context(
     purpose="Тестирует граничные случаи и обработку ошибок в F expressions для сложных запросов",
-    covers=["b3sdk.core.field.F", "b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.field.F", "b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.field.F",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.AuthenticationError",
         "tests.integration.itest_uc_022_complex_queries.ComplexQueriesIntegrationTestCase"
@@ -856,11 +856,11 @@ class TestFExpressionsEdgeCasesAndErrors(ComplexQueriesIntegrationTestCase):
 
 @test_context(
     purpose="Тестирует производительность сложных запросов с множественными F expressions и lookups",
-    covers=["b3sdk.core.field.F", "b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.field.F", "b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.field.F",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.AuthenticationError",
         "tests.integration.itest_uc_022_complex_queries.ComplexQueriesIntegrationTestCase"

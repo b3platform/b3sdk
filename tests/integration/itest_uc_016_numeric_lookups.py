@@ -235,10 +235,10 @@ class IntegrationTestBase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует базовые числовые операторы (gt, gte, lt, lte) для фильтрации данных через Platform API",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
         "b3sdk.types.exceptions.ValidationError",
@@ -357,10 +357,10 @@ class TestNumericLookupsBasic(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует создание числовых диапазонов комбинированием операторов gte/lte и gt/lt для сложных запросов",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
         "b3sdk.types.exceptions.ValidationError",
@@ -544,10 +544,10 @@ class TestNumericLookupsRanges(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует числовые операторы с разными типами данных (integer, float, отрицательные числа) и граничными значениями",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
         "b3sdk.types.exceptions.ValidationError",
@@ -771,10 +771,10 @@ class TestNumericLookupsTypes(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует граничные случаи числовых операторов (null значения, пустые результаты, граничные значения)",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
         "b3sdk.types.exceptions.ValidationError",
@@ -943,10 +943,10 @@ class TestNumericLookupsEdgeCases(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует обработку ошибок числовых операторов при некорректных значениях и неверных типах данных",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
         "b3sdk.types.exceptions.ValidationError",
@@ -1086,10 +1086,10 @@ class TestNumericLookupsErrors(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует производительность числовых операторов для простых фильтров и сложных диапазонов запросов",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
         "b3sdk.types.exceptions.ValidationError",

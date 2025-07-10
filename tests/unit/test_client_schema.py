@@ -23,9 +23,9 @@ from b3sdk.types.exceptions import SchemaDiscoveryError
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.dataset_service.DatasetRepository",
-        "b3sdk.core.dataset_schema.DatasetSchema",
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_service.DatasetRepository",
+        "b3sdk._core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.transport.base.Transport",
         "b3sdk.types.exceptions.SchemaDiscoveryError",
         "unittest.mock.Mock",
@@ -224,8 +224,8 @@ class TestB3ClientSchemaIntegration(unittest.TestCase):
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.dataset_service.DatasetRepository",
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_service.DatasetRepository",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "b3sdk.transport.auth.credentials.CredentialsAuthProvider",
         "b3sdk.transport.auth.jwt.JWTAuthProvider",
         "unittest.mock.Mock",

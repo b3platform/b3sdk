@@ -160,9 +160,9 @@ class CaseInsensitiveLookupsTestBase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует оператор __iexact для точного совпадения без учета регистра",
-    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    covers=["b3sdk._core.query_builder.QueryBuilder"],
     depends_on=[
-        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk._core.query_builder.QueryBuilder",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
@@ -269,9 +269,9 @@ class TestIExactLookup(CaseInsensitiveLookupsTestBase):
 
 @test_context(
     purpose="Тестирует оператор __icontains для поиска подстроки без учета регистра",
-    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    covers=["b3sdk._core.query_builder.QueryBuilder"],
     depends_on=[
-        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk._core.query_builder.QueryBuilder",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
@@ -341,9 +341,9 @@ class TestIContainsLookup(CaseInsensitiveLookupsTestBase):
 
 @test_context(
     purpose="Тестирует оператор __istartswith для поиска по началу строки без учета регистра",
-    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    covers=["b3sdk._core.query_builder.QueryBuilder"],
     depends_on=[
-        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk._core.query_builder.QueryBuilder",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
@@ -403,9 +403,9 @@ class TestIStartsWithLookup(CaseInsensitiveLookupsTestBase):
 
 @test_context(
     purpose="Тестирует оператор __iendswith для поиска по концу строки без учета регистра",
-    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    covers=["b3sdk._core.query_builder.QueryBuilder"],
     depends_on=[
-        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk._core.query_builder.QueryBuilder",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
@@ -463,9 +463,9 @@ class TestIEndsWithLookup(CaseInsensitiveLookupsTestBase):
 
 @test_context(
     purpose="Тестирует комбинированное использование регистронезависимых lookup операторов",
-    covers=["b3sdk.core.query_builder.QueryBuilder"],
+    covers=["b3sdk._core.query_builder.QueryBuilder"],
     depends_on=[
-        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk._core.query_builder.QueryBuilder",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",

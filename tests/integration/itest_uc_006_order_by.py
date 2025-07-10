@@ -266,12 +266,12 @@ class BaseOrderByIntegrationTest(unittest.TestCase):
 @test_context(
     purpose="Тестирует сортировку QuerySet по одному полю в ascending и descending порядке",
     covers=[
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.AuthenticationError",
@@ -432,12 +432,12 @@ class TestOrderBySingleField(BaseOrderByIntegrationTest):
 @test_context(
     purpose="Тестирует сортировку QuerySet по нескольким полям с разными направлениями",
     covers=[
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.AuthenticationError",
@@ -577,12 +577,12 @@ class TestOrderByMultipleFields(BaseOrderByIntegrationTest):
 @test_context(
     purpose="Тестирует комбинирование order_by с другими методами QuerySet (filter, limit, offset)",
     covers=[
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.AuthenticationError",
@@ -677,12 +677,12 @@ class TestOrderByChaining(BaseOrderByIntegrationTest):
 @test_context(
     purpose="Тестирует валидацию параметров order_by и обработку ошибочных случаев",
     covers=[
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.AuthenticationError",
@@ -758,12 +758,12 @@ class TestOrderByValidation(BaseOrderByIntegrationTest):
 @test_context(
     purpose="Тестирует граничные случаи order_by: NULL значения, производительность, булевые поля",
     covers=[
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.query.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.AuthenticationError",

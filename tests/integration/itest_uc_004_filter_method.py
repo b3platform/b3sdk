@@ -38,10 +38,10 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует базовую инфраструктуру для интеграционных тестов фильтрации QuerySet",
-    covers=["b3sdk.client.B3Client", "b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk.client.B3Client", "b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.F",
+        "b3sdk._core.query_builder.F",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.AuthenticationError",
@@ -194,10 +194,10 @@ class FilterTestBase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует базовую функциональность filter() для фильтрации записей QuerySet",
-    covers=["b3sdk.core.query_builder.QuerySet", "b3sdk.api.datasets.DatasetRepository"],
+    covers=["b3sdk._core.query_builder.QuerySet", "b3sdk.api.datasets.DatasetRepository"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
@@ -348,11 +348,11 @@ class TestBasicFiltering(FilterTestBase):
 
 @test_context(
     purpose="Тестирует продвинутые сценарии использования filter() включая F expressions и цепочки вызовов",
-    covers=["b3sdk.core.query_builder.QuerySet", "b3sdk.core.query_builder.F"],
+    covers=["b3sdk._core.query_builder.QuerySet", "b3sdk._core.query_builder.F"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
-        "b3sdk.core.query_builder.F",
+        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.F",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_004_filter_method.FilterTestBase",
@@ -550,10 +550,10 @@ class TestAdvancedFiltering(FilterTestBase):
 
 @test_context(
     purpose="Тестирует граничные случаи filter() включая Unicode, спецсимволы и большие выборки",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk.types.exceptions.ValidationError",
         "tests.integration.itest_uc_004_filter_method.FilterTestBase"
@@ -724,10 +724,10 @@ class TestFilterEdgeCases(FilterTestBase):
 
 @test_context(
     purpose="Тестирует обработку ошибок в методе filter() для различных сценариев",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "ValueError",
         "b3sdk.types.exceptions.ValidationError",

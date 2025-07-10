@@ -29,10 +29,10 @@ from tests import test_context
 
 @test_context(
     purpose="Интеграционные тесты для bulk_create операций DatasetRepository",
-    covers=["b3sdk.core.dataset_service.DatasetRepository"],
+    covers=["b3sdk._core.dataset_service.DatasetRepository"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.dataset_service.DatasetRepository",
+        "b3sdk._core.dataset_service.DatasetRepository",
         "unittest.TestCase"
     ],
     patterns=["integration", "crud", "bulk-operations"],

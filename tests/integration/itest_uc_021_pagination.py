@@ -255,9 +255,9 @@ class BasePaginationIntegrationTest(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует граничные условия пагинации для обработки исключительных случаев",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_021_pagination.BasePaginationIntegrationTest"
     ],
     patterns=["integration", "query-building", "validation", "error-handling"],
@@ -421,9 +421,9 @@ class TestPaginationEdgeCases(BasePaginationIntegrationTest):
 
 @test_context(
     purpose="Тестирует основную функциональность пагинации с offset/limit и методом count()",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_021_pagination.BasePaginationIntegrationTest"
     ],
     patterns=["integration", "query-building", "crud"],
@@ -537,9 +537,9 @@ class TestBasicPagination(BasePaginationIntegrationTest):
 
 @test_context(
     purpose="Тестирует пагинацию в комбинации с фильтрацией и сортировкой для сложных запросов",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_021_pagination.BasePaginationIntegrationTest"
     ],
     patterns=["integration", "query-building", "crud"],
@@ -686,9 +686,9 @@ class TestPaginationWithFilters(BasePaginationIntegrationTest):
 
 @test_context(
     purpose="Тестирует вспомогательные классы и оптимизации для работы с пагинацией",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_021_pagination.BasePaginationIntegrationTest"
     ],
     patterns=["integration", "query-building", "caching", "performance-testing"],

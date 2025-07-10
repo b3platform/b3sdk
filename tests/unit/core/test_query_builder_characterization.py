@@ -9,8 +9,8 @@ from tests import test_context
 
 @test_context(
     purpose="Характеризационные тесты FilterCondition._transform_value для рефакторинга",
-    covers=["b3sdk.core.query_builder.FilterCondition"],
-    depends_on=["b3sdk.core.query_builder.FilterCondition"],
+    covers=["b3sdk._core.query_builder.FilterCondition"],
+    depends_on=["b3sdk._core.query_builder.FilterCondition"],
     patterns=["unit", "characterization", "refactoring"],
     ai_hints={
         "when_to_modify": "При изменении логики трансформации значений в FilterCondition",
@@ -96,8 +96,8 @@ class TestFilterConditionTransformValue(unittest.TestCase):
 
 @test_context(
     purpose="Характеризационные тесты QuerySet._build_params для рефакторинга",
-    covers=["b3sdk.core.query_builder.QuerySet"],
-    depends_on=["b3sdk.core.query_builder.QuerySet", "b3sdk.transport.base.Transport"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
+    depends_on=["b3sdk._core.query_builder.QuerySet", "b3sdk.transport.base.Transport"],
     patterns=["unit", "characterization", "refactoring"],
     ai_hints={
         "when_to_modify": "При изменении логики построения параметров в QuerySet",

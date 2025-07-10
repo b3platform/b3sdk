@@ -95,7 +95,7 @@ class TestAnnotationHelper:
         
         # Fallback: infer from test class name
         if not covers:
-            # TestINNValidation -> b3sdk.core.validators.validate_inn
+            # TestINNValidation -> b3sdk._core.validators.validate_inn
             class_name = class_node.name
             if class_name.startswith('Test'):
                 # Try to infer module from file path

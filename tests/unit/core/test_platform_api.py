@@ -55,7 +55,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
             }]
         }
     
-    @patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
+    @patch('b3sdk._core.dataset_registry.DatasetRegistry._find_schema_file')
     def test_create_finds_schema_file(self, mock_find_schema):
         """create() должен искать файл схемы через DatasetRegistry."""
         # Arrange
@@ -68,7 +68,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         mock_find_schema.assert_called_once_with("camera")
         self.assertIn("schema file not found", str(context.exception))
     
-    @patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
+    @patch('b3sdk._core.dataset_registry.DatasetRegistry._find_schema_file')
     @patch('builtins.open', new_callable=mock_open)
     def test_create_loads_and_registers_schema(self, mock_file, mock_find_schema):
         """create() должен загружать схему из файла и регистрировать."""
@@ -100,7 +100,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
             self.assertTrue(result.success)
             self.assertEqual(result.dataset_id, "camera")
     
-    @patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
+    @patch('b3sdk._core.dataset_registry.DatasetRegistry._find_schema_file')
     @patch('builtins.open', new_callable=mock_open)
     def test_create_handles_portal_builder_format(self, mock_file, mock_find_schema):
         """create() должен работать с Portal Builder форматом."""
@@ -122,7 +122,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
             self.assertIn("datasets", call_args)
             self.assertEqual(call_args["datasets"][0]["doc_type"], "camera")
     
-    @patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
+    @patch('b3sdk._core.dataset_registry.DatasetRegistry._find_schema_file')
     @patch('builtins.open', side_effect=IOError("File not accessible"))
     def test_create_handles_file_read_error(self, mock_file, mock_find_schema):
         """create() должен корректно обрабатывать ошибки чтения файла."""
@@ -135,7 +135,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         
         self.assertIn("Failed to load schema", str(context.exception))
     
-    @patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
+    @patch('b3sdk._core.dataset_registry.DatasetRegistry._find_schema_file')
     @patch('builtins.open', new_callable=mock_open, read_data='{"invalid json}')
     def test_create_handles_invalid_json(self, mock_file, mock_find_schema):
         """create() должен обрабатывать невалидный JSON."""
@@ -148,7 +148,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         
         self.assertIn("Failed to load schema", str(context.exception))
     
-    @patch('b3sdk.core.dataset_registry.DatasetRegistry._find_schema_file')
+    @patch('b3sdk._core.dataset_registry.DatasetRegistry._find_schema_file')
     @patch('builtins.open', new_callable=mock_open)
     def test_create_handles_validation_error(self, mock_file, mock_find_schema):
         """create() должен пробрасывать ошибки валидации."""

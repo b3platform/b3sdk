@@ -148,9 +148,9 @@ class CollectionLookupsTestBase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует collection lookup оператор __in для фильтрации по списку значений",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
     ],
@@ -249,9 +249,9 @@ class TestInLookup(CollectionLookupsTestBase):
 
 @test_context(
     purpose="Тестирует collection lookup оператор __not_in для исключения значений из результатов",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
     ],
@@ -329,9 +329,9 @@ class TestNotInLookup(CollectionLookupsTestBase):
 
 @test_context(
     purpose="Тестирует collection lookup оператор __range для фильтрации по диапазону значений",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
     ],
@@ -425,9 +425,9 @@ class TestRangeLookup(CollectionLookupsTestBase):
 
 @test_context(
     purpose="Тестирует комбинирование множественных collection lookup операторов в одном запросе",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
     ],
@@ -511,9 +511,9 @@ class TestCombinedCollectionLookups(CollectionLookupsTestBase):
 
 @test_context(
     purpose="Тестирует валидацию параметров и обработку ошибок для collection lookup операторов",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.client.B3Client",
         "tests.integration.itest_uc_017_collection_lookups.CollectionLookupsTestBase"
@@ -574,9 +574,9 @@ class TestCollectionLookupsValidation(CollectionLookupsTestBase):
 
 @test_context(
     purpose="Тестирует производительность и лимиты для collection lookup операторов",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.client.B3Client",

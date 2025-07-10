@@ -17,9 +17,9 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует F() объекты и field expressions для Django-style фильтрации",
-    covers=["b3sdk.core.field.F"],
+    covers=["b3sdk._core.field.F"],
     depends_on=[
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "tests.unit.base.BaseUnitTest"
     ],
     patterns=["unit", "query-building"],
@@ -160,7 +160,7 @@ class TestFieldExpressions(BaseUnitTest):
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.api.datasets.DatasetRepository",
         "tests.constants.TestDatasets",
         "tests.unit.base.BaseUnitTest"

@@ -161,9 +161,9 @@ class SpecialLookupsTestBase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует __isnull lookup оператор для проверки NULL/NOT NULL значений",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.ValidationError",
@@ -355,9 +355,9 @@ class TestIsNullLookup(SpecialLookupsTestBase):
 
 @test_context(
     purpose="Тестирует __not lookup оператор для отрицания условий фильтрации",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.ValidationError",
@@ -514,9 +514,9 @@ class TestNotLookup(SpecialLookupsTestBase):
 
 @test_context(
     purpose="Тестирует __date lookup оператор для фильтрации по дате без учета времени",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.ValidationError",
@@ -659,9 +659,9 @@ class TestDateLookup(SpecialLookupsTestBase):
 
 @test_context(
     purpose="Тестирует комбинацию специальных lookups операторов в одном запросе",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.api.datasets.DatasetRepository",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.ValidationError",

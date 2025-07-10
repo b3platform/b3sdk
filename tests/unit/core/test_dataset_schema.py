@@ -20,10 +20,10 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует парсинг и инициализацию схем датасетов с различными конфигурациями",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
-        "b3sdk.core.dataset_schema.DatasetSchema",
-        "b3sdk.core.field.Field"
+        "b3sdk._core.dataset_schema.DatasetSchema",
+        "b3sdk._core.field.Field"
     ],
     patterns=["unit", "dataset-discovery", "configuration"],
     ai_hints={
@@ -139,9 +139,9 @@ class TestDatasetSchemaParsing(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует обработку ошибок при парсинге некорректных схем датасетов",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
-        "b3sdk.core.dataset_schema.DatasetSchema"
+        "b3sdk._core.dataset_schema.DatasetSchema"
     ],
     patterns=["unit", "dataset-discovery", "error-handling"],
     ai_hints={
@@ -203,10 +203,10 @@ class TestDatasetSchemaErrors(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует работу с полями схемы датасетов и кеширование результатов",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
-        "b3sdk.core.dataset_schema.DatasetSchema",
-        "b3sdk.core.field.Field"
+        "b3sdk._core.dataset_schema.DatasetSchema",
+        "b3sdk._core.field.Field"
     ],
     patterns=["unit", "dataset-discovery", "caching"],
     ai_hints={
@@ -307,10 +307,10 @@ class TestDatasetSchemaFields(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует маппинг типов Big3 в Python типы для полей датасетов",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
-        "b3sdk.core.dataset_schema.DatasetSchema",
-        "b3sdk.core.field.Field"
+        "b3sdk._core.dataset_schema.DatasetSchema",
+        "b3sdk._core.field.Field"
     ],
     patterns=["unit", "validation"],
     ai_hints={
@@ -420,9 +420,9 @@ class TestDatasetSchemaTypeMapping(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует валидацию данных по схеме датасета с проверкой типов и обязательных полей",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "b3sdk.types.exceptions.DatasetFieldValidationError"
     ],
     patterns=["unit", "validation"],
@@ -595,10 +595,10 @@ class TestDatasetSchemaValidation(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует граничные случаи при работе со схемами датасетов",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
-        "b3sdk.core.dataset_schema.DatasetSchema",
-        "b3sdk.core.field.Field"
+        "b3sdk._core.dataset_schema.DatasetSchema",
+        "b3sdk._core.field.Field"
     ],
     patterns=["unit", "dataset-discovery", "error-handling"],
     ai_hints={
@@ -803,9 +803,9 @@ class TestDatasetSchemaEdgeCases(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует реальные сценарии валидации данных для бизнес-объектов",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "b3sdk.types.exceptions.DatasetFieldValidationError"
     ],
     patterns=["unit", "validation", "crud"],
@@ -959,10 +959,10 @@ class TestDatasetSchemaValidationScenarios(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует метод get_fields_names для получения списка кодов полей",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
-        "b3sdk.core.dataset_schema.DatasetSchema",
-        "b3sdk.core.field.Field"
+        "b3sdk._core.dataset_schema.DatasetSchema",
+        "b3sdk._core.field.Field"
     ],
     patterns=["unit", "dataset-discovery"],
     ai_hints={
@@ -1159,9 +1159,9 @@ class TestDatasetSchemaGetFieldsNames(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует информативность сообщений об ошибках для удобства отладки",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "b3sdk.types.exceptions.DatasetFieldValidationError"
     ],
     patterns=["unit", "validation", "error-handling"],

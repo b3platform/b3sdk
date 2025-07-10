@@ -13,11 +13,11 @@ from b3sdk.types.field import Field
 
 @test_context(
     purpose="Тестирует интеграцию DatasetRepository и QuerySet с автоматическими полями",
-    covers=["b3sdk.core.dataset_service.DatasetRepository"],
+    covers=["b3sdk._core.dataset_service.DatasetRepository"],
     depends_on=[
-        "b3sdk.core.dataset_service.DatasetRepository",
-        "b3sdk.core.query_builder.QuerySet",
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.dataset_service.DatasetRepository",
+        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "unittest.mock.Mock",
         "unittest.TestCase"
     ],

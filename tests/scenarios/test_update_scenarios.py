@@ -30,10 +30,10 @@ from b3sdk.core.query_builder import QuerySet, F
 
 @test_context(
     purpose="Тестирует различные сценарии использования метода update() в QuerySet",
-    covers=["b3sdk.core.query_builder.QuerySet.update"],
+    covers=["b3sdk._core.query_builder.QuerySet.update"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
-        "b3sdk.core.query_builder.F",
+        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.F",
         "b3sdk.types.exceptions.ValidationError",
         "unittest.TestCase",
         "unittest.mock.Mock"

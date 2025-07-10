@@ -19,9 +19,9 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует создание Field объектов с минимальными и полными параметрами",
-    covers=["b3sdk.core.field.Field"],
+    covers=["b3sdk._core.field.Field"],
     depends_on=[
-        "b3sdk.core.field.Field",
+        "b3sdk._core.field.Field",
         "unittest.TestCase"
     ],
     patterns=["unit", "validation"],
@@ -98,9 +98,9 @@ class TestFieldCreation(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует immutability Field объектов через frozen dataclass",
-    covers=["b3sdk.core.field.Field"],
+    covers=["b3sdk._core.field.Field"],
     depends_on=[
-        "b3sdk.core.field.Field",
+        "b3sdk._core.field.Field",
         "dataclasses.FrozenInstanceError",
         "unittest.TestCase"
     ],
@@ -185,9 +185,9 @@ class TestFieldImmutability(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует валидацию обязательных полей с различными значениями",
-    covers=["b3sdk.core.field.Field"],
+    covers=["b3sdk._core.field.Field"],
     depends_on=[
-        "b3sdk.core.field.Field",
+        "b3sdk._core.field.Field",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "unittest.TestCase"
     ],
@@ -285,9 +285,9 @@ class TestFieldRequiredValidation(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует валидацию опциональных полей включая None и пустые значения",
-    covers=["b3sdk.core.field.Field"],
+    covers=["b3sdk._core.field.Field"],
     depends_on=[
-        "b3sdk.core.field.Field",
+        "b3sdk._core.field.Field",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "unittest.TestCase"
     ],
@@ -341,9 +341,9 @@ class TestFieldOptionalValidation(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует валидацию типов данных с учетом взаимозаменяемости int/float",
-    covers=["b3sdk.core.field.Field"],
+    covers=["b3sdk._core.field.Field"],
     depends_on=[
-        "b3sdk.core.field.Field",
+        "b3sdk._core.field.Field",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "unittest.TestCase"
     ],
@@ -481,9 +481,9 @@ class TestFieldTypeValidation(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует валидацию enum полей с проверкой допустимых значений",
-    covers=["b3sdk.core.field.Field"],
+    covers=["b3sdk._core.field.Field"],
     depends_on=[
-        "b3sdk.core.field.Field",
+        "b3sdk._core.field.Field",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "unittest.TestCase"
     ],
@@ -564,9 +564,9 @@ class TestFieldEnumValidation(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует граничные случаи Field валидации включая Unicode и экстремальные значения",
-    covers=["b3sdk.core.field.Field"],
+    covers=["b3sdk._core.field.Field"],
     depends_on=[
-        "b3sdk.core.field.Field",
+        "b3sdk._core.field.Field",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "unittest.TestCase"
     ],
@@ -709,9 +709,9 @@ class TestFieldEdgeCases(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует информативность ошибок валидации для удобства отладки",
-    covers=["b3sdk.core.field.Field"],
+    covers=["b3sdk._core.field.Field"],
     depends_on=[
-        "b3sdk.core.field.Field",
+        "b3sdk._core.field.Field",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "unittest.TestCase"
     ],

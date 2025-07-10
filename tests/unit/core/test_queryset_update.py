@@ -14,10 +14,10 @@ from b3sdk.types.exceptions import ValidationError
 
 @test_context(
     purpose="Тестирует метод update() для массового обновления объектов через QuerySet",
-    covers=["b3sdk.core.query_builder.QuerySet.update"],
+    covers=["b3sdk._core.query_builder.QuerySet.update"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
-        "b3sdk.core.query_builder.F",
+        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.F",
         "b3sdk.types.exceptions.ValidationError",
         "unittest.mock.Mock",
         "unittest.TestCase"

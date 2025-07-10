@@ -23,12 +23,12 @@ from b3sdk import B3Client
 @test_context(
     purpose="Тестирует ETL сценарии валидации данных с обработкой ошибок",
     covers=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.client.B3Client"
     ],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
         "unittest.mock.patch",
         "tests.scenarios.base.BaseScenarioTest"

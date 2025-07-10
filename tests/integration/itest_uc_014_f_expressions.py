@@ -35,10 +35,10 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует базовую инфраструктуру для интеграционных тестов F expressions",
-    covers=["b3sdk.client.B3Client", "b3sdk.core.field.F"],
+    covers=["b3sdk.client.B3Client", "b3sdk._core.field.F"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
         "b3sdk.types.exceptions.ValidationError",
@@ -138,9 +138,9 @@ class IntegrationTestBase(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует базовые операторы сравнения (>, >=, <, <=, ==, !=) в F expressions",
-    covers=["b3sdk.core.field.F"],
+    covers=["b3sdk._core.field.F"],
     depends_on=[
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
@@ -284,9 +284,9 @@ class TestFExpressionsBasicOperators(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует Django-style lookups (__icontains, __startswith, __in, __range, __isnull) в F expressions",
-    covers=["b3sdk.core.field.F"],
+    covers=["b3sdk._core.field.F"],
     depends_on=[
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
@@ -451,10 +451,10 @@ class TestFExpressionsLookups(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует комбинирование F expressions с kwargs и другими методами QuerySet",
-    covers=["b3sdk.core.field.F", "b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.field.F", "b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.field.F",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.field.F",
+        "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
@@ -577,9 +577,9 @@ class TestFExpressionsCombinations(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует граничные случаи F expressions (None, пустые строки, спецсимволы)",
-    covers=["b3sdk.core.field.F"],
+    covers=["b3sdk._core.field.F"],
     depends_on=[
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
@@ -668,9 +668,9 @@ class TestFExpressionsEdgeCases(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует обработку ошибок в F expressions (недопустимые поля, lookups, сетевые ошибки)",
-    covers=["b3sdk.core.field.F"],
+    covers=["b3sdk._core.field.F"],
     depends_on=[
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",
@@ -747,9 +747,9 @@ class TestFExpressionsErrors(IntegrationTestBase):
 
 @test_context(
     purpose="Тестирует производительность и консистентность F expressions",
-    covers=["b3sdk.core.field.F"],
+    covers=["b3sdk._core.field.F"],
     depends_on=[
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.B3SDKException",

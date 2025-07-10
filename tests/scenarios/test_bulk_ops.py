@@ -25,7 +25,7 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует валидацию данных при массовых операциях для датасета waste_site",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
@@ -112,7 +112,7 @@ class TestBulkDataValidation(BaseScenarioTest):
 
 @test_context(
     purpose="Тестирует валидацию батчей данных для множественных записей",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
@@ -213,7 +213,7 @@ class TestBatchValidation(BaseScenarioTest):
 
 @test_context(
     purpose="Тестирует валидацию участников при массовых операциях для датасета participants",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
@@ -294,7 +294,7 @@ class TestParticipantBulkValidation(BaseScenarioTest):
 
 @test_context(
     purpose="Тестирует производительность валидации с benchmark 100 записей/сек",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.types.exceptions.DatasetFieldValidationError",
@@ -350,7 +350,7 @@ class TestValidationPerformance(BaseScenarioTest):
 
 @test_context(
     purpose="Тестирует трансформацию данных из внешних источников в API формат",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "b3sdk.client.B3Client",
         "tests.scenarios.base.BaseScenarioTest"
@@ -428,7 +428,7 @@ class TestDataTransformation(BaseScenarioTest):
 
 @test_context(
     purpose="Тестирует агрегацию и группировку ошибок при массовой валидации",
-    covers=["b3sdk.core.dataset_schema.DatasetSchema"],
+    covers=["b3sdk._core.dataset_schema.DatasetSchema"],
     depends_on=[
         "tests.scenarios.base.BaseScenarioTest"
     ],

@@ -12,9 +12,9 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует конфигурацию путей поиска датасетов в DatasetRegistry",
-    covers=["b3sdk.core.dataset_registry.DatasetRegistry"],
+    covers=["b3sdk._core.dataset_registry.DatasetRegistry"],
     depends_on=[
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "unittest.mock.patch",
         "unittest.mock.MagicMock",
         "unittest.TestCase"

@@ -34,10 +34,10 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует базовый функционал для интеграционных тестов method chaining в QuerySet с реальным API",
-    covers=["b3sdk.client.B3Client", "b3sdk.core.field.F"],
+    covers=["b3sdk.client.B3Client", "b3sdk._core.field.F"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.types.exceptions.NetworkError",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.AuthenticationError",

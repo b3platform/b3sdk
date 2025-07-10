@@ -210,7 +210,7 @@ class IntegrationTestBase(unittest.TestCase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk._core.query_builder.QueryBuilder",
         "b3sdk.types.exceptions.B3SDKException",
         "tests.constants.TestDatasets"
     ],
@@ -641,7 +641,7 @@ class TestExecuteFailure(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk._core.query_builder.QueryBuilder",
         "b3sdk.types.exceptions.B3SDKException",
         "b3sdk.types.exceptions.NetworkError",
         "unittest.mock.Mock",

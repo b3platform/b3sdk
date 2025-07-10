@@ -33,7 +33,7 @@ from tests import test_context
     covers=["b3sdk.api.datasets.DatasetRepository"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.field.F",
+        "b3sdk._core.field.F",
         "b3sdk.types.exceptions.ValidationError",
         "unittest.TestCase"
     ],
@@ -111,12 +111,12 @@ class BaseAllMethodTestCase(unittest.TestCase):
     purpose="Тестирует базовую функциональность метода .all() включая возврат всех полей схемы",
     covers=[
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     depends_on=[
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.query_builder.QuerySet",
-        "b3sdk.core.dataset_schema.DatasetSchema",
+        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk._core.dataset_schema.DatasetSchema",
         "tests.integration.itest_all_method.BaseAllMethodTestCase"
     ],
     patterns=["integration", "query-building", "validation"],
@@ -233,12 +233,12 @@ class TestAllMethodBasicFunctionality(BaseAllMethodTestCase):
     purpose="Тестирует обработку проблемных сценариев с полями при использовании .all()",
     covers=[
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.dataset_schema.DatasetSchema"
+        "b3sdk._core.dataset_schema.DatasetSchema"
     ],
     depends_on=[
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.dataset_schema.DatasetSchema",
-        "b3sdk.core.field.Field",
+        "b3sdk._core.dataset_schema.DatasetSchema",
+        "b3sdk._core.field.Field",
         "tests.integration.itest_all_method.BaseAllMethodTestCase"
     ],
     patterns=["integration", "validation", "error-handling"],
@@ -388,7 +388,7 @@ class TestAllMethodFieldProblems(BaseAllMethodTestCase):
     covers=["b3sdk.api.datasets.DatasetRepository"],
     depends_on=[
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_all_method.BaseAllMethodTestCase"
     ],
     patterns=["integration", "query-building", "performance-testing"],
@@ -445,11 +445,11 @@ class TestAllMethodPerformance(BaseAllMethodTestCase):
     purpose="Тестирует цепочки вызовов метода .all() с filter, order_by и пагинацией",
     covers=[
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     depends_on=[
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_all_method.BaseAllMethodTestCase"
     ],
     patterns=["integration", "query-building"],
@@ -569,11 +569,11 @@ class TestAllMethodChaining(BaseAllMethodTestCase):
     purpose="Тестирует граничные случаи использования метода .all()",
     covers=[
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.query_builder.QuerySet"
+        "b3sdk._core.query_builder.QuerySet"
     ],
     depends_on=[
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_all_method.BaseAllMethodTestCase"
     ],
     patterns=["integration", "query-building", "error-handling"],

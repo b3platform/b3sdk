@@ -877,5 +877,5 @@ class QuerySet:
         return updated_count
 
 
-# F функция перенесена в b3sdk.core.field_function для улучшения cohesion
+# F функция перенесена в b3sdk._core.field_function для улучшения cohesion
 # Для обратной совместимости импортируется в __init__.py

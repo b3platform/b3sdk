@@ -19,7 +19,7 @@ class test_context:
     Usage:
         @test_context(
             purpose="Validate INN format and checksum",
-            covers=["b3sdk.core.validators.validate_inn"],
+            covers=["b3sdk._core.validators.validate_inn"],
             depends_on=["b3sdk.types.exceptions.ValidationError"],
             patterns=["validation", "boundary-testing"],
             ai_hints={

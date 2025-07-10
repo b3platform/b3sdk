@@ -16,7 +16,7 @@
     python -m b3sdk.utils.analyze_dependencies
     
     # Анализ конкретного модуля
-    python -m b3sdk.utils.analyze_dependencies --module b3sdk.core
+    python -m b3sdk.utils.analyze_dependencies --module b3sdk._core
     
     # Генерация графа в DOT формате
     python -m b3sdk.utils.analyze_dependencies --format dot
@@ -38,12 +38,12 @@ class DependencyAnalyzer:
     """Анализатор зависимостей между модулями."""
     
     # Архитектурные слои в порядке зависимости (верхний зависит от нижнего)
-    LAYERS = ["api", "core", "transport", "types", "utils"]
+    LAYERS = ["api", "_core", "transport", "types", "utils"]
     
     # Разрешенные зависимости между слоями
     ALLOWED_DEPENDENCIES = {
-        "api": ["core", "types", "utils"],
-        "core": ["transport", "types", "utils"],
+        "api": ["_core", "types", "utils"],
+        "_core": ["transport", "types", "utils"],
         "transport": ["types", "utils"],
         "types": ["utils"],  # types может использовать utils для валидации
         "utils": []  # utils не должен зависеть от других слоев

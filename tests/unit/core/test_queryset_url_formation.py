@@ -12,9 +12,9 @@ from b3sdk.core.query_builder import QuerySet
 
 @test_context(
     purpose="Тестирует формирование URL в QuerySet с полным кодом датасета",
-    covers=["b3sdk.core.query_builder.QuerySet"],
+    covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.query_builder.QuerySet",
         "unittest.mock.Mock",
         "unittest.TestCase"
     ],
@@ -126,10 +126,10 @@ class TestQuerySetUrlFormation(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует интеграцию DatasetRepository и QuerySet для правильного формирования URL",
-    covers=["b3sdk.core.dataset_service.DatasetRepository"],
+    covers=["b3sdk._core.dataset_service.DatasetRepository"],
     depends_on=[
-        "b3sdk.core.dataset_service.DatasetRepository",
-        "b3sdk.core.query_builder.QuerySet",
+        "b3sdk._core.dataset_service.DatasetRepository",
+        "b3sdk._core.query_builder.QuerySet",
         "unittest.mock.Mock",
         "unittest.TestCase"
     ],

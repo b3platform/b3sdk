@@ -34,7 +34,7 @@ from tests import test_context
     covers=["b3sdk.api.datasets.DatasetRepository"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "unittest.TestCase"
     ],
     patterns=["integration", "dataset-discovery"],
@@ -399,10 +399,10 @@ class TestCameraDatasetBasicOperations(CameraDatasetTestBase):
 
 @test_context(
     purpose="Тестирует расширенные операции и edge cases для camera датасета",
-    covers=["b3sdk.api.datasets.DatasetRepository", "b3sdk.core.query_builder.QueryBuilder"],
+    covers=["b3sdk.api.datasets.DatasetRepository", "b3sdk._core.query_builder.QueryBuilder"],
     depends_on=[
         "b3sdk.api.datasets.DatasetRepository",
-        "b3sdk.core.query_builder.QueryBuilder",
+        "b3sdk._core.query_builder.QueryBuilder",
         "tests.integration.itest_uc_023_camera_dataset.CameraDatasetTestBase"
     ],
     patterns=["integration", "query-building", "error-handling"],

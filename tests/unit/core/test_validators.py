@@ -18,10 +18,10 @@ from tests import test_context
 
 @test_context(
     purpose="Тестирует валидацию Django-style lookup операторов для Query API",
-    covers=["b3sdk.core.validators"],
+    covers=["b3sdk._core.validators"],
     depends_on=[
-        "b3sdk.core.validators.is_valid_lookup",
-        "b3sdk.core.validators.validate_lookup",
+        "b3sdk._core.validators.is_valid_lookup",
+        "b3sdk._core.validators.validate_lookup",
         "warnings",
         "unittest.TestCase"
     ],
@@ -93,11 +93,11 @@ class TestLookupValidation(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует парсинг field__lookup синтаксиса Django Query API",
-    covers=["b3sdk.core.validators"],
+    covers=["b3sdk._core.validators"],
     depends_on=[
-        "b3sdk.core.validators.parse_field_lookup",
-        "b3sdk.core.validators.split_lookup",
-        "b3sdk.core.validators.SUPPORTED_LOOKUPS",
+        "b3sdk._core.validators.parse_field_lookup",
+        "b3sdk._core.validators.split_lookup",
+        "b3sdk._core.validators.SUPPORTED_LOOKUPS",
         "unittest.TestCase"
     ],
     patterns=["unit", "validation"],
@@ -178,9 +178,9 @@ class TestFieldLookupParsing(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует преобразование значений для различных Django-style lookup операторов",
-    covers=["b3sdk.core.validators"],
+    covers=["b3sdk._core.validators"],
     depends_on=[
-        "b3sdk.core.validators.convert_value_for_lookup",
+        "b3sdk._core.validators.convert_value_for_lookup",
         "builtins.ValueError",
         "unittest.TestCase"
     ],
@@ -262,9 +262,9 @@ class TestValueConversion(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует маппинг Django-style lookup операторов на внутренние операторы",
-    covers=["b3sdk.core.validators"],
+    covers=["b3sdk._core.validators"],
     depends_on=[
-        "b3sdk.core.validators.get_operator_for_lookup",
+        "b3sdk._core.validators.get_operator_for_lookup",
         "builtins.ValueError",
         "unittest.TestCase"
     ],

@@ -32,7 +32,7 @@ from tests.scenarios.base import BaseScenarioTest
     covers=["b3sdk.api.datasets.DatasetRepository"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk.core.dataset_registry.DatasetRegistry",
+        "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk.types.exceptions.ValidationError",
         "b3sdk.types.exceptions.NotFoundError",
         "b3sdk.types.exceptions.PermissionError",
