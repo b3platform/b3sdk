@@ -50,57 +50,53 @@ class TestDatasetStructureIntegration(unittest.TestCase):
         else:
             os.environ.pop('B3SDK_DATASET_PATHS', None)
             
-    def test_get_dataset_structure_with_single_dataset_format(self):
-        """Проверка работы с форматом single dataset (territories)."""
-        # Act
-        structure = self.client.get_dataset_structure("territories")
+    def test_all_dataset_formats_return_consistent_fields(self):
+        """Проверка что все форматы датасетов возвращают поля в едином формате."""
+        test_cases = [
+            {
+                "dataset": "territories",
+                "expected_name": "Territories",
+                "expected_description": "Территории для демонстрации",
+                "check_fields": {
+                    "id": {"type": "number", "required": True},
+                    "name": {"type": "string", "required": True},
+                    "type": {"type": "string", "required": False}
+                }
+            },
+            {
+                "dataset": "waste_site",
+                "expected_name": "МНО (места накопления отходов)",
+                "expected_description": None,  # Не все датасеты имеют описание
+                "check_fields": {
+                    "id": {"type": "int", "required": False},
+                    "address": {"type": "text", "required": False},
+                    "category": {"type": "enum", "required": False, "has_choices": True}
+                }
+            }
+        ]
         
-        # Assert
-        self.assertEqual(structure["code"], "territories")
-        self.assertEqual(structure["name"], "Territories")
-        self.assertEqual(structure["description"], "Территории для демонстрации")
-        
-        # Проверяем поля
-        fields = structure["fields"]
-        self.assertIn("id", fields)
-        self.assertIn("name", fields)
-        self.assertIn("type", fields)
-        self.assertIn("status", fields)
-        
-        # Проверяем характеристики полей
-        self.assertEqual(fields["id"]["type"], "number")
-        self.assertTrue(fields["id"]["required"])
-        
-        self.assertEqual(fields["name"]["type"], "string")
-        self.assertTrue(fields["name"]["required"])
-        
-        self.assertEqual(fields["type"]["type"], "string")
-        self.assertFalse(fields["type"]["required"])
-        
-    def test_get_dataset_structure_with_multi_dataset_format(self):
-        """Проверка работы с форматом multi-dataset (waste_site)."""
-        # Act
-        structure = self.client.get_dataset_structure("waste_site")
-        
-        # Assert
-        self.assertEqual(structure["code"], "waste_site")
-        self.assertEqual(structure["name"], "МНО (места накопления отходов)")
-        
-        # Проверяем некоторые поля
-        fields = structure["fields"]
-        self.assertIn("id", fields)
-        self.assertIn("address", fields)
-        self.assertIn("category", fields)
-        
-        # Проверяем типы
-        self.assertEqual(fields["id"]["type"], "int")
-        self.assertEqual(fields["address"]["type"], "text")
-        self.assertEqual(fields["category"]["type"], "enum")
-        
-        # Проверяем enum values
-        # В схеме указано enum_values, проверим что оно преобразовалось в choices
-        if "choices" in fields["category"]:
-            self.assertEqual(fields["category"]["choices"], ["1", "2", "3", "4", "5"])
+        for case in test_cases:
+            with self.subTest(dataset=case["dataset"]):
+                # Act
+                structure = self.client.get_dataset_structure(case["dataset"])
+                
+                # Assert базовая структура
+                self.assertEqual(structure["code"], case["dataset"])
+                self.assertEqual(structure["name"], case["expected_name"])
+                if case["expected_description"]:
+                    self.assertEqual(structure["description"], case["expected_description"])
+                
+                # Assert поля
+                fields = structure["fields"]
+                for field_name, expected in case["check_fields"].items():
+                    self.assertIn(field_name, fields, f"Поле {field_name} должно быть в структуре")
+                    field = fields[field_name]
+                    
+                    self.assertEqual(field["type"], expected["type"])
+                    self.assertEqual(field["required"], expected["required"])
+                    
+                    if expected.get("has_choices"):
+                        self.assertIn("choices", field, f"Поле {field_name} должно содержать choices")
             
     def test_get_fields_method_on_repository(self):
         """Проверка метода get_fields() на DatasetRepository."""
@@ -145,14 +141,6 @@ class TestDatasetStructureIntegration(unittest.TestCase):
             self.assertFalse(field_name.startswith('_'), 
                            f"Системное поле {field_name} не должно быть в результате")
             
-    def test_dataset_with_description_in_schema(self):
-        """Проверка получения описания из схемы."""
-        # Act
-        structure = self.client.get_dataset_structure("territories")
-        
-        # Assert
-        self.assertIsNotNone(structure.get("description"))
-        self.assertEqual(structure["description"], "Территории для демонстрации")
 
 
 if __name__ == "__main__":

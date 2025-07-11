@@ -205,6 +205,77 @@ class TestDatasetRepositoryGetFields(unittest.TestCase):
         self.assertEqual(field_info["description"], "Поле с вариантами")
         # Проверяем что choices берется из enum_values если есть
         self.assertEqual(field_info["choices"], ["option1", "option2", "option3"])
+    
+    def test_get_fields_handles_circular_references(self):
+        """Метод должен корректно обрабатывать поля с циклическими ссылками в метаданных."""
+        # Arrange
+        # Создаем метаданные с циклической ссылкой (edge case)
+        circular_metadata = {"type": "object"}
+        circular_metadata["self_ref"] = circular_metadata  # Циклическая ссылка
+        
+        fields = [
+            Field(
+                code="complex_field",
+                name="Complex Field",
+                field_type=dict,
+                type_string="object",
+                required=False,
+                metadata=circular_metadata
+            )
+        ]
+        self.schema.get_fields.return_value = fields
+        
+        repo = DatasetRepository("territories", self.transport, self.schema)
+        
+        # Act & Assert - не должно упасть при обработке
+        try:
+            result = repo.get_fields()
+            self.assertIn("complex_field", result)
+            # Проверяем базовые поля (циклические ссылки игнорируются)
+            self.assertEqual(result["complex_field"]["type"], "object")
+        except RecursionError:
+            self.fail("Метод не должен падать на циклических ссылках")
+    
+    def test_get_fields_performance_with_many_fields(self):
+        """Метод должен эффективно работать с большим количеством полей."""
+        # Arrange - создаем 100+ полей
+        import time
+        
+        fields = []
+        for i in range(150):
+            fields.append(Field(
+                code=f"field_{i}",
+                name=f"Field {i}",
+                field_type=str,
+                type_string="string",
+                required=i % 2 == 0,  # Каждое второе поле обязательное
+                metadata={
+                    "description": f"Description for field {i}",
+                    "choices": [f"option_{j}" for j in range(5)] if i % 10 == 0 else None
+                }
+            ))
+        self.schema.get_fields.return_value = fields
+        
+        repo = DatasetRepository("large_dataset", self.transport, self.schema)
+        
+        # Act
+        start_time = time.time()
+        result = repo.get_fields()
+        execution_time = time.time() - start_time
+        
+        # Assert
+        self.assertEqual(len(result), 150)
+        # Проверяем что метод работает быстро (< 100ms для 150 полей)
+        self.assertLess(execution_time, 0.1, 
+                       f"Обработка 150 полей заняла {execution_time:.3f}s, должно быть < 0.1s")
+        
+        # Проверяем корректность данных для некоторых полей
+        self.assertEqual(result["field_0"]["required"], True)
+        self.assertEqual(result["field_1"]["required"], False)
+        self.assertIn("choices", result["field_10"])
+        # Поле field_11 не должно иметь choices или choices должно быть None
+        field_11_choices = result["field_11"].get("choices")
+        self.assertIsNone(field_11_choices, "Поле field_11 не должно иметь choices")
 
 
 if __name__ == "__main__":
