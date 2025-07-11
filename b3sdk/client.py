@@ -471,7 +471,6 @@ class B3Client:
         Выполняет тестовый запрос к API для проверки:
         - Доступности сервера
         - Корректности авторизации
-        - Версии API
         
         Returns:
             Словарь с информацией о подключении
@@ -479,7 +478,7 @@ class B3Client:
         Example:
             >>> status = client.test_connection()
             >>> if status['status'] == 'ok':
-            ...     print(f"API v{status['api_version']} доступен")
+            ...     print(f"API доступен")
             ...     print(f"Время ответа: {status['response_time_ms']}ms")
             >>> else:
             ...     print(f"Ошибка: {status['error_message']}")
@@ -501,13 +500,9 @@ class B3Client:
             # Вычисляем время ответа
             response_time_ms = (time.time() - start_time) * 1000
             
-            # Извлекаем версию API из ответа
-            api_version = response.get('json', {}).get('version', '1.0')
-            
             # Формируем успешный ответ
             return {
                 "status": "ok",
-                "api_version": api_version,
                 "response_time_ms": response_time_ms,
                 "auth_valid": True,
                 "endpoint": endpoint

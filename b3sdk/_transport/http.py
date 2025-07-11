@@ -273,10 +273,7 @@ class HttpTransport:
             return {
                 'success': True,
                 'status_code': 200,
-                'json': {
-                    'version': '1.0',
-                    'status': 'ok'
-                },
+                'json': {},  # API платформы возвращает пустой JSON
                 'headers': {'Content-Type': 'application/json'}
             }
         

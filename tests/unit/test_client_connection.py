@@ -55,10 +55,7 @@ class TestConnectionCheck(BaseUnitTest):
         mock_response = {
             'success': True,
             'status_code': 200,
-            'json': {
-                'version': '1.0',
-                'status': 'ok'
-            },
+            'json': {},  # Big3 API возвращает пустой JSON
             'headers': {'Content-Type': 'application/json'}
         }
         client.transport.request = Mock(return_value=mock_response)
@@ -72,7 +69,6 @@ class TestConnectionCheck(BaseUnitTest):
         # Assert
         self.assertIsInstance(result, dict, "Результат должен быть словарем")
         self.assertEqual(result['status'], 'ok', "Статус должен быть 'ok' при успешном подключении")
-        self.assertEqual(result['api_version'], '1.0', "Версия API должна быть извлечена из ответа")
         self.assertTrue(result['auth_valid'], "Авторизация должна быть валидной при успешном ответе")
         self.assertEqual(result['endpoint'], '/api/v1/', "Endpoint должен соответствовать используемому")
         self.assertIn('response_time_ms', result, "Должно быть время ответа")
@@ -157,7 +153,6 @@ class TestConnectionCheck(BaseUnitTest):
         
         # Assert
         self.assertEqual(result['status'], 'ok', "Mock режим должен возвращать успешный статус")
-        self.assertEqual(result['api_version'], '1.0', "Mock режим должен возвращать версию API")
         self.assertTrue(result['auth_valid'], "Mock режим должен показывать валидную авторизацию")
         self.assertGreater(result['response_time_ms'], 0, "Mock режим должен симулировать время ответа")
     
@@ -171,7 +166,7 @@ class TestConnectionCheck(BaseUnitTest):
         mock_response = {
             'success': True,
             'status_code': 200,
-            'json': {'version': '1.0', 'status': 'ok'},
+            'json': {},
             'headers': {}
         }
         client.transport.request = Mock(return_value=mock_response)
@@ -244,7 +239,7 @@ class TestConnectionCheck(BaseUnitTest):
             return {
                 'success': True,
                 'status_code': 200,
-                'json': {'version': '1.0'},
+                'json': {},
                 'headers': {}
             }
         
@@ -302,7 +297,7 @@ class TestConnectionWithDifferentAuth(BaseUnitTest):
         mock_response = {
             'success': True,
             'status_code': 200,
-            'json': {'version': '1.0', 'status': 'ok'},
+            'json': {},
             'headers': {}
         }
         client.transport.request = Mock(return_value=mock_response)
@@ -346,7 +341,7 @@ class TestConnectionWithDifferentAuth(BaseUnitTest):
         mock_response = {
             'success': True,
             'status_code': 200,
-            'json': {'version': '1.0', 'status': 'ok'},
+            'json': {},
             'headers': {}
         }
         client.transport.request = Mock(return_value=mock_response)
