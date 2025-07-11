@@ -132,51 +132,20 @@ class TestDatasetRepositoryGetFields(unittest.TestCase):
         self.assertNotIn("__v", result)
         self.assertNotIn("_created_at", result)
         
-    def test_get_fields_handles_fields_without_metadata(self):
-        """Метод должен корректно обрабатывать поля без метаданных."""
+    def test_get_fields_handles_metadata_variations(self):
+        """Метод должен корректно обрабатывать различные варианты метаданных."""
         # Arrange
         fields = [
+            # Поле без метаданных
             Field(
                 code="simple_field",
                 name="Simple Field",
                 field_type=str,
                 type_string="string",
                 required=False,
-                metadata=None  # Нет метаданных
-            )
-        ]
-        self.schema.get_fields.return_value = fields
-        
-        repo = DatasetRepository("territories", self.transport, self.schema)
-        
-        # Act
-        result = repo.get_fields()
-        
-        # Assert
-        self.assertIn("simple_field", result)
-        field_info = result["simple_field"]
-        self.assertEqual(field_info["type"], "string")
-        self.assertFalse(field_info["required"])
-        self.assertNotIn("description", field_info)  # Нет описания
-        self.assertNotIn("choices", field_info)  # Нет вариантов
-        
-    def test_get_fields_returns_empty_dict_for_no_fields(self):
-        """Метод должен возвращать пустой словарь если нет полей."""
-        # Arrange
-        self.schema.get_fields.return_value = []
-        
-        repo = DatasetRepository("territories", self.transport, self.schema)
-        
-        # Act
-        result = repo.get_fields()
-        
-        # Assert
-        self.assertEqual(result, {})
-        
-    def test_get_fields_preserves_field_properties_from_metadata(self):
-        """Метод должен сохранять дополнительные свойства из метаданных."""
-        # Arrange
-        fields = [
+                metadata=None
+            ),
+            # Поле с расширенными метаданными
             Field(
                 code="enum_field",
                 name="Enum Field",
@@ -198,13 +167,21 @@ class TestDatasetRepositoryGetFields(unittest.TestCase):
         # Act
         result = repo.get_fields()
         
-        # Assert
-        field_info = result["enum_field"]
-        self.assertEqual(field_info["type"], "enum")
-        self.assertTrue(field_info["required"])
-        self.assertEqual(field_info["description"], "Поле с вариантами")
-        # Проверяем что choices берется из enum_values если есть
-        self.assertEqual(field_info["choices"], ["option1", "option2", "option3"])
+        # Assert - поле без метаданных
+        self.assertIn("simple_field", result)
+        simple = result["simple_field"]
+        self.assertEqual(simple["type"], "string")
+        self.assertFalse(simple["required"])
+        self.assertNotIn("description", simple)
+        self.assertNotIn("choices", simple)
+        
+        # Assert - поле с метаданными
+        self.assertIn("enum_field", result)
+        enum = result["enum_field"]
+        self.assertEqual(enum["type"], "enum")
+        self.assertTrue(enum["required"])
+        self.assertEqual(enum["description"], "Поле с вариантами")
+        self.assertEqual(enum["choices"], ["option1", "option2", "option3"])
     
     def test_get_fields_handles_circular_references(self):
         """Метод должен корректно обрабатывать поля с циклическими ссылками в метаданных."""

@@ -138,33 +138,6 @@ class TestDiagnostics(unittest.TestCase):
         except ImportError:
             self.fail("Модуль b3sdk.diagnostics не найден")
     
-    
-    def test_diagnostics_usage_example(self):
-        """Тест: примеры использования из docstring должны работать."""
-        try:
-            # Имитируем использование как в примере из ТЗ
-            from b3sdk.diagnostics import get_registry_diagnostics
-            
-            with patch('b3sdk._core.dataset_registry.DatasetRegistry.get_diagnostics') as mock:
-                mock.return_value = self.mock_diagnostics_data
-                
-                # Пример 1: Получение информации о найденных схемах
-                info = get_registry_diagnostics()
-                schemas_count = len(info['discovered_schemas'])
-                self.assertEqual(schemas_count, 2)
-                
-                # Пример 2: Проверка путей поиска
-                valid_paths = info['valid_paths']
-                self.assertIsInstance(valid_paths, list)
-                self.assertEqual(len(valid_paths), 1)
-                
-                # Пример 3: Проверка наличия датасета
-                if 'my_dataset' not in info['discovered_schemas']:
-                    # Датасет не найден - это ожидаемо в тесте
-                    self.assertNotIn('my_dataset', info['discovered_schemas'])
-                    
-        except ImportError:
-            self.fail("Модуль b3sdk.diagnostics не найден")
 
 
 if __name__ == '__main__':

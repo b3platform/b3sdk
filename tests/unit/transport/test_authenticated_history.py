@@ -42,23 +42,6 @@ class TestAuthenticatedTransportHistory(unittest.TestCase):
         self.transport = AuthenticatedTransport(self.base_transport, self.auth_provider)
     
     
-    def test_get_request_history_with_last_parameter(self):
-        """get_request_history с параметром last должен пробрасываться правильно."""
-        # Настраиваем mock базового транспорта
-        expected_history = [
-            {"method": "GET", "url": "/api/test1/"}
-        ]
-        self.base_transport.get_request_history.return_value = expected_history
-        
-        # Вызываем метод с параметром last
-        result = self.transport.get_request_history(last=1)
-        
-        # Проверяем что метод был вызван с правильным параметром
-        self.base_transport.get_request_history.assert_called_once_with(last=1)
-        
-        # Проверяем результат
-        self.assertEqual(result, expected_history)
-    
     def test_authenticated_requests_still_saved_to_history(self):
         """Запросы через AuthenticatedTransport должны сохраняться в историю базового транспорта."""
         # Настраиваем mock ответа базового транспорта

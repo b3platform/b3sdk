@@ -75,8 +75,8 @@ class TestDiagnosticsIntegration(unittest.TestCase):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
     
     def test_real_diagnostics_with_schema(self):
-        """Тест реальной диагностики с загруженной схемой."""
-        # Act
+        """Тест реальной диагностики с загруженной схемой и множественными путями."""
+        # Act - сначала проверяем с одним путем
         diagnostics = get_registry_diagnostics()
         
         # Assert
@@ -98,9 +98,8 @@ class TestDiagnosticsIntegration(unittest.TestCase):
         
         # Конфликтов быть не должно
         self.assertEqual(diagnostics['conflicts'], {})
-    
-    def test_diagnostics_with_multiple_paths(self):
-        """Тест диагностики с несколькими путями поиска."""
+        
+        # Теперь проверяем с множественными путями
         # Создаем вторую директорию
         second_dir = Path(self.temp_dir) / "datasets2"
         second_dir.mkdir()
@@ -126,7 +125,7 @@ class TestDiagnosticsIntegration(unittest.TestCase):
         # Act
         diagnostics = get_registry_diagnostics()
         
-        # Assert
+        # Assert - проверяем множественные пути
         self.assertEqual(len(diagnostics['configured_paths']), 2)
         self.assertEqual(len(diagnostics['valid_paths']), 2)
         self.assertEqual(len(diagnostics['discovered_schemas']), 2)

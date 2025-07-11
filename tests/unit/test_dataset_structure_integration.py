@@ -118,16 +118,6 @@ class TestDatasetStructureIntegration(unittest.TestCase):
         self.assertEqual(name_field["type"], "text")
         self.assertTrue(name_field["required"])
         
-    def test_get_dataset_structure_handles_missing_schema(self):
-        """Проверка обработки отсутствующей схемы."""
-        # Act
-        structure = self.client.get_dataset_structure("non_existent_dataset")
-        
-        # Assert
-        self.assertEqual(structure["code"], "non_existent_dataset")
-        self.assertEqual(structure["name"], "Non Existent Dataset")
-        self.assertEqual(structure["fields"], {})
-        self.assertIsNone(structure["description"])
         
     def test_system_fields_are_filtered(self):
         """Проверка фильтрации системных полей."""

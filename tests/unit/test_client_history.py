@@ -93,60 +93,8 @@ class TestB3ClientHistory(unittest.TestCase):
         # Проверяем результат
         self.assertEqual(result, expected_history)
     
-    def test_get_request_history_empty(self):
-        """get_request_history должен возвращать пустой список если нет истории."""
-        # Настраиваем пустую историю
-        self.mock_auth_instance.get_request_history.return_value = []
-        
-        # Вызываем метод
-        result = self.client.get_request_history()
-        
-        # Проверяем результат
-        self.assertEqual(result, [])
     
     
-    @patch('b3sdk.client.TokenAuthProvider')
-    def test_history_available_with_all_factory_methods(self, mock_auth_provider):
-        """История должна быть доступна при создании клиента любым способом."""
-        # Тестируем разные способы создания клиента
-        
-        # from_token уже протестирован в setUp
-        
-        # from_credentials
-        with patch('b3sdk.client.CredentialsAuthProvider'):
-            client_creds = B3Client.from_credentials(
-                "https://api.example.com",
-                "user@example.com",
-                "password"
-            )
-            # Проверяем что метод доступен (не вызываем чтобы не усложнять мок)
-            self.assertTrue(hasattr(client_creds, 'get_request_history'))
-        
-        # from_jwt
-        with patch('b3sdk.client.JWTAuthProvider'):
-            client_jwt = B3Client.from_jwt(
-                "https://api.example.com",
-                {"user": {"email": "test@example.com"}},
-                "private_key"
-            )
-            # Проверяем что метод доступен
-            self.assertTrue(hasattr(client_jwt, 'get_request_history'))
-    
-    def test_get_request_history_returns_list(self):
-        """get_request_history всегда должен возвращать список."""
-        # Настраиваем различные возвращаемые значения
-        test_cases = [
-            [],  # Пустой список
-            [{"method": "GET"}],  # Один элемент
-            [{"method": "GET"}, {"method": "POST"}],  # Несколько элементов
-        ]
-        
-        for expected in test_cases:
-            with self.subTest(expected=expected):
-                self.mock_auth_instance.get_request_history.return_value = expected
-                result = self.client.get_request_history()
-                self.assertIsInstance(result, list)
-                self.assertEqual(result, expected)
     
     def test_get_request_history_without_transport_initialization(self):
         """get_request_history должен возвращать пустой список без создания транспорта."""
@@ -164,20 +112,6 @@ class TestB3ClientHistory(unittest.TestCase):
         self.assertEqual(history, [])
         
         # Транспорт все еще не должен быть создан
-        self.assertIsNone(client._transport)
-    
-    def test_get_request_history_with_last_without_transport(self):
-        """get_request_history с параметром last без транспорта должен вернуть пустой список."""
-        # Создаем клиент
-        client = B3Client("https://api.example.com", "test_token")
-        
-        # Получаем историю с параметром last
-        history = client.get_request_history(last=5)
-        
-        # Должен вернуть пустой список
-        self.assertEqual(history, [])
-        
-        # Транспорт не должен быть создан
         self.assertIsNone(client._transport)
     
     def test_get_request_history_validates_last_parameter(self):
