@@ -875,6 +875,71 @@ class QuerySet:
                     )
         
         return updated_count
+    
+    def to_params(self) -> Dict[str, Any]:
+        """
+        Получить параметры запроса в виде словаря.
+        
+        Полезно для отладки и понимания того, какие параметры
+        будут отправлены на сервер.
+        
+        Returns:
+            Словарь параметров которые будут отправлены
+            
+        Example:
+            >>> params = dataset.filter(type="city").to_params()
+            >>> print(params)
+            {'type': 'city'}
+            
+            >>> # С несколькими фильтрами
+            >>> params = dataset.filter(
+            ...     name__icontains="москв",
+            ...     population__gte=50000
+            ... ).to_params()
+            >>> print(params)
+            {'name__icontains': 'москв', 'population__gte': '50000'}
+        """
+        return self._build_params()
+    
+    def to_url(self) -> str:
+        """
+        Получить URL запроса без его выполнения.
+        
+        Полезно для отладки и логирования. Возвращает относительный URL
+        без домена, так как QuerySet не имеет прямого доступа к base_url.
+        
+        Returns:
+            Относительный URL с параметрами
+            
+        Example:
+            >>> query = dataset.filter(type="city").limit(10)
+            >>> print(query.to_url())
+            /api/wf__territories__territory/?type=city&limit=10
+            
+            >>> # Сложный запрос
+            >>> query = dataset.filter(
+            ...     population__gte=100000,
+            ...     type__in=["city", "town"]
+            ... ).order_by("-population").limit(20)
+            >>> print(query.to_url())
+            /api/wf__territories__territory/?population__gte=100000&type__in=city%2Ctown&ordering=-population&limit=20
+        """
+        # Получаем параметры
+        params = self._build_params()
+        
+        # Формируем базовый путь
+        url = f"/api/{self.full_dataset_code}/"
+        
+        # Если есть параметры, добавляем их к URL
+        if params:
+            # Импортируем здесь чтобы избежать циклических зависимостей
+            from urllib.parse import urlencode, quote_plus
+            
+            # urlencode правильно обработает все типы значений и специальные символы
+            query_string = urlencode(params, safe='', quote_via=quote_plus)
+            url = f"{url}?{query_string}"
+        
+        return url
 
 
 # F функция перенесена в b3sdk._core.field_function для улучшения cohesion
