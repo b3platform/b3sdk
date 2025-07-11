@@ -215,9 +215,12 @@ class TestDiagnosticsIntegration(unittest.TestCase):
             # Assert
             # Проверяем что схема найдена через symlink
             self.assertIn('linked_dataset', diagnostics['discovered_schemas'])
-            # Проверяем что symlink путь в valid_paths
+            # Проверяем что путь (symlink или разрешенный) в valid_paths
+            # Симлинк может быть разрешен в реальный путь, поэтому проверяем оба
             self.assertTrue(
-                any(str(symlink_path) in path for path in diagnostics['valid_paths'])
+                any(str(symlink_path) in path or str(linked_dir) in path 
+                    for path in diagnostics['valid_paths']),
+                f"Ни symlink путь {symlink_path}, ни реальный путь {linked_dir} не найдены в valid_paths: {diagnostics['valid_paths']}"
             )
             
         except OSError as e:
