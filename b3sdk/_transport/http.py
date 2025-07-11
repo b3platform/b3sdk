@@ -268,6 +268,18 @@ class HttpTransport:
         # Определяем тип датасета из URL
         dataset_type = self._extract_dataset_type_from_url(url)
         
+        # Специальная обработка для test_connection endpoint
+        if url.endswith('/api/v1/') and method.upper() == 'GET':
+            return {
+                'success': True,
+                'status_code': 200,
+                'json': {
+                    'version': '1.0',
+                    'status': 'ok'
+                },
+                'headers': {'Content-Type': 'application/json'}
+            }
+        
         # Для GET запросов
         if method.upper() == 'GET':
             # Проверяем если URL содержит ID (содержит цифры перед последним слешем)

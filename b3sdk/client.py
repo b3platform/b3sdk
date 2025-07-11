@@ -21,6 +21,7 @@ Example:
     territories = client.dataset("territories")
     territory = territories.get(123)
 """
+import time
 from typing import Optional, Dict, Any, Union, List
 from b3sdk._transport.base import Transport
 from b3sdk._transport.http import HttpTransport
@@ -462,6 +463,118 @@ class B3Client:
             return []
         
         return self.transport.get_request_history(last=last)
+    
+    def test_connection(self) -> Dict[str, Any]:
+        """
+        Проверить подключение к API.
+        
+        Выполняет тестовый запрос к API для проверки:
+        - Доступности сервера
+        - Корректности авторизации
+        - Версии API
+        
+        Returns:
+            Словарь с информацией о подключении
+            
+        Example:
+            >>> status = client.test_connection()
+            >>> if status['status'] == 'ok':
+            ...     print(f"API v{status['api_version']} доступен")
+            ...     print(f"Время ответа: {status['response_time_ms']}ms")
+            >>> else:
+            ...     print(f"Ошибка: {status['error_message']}")
+        """
+        # Endpoint для проверки подключения
+        endpoint = '/api/v1/'
+        
+        # Измеряем время выполнения
+        start_time = time.time()
+        
+        try:
+            # Выполняем легковесный GET запрос
+            response = self.transport.request(
+                'GET',
+                endpoint,
+                headers={'X-Connection-Test': 'true'}
+            )
+            
+            # Вычисляем время ответа
+            response_time_ms = (time.time() - start_time) * 1000
+            
+            # Извлекаем версию API из ответа
+            api_version = response.get('json', {}).get('version', '1.0')
+            
+            # Формируем успешный ответ
+            return {
+                "status": "ok",
+                "api_version": api_version,
+                "response_time_ms": response_time_ms,
+                "auth_valid": True,
+                "endpoint": endpoint
+            }
+            
+        except Exception as e:
+            # Вычисляем время даже при ошибке
+            response_time_ms = (time.time() - start_time) * 1000
+            
+            # Определяем тип ошибки
+            error_type = self._classify_connection_error(e)
+            
+            # Формируем ответ с ошибкой
+            return {
+                "status": "error",
+                "error_message": str(e),
+                "error_type": error_type,
+                "endpoint": endpoint
+            }
+    
+    def is_connected(self) -> bool:
+        """
+        Простая проверка доступности API.
+        
+        Returns:
+            True если API доступен, False в противном случае
+            
+        Example:
+            >>> if client.is_connected():
+            ...     print("API доступен")
+            ... else:
+            ...     print("Проблемы с подключением")
+        """
+        try:
+            result = self.test_connection()
+            return result.get('status') == 'ok'
+        except Exception:
+            # Обрабатываем любые неожиданные исключения
+            return False
+    
+    def _classify_connection_error(self, error: Exception) -> str:
+        """
+        Классифицирует тип ошибки подключения.
+        
+        Args:
+            error: Исключение для классификации
+            
+        Returns:
+            Тип ошибки: 'network', 'auth', 'server'
+        """
+        from b3sdk._types.exceptions import (
+            NetworkError, PermissionError, AuthenticationError,
+            TokenExpiredError, InvalidCredentialsError, JWTError,
+            ServerError
+        )
+        
+        # Проверяем тип исключения
+        if isinstance(error, NetworkError):
+            return 'network'
+        elif isinstance(error, (PermissionError, AuthenticationError, 
+                              TokenExpiredError, InvalidCredentialsError, JWTError)):
+            return 'auth'
+        elif isinstance(error, ServerError):
+            return 'server'
+        else:
+            # По умолчанию считаем сетевой ошибкой
+            return 'network'
     
     def close(self):
         """Закрывает все ресурсы клиента и освобождает соединения."""
