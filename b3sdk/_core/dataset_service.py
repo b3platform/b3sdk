@@ -447,3 +447,48 @@ class DatasetRepository:
             DatasetSchema или None если схемы нет (для обратной совместимости)
         """
         return self._schema
+    
+    def get_fields(self) -> Dict[str, Dict[str, Any]]:
+        """
+        Получить информацию о полях датасета.
+        
+        Returns:
+            Словарь где ключ - имя поля, значение - характеристики поля
+            
+        Example:
+            >>> fields = dataset.get_fields()
+            >>> for name, info in fields.items():
+            ...     print(f"{name}: {info['type']} {'(required)' if info['required'] else ''}")
+        """
+        if not self._schema:
+            return {}
+            
+        fields = self._schema.get_fields()
+        result = {}
+        
+        for field in fields:
+            # Фильтруем служебные поля (начинающиеся с _ или __)
+            if field.code.startswith('_'):
+                continue
+                
+            field_info = {
+                "type": field.type_string,
+                "required": field.required
+            }
+            
+            # Добавляем опциональные поля из метаданных
+            if field.metadata:
+                # Описание поля
+                if "description" in field.metadata:
+                    field_info["description"] = field.metadata["description"]
+                    
+                # Варианты значений
+                # Приоритет: choices > enum_values
+                if "choices" in field.metadata:
+                    field_info["choices"] = field.metadata["choices"]
+                elif "enum_values" in field.metadata:
+                    field_info["choices"] = field.metadata["enum_values"]
+            
+            result[field.code] = field_info
+            
+        return result

@@ -507,17 +507,20 @@ class TestB3ClientBulkOperations(BaseUnitTest):
         self.assertEqual(len(result['created_objects']), 2)
     
     def test_get_dataset_structure(self):
-        """Тест получения структуры dataset (заглушка MVP)."""
-        # Act
-        structure = self.client.get_dataset_structure(TestDatasets.TEST_DATASET.value)
-        
-        # Assert
-        self.assertEqual(structure['code'], TestDatasets.TEST_DATASET.value)
-        self.assertEqual(structure['name'], TestDatasets.TEST_DATASET.value.title())
-        self.assertIn('attributes', structure)
-        self.assertIn('statuses', structure)
-        self.assertIsInstance(structure['attributes'], list)
-        self.assertIsInstance(structure['statuses'], list)
+        """Тест получения структуры dataset с новой реализацией."""
+        # Мокаем DatasetRegistry чтобы он возвращал None (схема не найдена)
+        with patch('b3sdk.client.DatasetRegistry.get_schema') as mock_get_schema:
+            mock_get_schema.return_value = None
+            
+            # Act
+            structure = self.client.get_dataset_structure(TestDatasets.TEST_DATASET.value)
+            
+            # Assert - проверяем базовую структуру для несуществующего датасета
+            self.assertEqual(structure['code'], TestDatasets.TEST_DATASET.value)
+            self.assertEqual(structure['name'], TestDatasets.TEST_DATASET.value.replace('_', ' ').title())
+            self.assertIn('fields', structure)
+            self.assertEqual(structure['fields'], {})
+            self.assertIsNone(structure.get('description'))
 
 
 @test_context(

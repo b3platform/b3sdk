@@ -413,16 +413,30 @@ class B3Client:
         Returns:
             Структура dataset со схемой полей
             
-        Note:
-            Заглушка для MVP. Реализация в следующих итерациях.
+        Example:
+            >>> structure = client.get_dataset_structure("territories")
+            >>> print(structure["name"])  # "Территории"
+            >>> for field_name, field_info in structure["fields"].items():
+            ...     print(f"{field_name}: {field_info['type']}")
         """
-        # TODO (2024-01): Реализовать получение схемы dataset
-        return {
-            'code': dataset_code,
-            'name': dataset_code.title(),
-            'attributes': [],
-            'statuses': []
-        }
+        try:
+            # Загружаем схему через DatasetRegistry
+            schema = DatasetRegistry.get_schema(dataset_code)
+            
+            if schema is None:
+                return self._empty_structure(dataset_code)
+            
+            # Используем публичный API схемы
+            return {
+                "code": dataset_code,
+                "name": schema.dataset_name,
+                "description": schema.get_description(),
+                "fields": self._extract_fields_info(schema)
+            }
+            
+        except SchemaNotFoundError:
+            # Graceful degradation при отсутствии схемы
+            return self._empty_structure(dataset_code)
     
     def get_request_history(self, last: Optional[int] = None) -> List[HistoryEntry]:
         """
@@ -476,6 +490,81 @@ class B3Client:
             self.close()
         except Exception:
             pass  # Игнорируем ошибки при сборке мусора
+    
+    def _empty_structure(self, dataset_code: str) -> Dict[str, Any]:
+        """
+        Создает пустую структуру датасета.
+        
+        Используется когда схема не найдена для graceful degradation.
+        
+        Args:
+            dataset_code: Код датасета
+            
+        Returns:
+            Словарь с базовой структурой
+        """
+        return {
+            "code": dataset_code,
+            "name": dataset_code.replace('_', ' ').title(),
+            "fields": {},
+            "description": None
+        }
+    
+    def _extract_field_info(self, field) -> Dict[str, Any]:
+        """
+        Извлекает информацию о поле.
+        
+        Args:
+            field: Объект Field из схемы
+            
+        Returns:
+            Словарь с информацией о поле
+        """
+        field_info = {
+            "type": field.type_string,
+            "required": field.required
+        }
+        
+        # Добавляем опциональные поля из метаданных
+        if field.metadata:
+            # Описание поля
+            if "description" in field.metadata:
+                field_info["description"] = field.metadata["description"]
+                
+            # Варианты значений
+            # Поддерживаем два названия для обратной совместимости:
+            # - choices (предпочтительное)
+            # - enum_values (legacy)
+            if "choices" in field.metadata:
+                field_info["choices"] = field.metadata["choices"]
+            elif "enum_values" in field.metadata:
+                field_info["choices"] = field.metadata["enum_values"]
+                
+        return field_info
+    
+    def _extract_fields_info(self, schema) -> Dict[str, Dict[str, Any]]:
+        """
+        Извлекает информацию о всех полях из схемы.
+        
+        Фильтрует служебные поля (начинающиеся с _).
+        
+        Args:
+            schema: Объект DatasetSchema
+            
+        Returns:
+            Словарь где ключ - код поля, значение - информация о поле
+        """
+        fields_info = {}
+        fields = schema.get_fields()
+        
+        for field in fields:
+            # Фильтруем служебные поля
+            if field.code.startswith('_'):
+                continue
+                
+            fields_info[field.code] = self._extract_field_info(field)
+            
+        return fields_info
     
     def __repr__(self) -> str:
         """Строковое представление клиента."""

@@ -79,6 +79,22 @@ class DatasetSchema:
         """
         return [field.code for field in self.get_fields()]
     
+    def get_description(self) -> Optional[str]:
+        """
+        Получить описание датасета из схемы.
+        
+        Returns:
+            Описание датасета или None если отсутствует
+            
+        Example:
+            >>> schema = DatasetSchema(schema_data, "territories")
+            >>> description = schema.get_description()
+            >>> print(description)
+            'Территории для демонстрации'
+        """
+        dataset_info = self._get_dataset_info()
+        return dataset_info.get("description", None)
+    
     def validate_data(self, data: Dict[str, Any], partial: bool = False) -> None:
         """
         Валидирует данные по схеме.
