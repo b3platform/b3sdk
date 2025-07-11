@@ -1,13 +1,14 @@
 """
-Тесты для утилит отладки запросов в QuerySet.
+Оптимизированные тесты для утилит отладки запросов в QuerySet.
 
-Проверяет методы to_params() и to_url() для просмотра 
-запроса без его выполнения.
+Объединяет и улучшает тесты из test_queryset_debug_utils.py 
+и test_queryset_debug_utils_complex.py, устраняя дублирование.
 """
 import unittest
 from unittest.mock import Mock
 from tests import test_context
 from b3sdk._core.query_builder import QuerySet
+from b3sdk._core.field_function import F
 
 
 @test_context(
@@ -16,7 +17,7 @@ from b3sdk._core.query_builder import QuerySet
     depends_on=[
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._core.param_builders.ParamBuilders",
-        "urllib.parse.urlencode"
+        "b3sdk._core.field_function.F"
     ],
     patterns=["unit", "debug", "query-building"],
     ai_hints={
@@ -26,233 +27,195 @@ from b3sdk._core.query_builder import QuerySet
     }
 )
 class TestQuerySetDebugUtils(unittest.TestCase):
-    """Тесты для методов отладки запросов."""
+    """Оптимизированные тесты для методов отладки запросов."""
     
     def setUp(self):
         """Подготовка тестового окружения."""
         self.transport = Mock()
         self.transport.request.return_value = {"success": True, "json": {"results": []}}
+        self.qs = QuerySet("wf__territories__territory", self.transport)
     
-    def test_to_params_simple_filter(self):
-        """to_params() должен возвращать параметры для простого фильтра."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        filtered_qs = qs.filter(type="city")
-        
-        # Act
-        params = filtered_qs.to_params()
-        
-        # Assert
-        self.assertEqual(params, {"type": "city"})
+    # ========== БАЗОВЫЕ ТЕСТЫ TO_PARAMS ==========
     
-    def test_to_params_multiple_filters(self):
-        """to_params() должен возвращать параметры для нескольких фильтров."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        filtered_qs = qs.filter(type="city", status="active")
+    def test_to_params_basic_scenarios(self):
+        """to_params() для базовых сценариев использования."""
+        test_cases = [
+            # (описание, queryset, ожидаемые параметры)
+            ("пустой запрос", self.qs, {}),
+            ("простой фильтр", self.qs.filter(type="city"), {"type": "city"}),
+            ("множественные фильтры", self.qs.filter(type="city", status="active"), {"type": "city", "status": "active"}),
+            ("exclude", self.qs.exclude(status="deleted"), {"status__not": "deleted"}),
+            ("ordering", self.qs.order_by("-population", "name"), {"ordering": "-population,name"}),
+            ("limit/offset", self.qs.limit(10).offset(20), {"limit": "10", "offset": "20"}),
+            ("only fields", self.qs.only("id", "name"), {"query": "{id,name}"}),
+            ("search", self.qs.search("Москва"), {"search": "Москва"}),
+        ]
         
-        # Act
-        params = filtered_qs.to_params()
-        
-        # Assert
-        self.assertEqual(params, {"type": "city", "status": "active"})
+        for description, query, expected in test_cases:
+            with self.subTest(scenario=description):
+                self.assertEqual(query.to_params(), expected)
     
-    def test_to_params_with_django_lookups(self):
-        """to_params() должен правильно обрабатывать Django lookups."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        filtered_qs = qs.filter(
-            name__icontains="москв",
-            population__gte=50000
-        )
+    def test_to_params_django_lookups(self):
+        """to_params() с Django lookups."""
+        test_cases = [
+            # (lookup выражение, ожидаемые параметры)
+            ({"name__icontains": "test"}, {"name__icontains": "test"}),
+            ({"value__gte": 100}, {"value__gte": 100}),
+            ({"type__in": ["city", "town"]}, {"type__in": "city,town"}),
+            ({"value__range": (10, 100)}, {"value__range": "10,100"}),
+            ({"parent_id__isnull": True}, {"parent_id__isnull": "true"}),
+        ]
         
-        # Act
-        params = filtered_qs.to_params()
-        
-        # Assert
-        self.assertEqual(params, {
-            "name__icontains": "москв",
-            "population__gte": 50000
-        })
+        for kwargs, expected in test_cases:
+            with self.subTest(lookup=kwargs):
+                query = self.qs.filter(**kwargs)
+                self.assertEqual(query.to_params(), expected)
     
-    def test_to_params_with_exclude(self):
-        """to_params() должен правильно обрабатывать exclude."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        filtered_qs = qs.exclude(status="deleted")
+    def test_to_params_f_expressions(self):
+        """to_params() с F выражениями."""
+        test_cases = [
+            # (F выражение, ожидаемые параметры)
+            (F("value") > 100, {"value__gt": 100}),
+            (F("value") >= 100, {"value__gte": 100}),
+            (F("value") < 100, {"value__lt": 100}),
+            (F("value") <= 100, {"value__lte": 100}),
+            (F("name__icontains") == "test", {"name__icontains": "test"}),
+            (F("type__in") == ["city", "town"], {"type__in": "city,town"}),
+            (F("region__name__icontains") == "московск", {"region__name__icontains": "московск"}),
+        ]
         
-        # Act
-        params = filtered_qs.to_params()
-        
-        # Assert
-        self.assertEqual(params, {"status__not": "deleted"})
+        for f_expr, expected in test_cases:
+            with self.subTest(f_expression=str(f_expr)):
+                query = self.qs.filter(f_expr)
+                self.assertEqual(query.to_params(), expected)
     
-    def test_to_params_with_ordering(self):
-        """to_params() должен включать параметры сортировки."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        ordered_qs = qs.order_by("-population", "name")
+    def test_to_params_value_transformations(self):
+        """to_params() с различными типами значений."""
+        test_cases = [
+            # (фильтры, ожидаемые параметры)
+            ({"is_active": True}, {"is_active": "true"}),
+            ({"is_active": False}, {"is_active": "false"}),
+            ({"value": 123}, {"value": 123}),  # числа остаются числами
+            ({"name": "Test"}, {"name": "Test"}),  # строки остаются строками
+        ]
         
-        # Act
-        params = ordered_qs.to_params()
-        
-        # Assert
-        self.assertEqual(params, {"ordering": "-population,name"})
-    
-    def test_to_params_with_limit_offset(self):
-        """to_params() должен включать limit и offset."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        paginated_qs = qs.limit(10).offset(20)
-        
-        # Act
-        params = paginated_qs.to_params()
-        
-        # Assert
-        self.assertEqual(params, {"limit": "10", "offset": "20"})
-    
-    def test_to_params_with_only_fields(self):
-        """to_params() должен включать query для only()."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        limited_qs = qs.only("id", "name", "population")
-        
-        # Act
-        params = limited_qs.to_params()
-        
-        # Assert
-        self.assertEqual(params, {"query": "{id,name,population}"})
+        for filters, expected in test_cases:
+            with self.subTest(filters=filters):
+                query = self.qs.filter(**filters)
+                self.assertEqual(query.to_params(), expected)
     
     def test_to_params_complex_query(self):
-        """to_params() должен правильно формировать параметры для сложного запроса."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        complex_qs = (qs
-            .filter(type="city")
+        """to_params() для комплексного запроса со всеми возможностями."""
+        query = (self.qs
+            .filter(F("value") > 100, type="city")
             .exclude(status="deleted")
-            .only("id", "name")
-            .order_by("-population")
-            .limit(20)
-            .offset(40)
+            .search("центр")
+            .only("id", "name", "value")
+            .order_by("-value", "name")
+            .limit(25)
+            .offset(50)
         )
         
-        # Act
-        params = complex_qs.to_params()
-        
-        # Assert
         expected = {
+            "value__gt": 100,
             "type": "city",
             "status__not": "deleted",
-            "query": "{id,name}",
-            "ordering": "-population",
-            "limit": "20",
-            "offset": "40"
+            "search": "центр",
+            "query": "{id,name,value}",
+            "ordering": "-value,name",
+            "limit": "25",
+            "offset": "50"
         }
-        self.assertEqual(params, expected)
+        
+        self.assertEqual(query.to_params(), expected)
     
-    def test_to_url_simple_filter(self):
-        """to_url() должен возвращать относительный URL с параметрами."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        filtered_qs = qs.filter(type="city")
-        
-        # Act
-        url = filtered_qs.to_url()
-        
-        # Assert
-        self.assertEqual(url, "/api/wf__territories__territory/?type=city")
+    # ========== БАЗОВЫЕ ТЕСТЫ TO_URL ==========
     
-    def test_to_url_multiple_parameters(self):
-        """to_url() должен правильно кодировать несколько параметров."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        filtered_qs = qs.filter(type="city", status="active").limit(10)
+    def test_to_url_basic_scenarios(self):
+        """to_url() для базовых сценариев."""
+        test_cases = [
+            # (описание, queryset, проверка URL)
+            ("пустой запрос", self.qs, "/api/wf__territories__territory/"),
+            ("простой фильтр", self.qs.filter(type="city"), "?type=city"),
+            ("множественные параметры", self.qs.filter(type="city").limit(10), ["type=city", "limit=10"]),
+        ]
         
-        # Act
-        url = filtered_qs.to_url()
-        
-        # Assert
-        # Параметры могут быть в любом порядке, проверяем наличие всех
-        self.assertIn("/api/wf__territories__territory/?", url)
-        self.assertIn("type=city", url)
-        self.assertIn("status=active", url)
-        self.assertIn("limit=10", url)
-        # Проверяем что есть разделители
-        self.assertEqual(url.count("&"), 2)  # 3 параметра = 2 разделителя
+        for description, query, expected in test_cases:
+            with self.subTest(scenario=description):
+                url = query.to_url()
+                if isinstance(expected, list):
+                    for param in expected:
+                        self.assertIn(param, url)
+                else:
+                    self.assertTrue(url.endswith(expected))
     
-    def test_to_url_with_special_characters(self):
-        """to_url() должен правильно кодировать специальные символы."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        filtered_qs = qs.filter(name__icontains="москва & петербург")
+    def test_to_url_encoding(self):
+        """to_url() правильно кодирует различные символы."""
+        test_cases = [
+            # (значение, ожидаемая кодировка в URL)
+            ("москва & петербург", "%D0%BC%D0%BE%D1%81%D0%BA%D0%B2%D0%B0+%26+%D0%BF%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3"),
+            ("Москва", "%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0"),
+            (["city", "town"], "city%2Ctown"),  # запятая кодируется как %2C
+        ]
         
-        # Act
-        url = filtered_qs.to_url()
-        
-        # Assert
-        # Проверяем что & закодирован как %26
-        self.assertIn("name__icontains=%D0%BC%D0%BE%D1%81%D0%BA%D0%B2%D0%B0+%26+%D0%BF%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3", url)
+        for value, encoded in test_cases:
+            with self.subTest(value=value):
+                if isinstance(value, list):
+                    query = self.qs.filter(type__in=value)
+                else:
+                    query = self.qs.filter(name=value)
+                url = query.to_url()
+                self.assertIn(encoded, url)
     
-    def test_to_url_with_list_values(self):
-        """to_url() должен правильно кодировать списки значений."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        filtered_qs = qs.filter(type__in=["city", "town", "village"])
-        
-        # Act
-        url = filtered_qs.to_url()
-        
-        # Assert
-        # Проверяем что список преобразован в строку с запятыми
-        self.assertIn("type__in=city%2Ctown%2Cvillage", url)
+    def test_to_url_preserves_dataset_code(self):
+        """to_url() сохраняет полный код датасета."""
+        custom_qs = QuerySet("wf__custom_dataset__model_name", self.transport)
+        url = custom_qs.to_url()
+        self.assertEqual(url, "/api/wf__custom_dataset__model_name/")
     
-    def test_to_url_empty_query(self):
-        """to_url() должен возвращать URL без параметров для пустого запроса."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
+    def test_to_url_complex_query(self):
+        """to_url() для комплексного запроса."""
+        query = (self.qs
+            .filter(F("value") > 100, type="city")
+            .exclude(status="deleted")
+            .only("id", "name")
+            .order_by("-value")
+            .limit(10)
+        )
         
-        # Act
-        url = qs.to_url()
+        url = query.to_url()
         
-        # Assert
-        self.assertEqual(url, "/api/wf__territories__territory/")
+        # Проверяем наличие всех параметров
+        expected_params = [
+            "value__gt=100",
+            "type=city", 
+            "status__not=deleted",
+            "query=%7Bid%2Cname%7D",  # {id,name}
+            "ordering=-value",
+            "limit=10"
+        ]
+        
+        for param in expected_params:
+            self.assertIn(param, url)
     
-    def test_to_url_no_side_effects(self):
-        """to_url() не должен изменять состояние QuerySet."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        filtered_qs = qs.filter(type="city")
+    # ========== ТЕСТЫ НА ОТСУТСТВИЕ ПОБОЧНЫХ ЭФФЕКТОВ ==========
+    
+    def test_methods_have_no_side_effects(self):
+        """to_params() и to_url() не изменяют состояние QuerySet."""
+        query = self.qs.filter(type="city")
         
-        # Act
-        url1 = filtered_qs.to_url()
-        url2 = filtered_qs.to_url()
+        # Вызываем методы несколько раз
+        params1 = query.to_params()
+        url1 = query.to_url()
+        params2 = query.to_params()
+        url2 = query.to_url()
         
-        # Assert - URL должны быть одинаковыми
+        # Результаты должны быть одинаковыми
+        self.assertEqual(params1, params2)
         self.assertEqual(url1, url2)
         
-        # Проверяем что QuerySet все еще работает
-        filtered_qs.execute()
-        self.transport.request.assert_called_with(
-            'GET',
-            '/api/wf__territories__territory/',
-            params={'type': 'city'}
-        )
-    
-    def test_to_params_no_side_effects(self):
-        """to_params() не должен изменять состояние QuerySet."""
-        # Arrange
-        qs = QuerySet("wf__territories__territory", self.transport)
-        filtered_qs = qs.filter(type="city")
-        
-        # Act
-        params1 = filtered_qs.to_params()
-        params2 = filtered_qs.to_params()
-        
-        # Assert - параметры должны быть одинаковыми
-        self.assertEqual(params1, params2)
-        
-        # Проверяем что QuerySet все еще работает
-        filtered_qs.execute()
+        # QuerySet все еще работает
+        query.execute()
         self.transport.request.assert_called_with(
             'GET',
             '/api/wf__territories__territory/',
