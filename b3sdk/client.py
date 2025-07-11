@@ -484,7 +484,7 @@ class B3Client:
             ...     print(f"Ошибка: {status['error_message']}")
         """
         # Endpoint для проверки подключения
-        endpoint = '/api/v1/'
+        endpoint = '/api/'
         
         # Измеряем время выполнения
         start_time = time.time()

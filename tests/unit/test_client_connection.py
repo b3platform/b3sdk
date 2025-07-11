@@ -70,7 +70,7 @@ class TestConnectionCheck(BaseUnitTest):
         self.assertIsInstance(result, dict, "Результат должен быть словарем")
         self.assertEqual(result['status'], 'ok', "Статус должен быть 'ok' при успешном подключении")
         self.assertTrue(result['auth_valid'], "Авторизация должна быть валидной при успешном ответе")
-        self.assertEqual(result['endpoint'], '/api/v1/', "Endpoint должен соответствовать используемому")
+        self.assertEqual(result['endpoint'], '/api/', "Endpoint должен соответствовать используемому")
         self.assertIn('response_time_ms', result, "Должно быть время ответа")
         self.assertIsInstance(result['response_time_ms'], float, "Время ответа должно быть числом")
         self.assertGreater(result['response_time_ms'], 0, "Время ответа должно быть положительным")
@@ -78,7 +78,7 @@ class TestConnectionCheck(BaseUnitTest):
         # Проверяем вызов транспорта
         client.transport.request.assert_called_once_with(
             'GET',
-            '/api/v1/',
+            '/api/',
             headers={'X-Connection-Test': 'true'}
         )
     
@@ -100,7 +100,7 @@ class TestConnectionCheck(BaseUnitTest):
         self.assertEqual(result['status'], 'error', "Статус должен быть 'error' при сетевой ошибке")
         self.assertEqual(result['error_message'], "Connection timeout", "Сообщение об ошибке должно быть сохранено")
         self.assertEqual(result['error_type'], 'network', "Тип ошибки должен быть 'network'")
-        self.assertEqual(result['endpoint'], '/api/v1/', "Endpoint должен быть указан даже при ошибке")
+        self.assertEqual(result['endpoint'], '/api/', "Endpoint должен быть указан даже при ошибке")
     
     def test_test_connection_auth_error(self):
         """Тест проверки подключения при ошибке авторизации."""

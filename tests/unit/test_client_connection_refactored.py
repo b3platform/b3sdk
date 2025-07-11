@@ -61,13 +61,13 @@ class TestConnectionCheck(BaseUnitTest):
         # Assert - только ключевые проверки
         self.assertEqual(result['status'], 'ok')
         self.assertTrue(result['auth_valid'])
-        self.assertEqual(result['endpoint'], '/api/v1/')
+        self.assertEqual(result['endpoint'], '/api/')
         self.assertGreater(result['response_time_ms'], 0)
         
         # Проверяем вызов транспорта
         client.transport.request.assert_called_once_with(
             'GET',
-            '/api/v1/',
+            '/api/',
             headers={'X-Connection-Test': 'true'}
         )
     
@@ -85,7 +85,7 @@ class TestConnectionCheck(BaseUnitTest):
         self.assertEqual(result['status'], 'error')
         self.assertEqual(result['error_message'], error_message)
         self.assertEqual(result['error_type'], expected_error_type)
-        self.assertEqual(result['endpoint'], '/api/v1/')
+        self.assertEqual(result['endpoint'], '/api/')
     
     def _get_error_args(self, error_class, message):
         """Получить правильные аргументы для конструктора исключения."""

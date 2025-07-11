@@ -269,11 +269,16 @@ class HttpTransport:
         dataset_type = self._extract_dataset_type_from_url(url)
         
         # Специальная обработка для test_connection endpoint
-        if url.endswith('/api/v1/') and method.upper() == 'GET':
+        if url.endswith('/api/') and method.upper() == 'GET':
+            # Возвращаем список доступных датасетов для /api/
             return {
                 'success': True,
                 'status_code': 200,
-                'json': {},  # API платформы возвращает пустой JSON
+                'json': {
+                    'territories': 'http://api.test.com/api/territories/',
+                    'company': 'http://api.test.com/api/company/',
+                    'users': 'http://api.test.com/api/users/'
+                },
                 'headers': {'Content-Type': 'application/json'}
             }
         

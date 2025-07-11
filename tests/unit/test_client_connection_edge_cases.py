@@ -169,7 +169,7 @@ class TestConnectionEdgeCases(BaseUnitTest):
         if len(history_after) > 0:
             last_request = history_after[-1]
             self.assertEqual(last_request['method'], 'GET')
-            self.assertIn('/api/v1/', last_request['url'])
+            self.assertIn('/api/', last_request['url'])
     
     def test_is_connected_with_malformed_test_connection_response(self):
         """Тест is_connected когда test_connection возвращает некорректную структуру."""
