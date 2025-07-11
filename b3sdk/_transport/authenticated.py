@@ -7,11 +7,12 @@ AuthenticatedTransport - декоратор для добавления авто
 - Обработка 401 ошибок с повторной попыткой
 - Принцип черного ящика - скрывает детали авторизации
 """
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, List
 import logging
 from .base import Transport
 from .auth.base import AuthProvider
 from .._types.exceptions import AuthenticationError
+from .._types.history import HistoryEntry
 
 logger = logging.getLogger(__name__)
 
@@ -109,3 +110,19 @@ class AuthenticatedTransport(Transport):
             "403" in error_str or
             "forbidden" in error_str
         )
+    
+    def get_request_history(self, last: Optional[int] = None) -> List[HistoryEntry]:
+        """
+        Получить историю запросов из базового транспорта.
+        
+        Args:
+            last: Количество последних записей. None = вся история.
+            
+        Returns:
+            Список запросов в обратном хронологическом порядке.
+            
+        Note:
+            Метод просто пробрасывает вызов к базовому транспорту,
+            который и хранит всю историю запросов.
+        """
+        return self._base_transport.get_request_history(last=last)

@@ -26,6 +26,7 @@ from b3sdk._types.query_types import (
     is_valid_operator,
     normalize_operator,
 )
+from b3sdk._types.history import HistoryEntry
 
 __all__ = [
     # Exceptions
@@ -55,4 +56,7 @@ __all__ = [
     'FilterOperatorCompat',
     'is_valid_operator',
     'normalize_operator',
+    
+    # History types
+    'HistoryEntry',
 ]

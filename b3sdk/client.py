@@ -21,7 +21,7 @@ Example:
     territories = client.dataset("territories")
     territory = territories.get(123)
 """
-from typing import Optional, Dict, Any, Union
+from typing import Optional, Dict, Any, Union, List
 from b3sdk._transport.base import Transport
 from b3sdk._transport.http import HttpTransport
 from b3sdk._transport.authenticated import AuthenticatedTransport
@@ -32,6 +32,7 @@ from b3sdk._transport.auth.jwt import JWTAuthProvider
 from b3sdk._core.dataset_service import DatasetRepository
 from b3sdk._core.dataset_registry import DatasetRegistry
 from b3sdk._types.exceptions import SchemaNotFoundError
+from b3sdk._types.history import HistoryEntry
 
 
 class B3Client:
@@ -422,6 +423,31 @@ class B3Client:
             'attributes': [],
             'statuses': []
         }
+    
+    def get_request_history(self, last: Optional[int] = None) -> List[HistoryEntry]:
+        """
+        Получить историю HTTP запросов этого клиента.
+        
+        Args:
+            last: Количество последних запросов (None = все)
+            
+        Returns:
+            Список запросов с информацией о каждом
+            
+        Example:
+            >>> history = client.get_request_history(last=5)
+            >>> for req in history:
+            ...     print(f"{req['method']} {req['url']} -> {req['status_code']}")
+            
+        Note:
+            Если транспорт еще не создан (нет запросов), возвращает пустой список
+            без инициализации транспорта для экономии ресурсов.
+        """
+        # Проверяем существование транспорта без его создания
+        if self._transport is None:
+            return []
+        
+        return self.transport.get_request_history(last=last)
     
     def close(self):
         """Закрывает все ресурсы клиента и освобождает соединения."""

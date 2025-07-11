@@ -6,12 +6,18 @@ HttpTransport - HTTP реализация транспорта через reques
 - Автоматическое добавление Bearer токена
 - Базовая retry логика
 - Преобразование HTTP ошибок в B3SDK исключения
+- История запросов для отладки
 
 TODO (2024-01): Добавить connection pooling когда нагрузка > 100 RPS
 """
 import json
-from typing import Optional, Dict, Any
+import time
+from collections import deque
+from datetime import datetime
+from typing import Optional, Dict, Any, List
 from urllib.parse import urljoin
+
+from b3sdk._types.history import HistoryEntry
 
 
 try:
@@ -56,6 +62,9 @@ class HttpTransport:
         self._force_real_requests = force_real_requests  # Инкапсуляция
         self._session = None  # Для переиспользования соединений
         self._owns_session = False  # Флаг владения session для правильного закрытия
+        
+        # История запросов с ограничением в 1000 записей
+        self._request_history: deque = deque(maxlen=1000)
         
         # Добавляем /api к base_url автоматически
         if not self.base_url.endswith('/api'):
@@ -129,9 +138,29 @@ class HttpTransport:
         if headers:
             request_headers.update(headers)
         
+        # Записываем начало запроса для измерения времени
+        start_time = time.time()
+        timestamp = datetime.now().isoformat()
+        
+        # Подготовка записи для истории
+        history_entry: HistoryEntry = {
+            "timestamp": timestamp,
+            "method": method.upper(),
+            "url": url,
+            "params": params or {},
+            "status_code": None,
+            "response_time_ms": None,
+            "error": None
+        }
+        
         # Делегирование решения о режиме специализированному методу
         if requests is None or self._should_use_mock(url):
-            return self._mock_request(method, url, params, json, request_headers)
+            result = self._mock_request(method, url, params, json, request_headers)
+            # Сохраняем в историю для mock запросов
+            history_entry["status_code"] = result.get("status_code", 200)
+            history_entry["response_time_ms"] = (time.time() - start_time) * 1000
+            self._request_history.append(history_entry)
+            return result
         
         try:
             # Создаем session для переиспользования соединений (решает ResourceWarning)
@@ -176,12 +205,29 @@ class HttpTransport:
                 'headers': dict(response.headers)
             }
             
+            # Сохраняем успешный запрос в историю
+            history_entry["status_code"] = response.status_code
+            history_entry["response_time_ms"] = (time.time() - start_time) * 1000
+            self._request_history.append(history_entry)
+            
             # Возвращаем структуру результата
             # Адаптер сам решит как обработать ошибки
             return result
             
         except requests.exceptions.RequestException as e:
+            # Сохраняем ошибку в историю
+            history_entry["error"] = str(e)
+            history_entry["response_time_ms"] = (time.time() - start_time) * 1000
+            self._request_history.append(history_entry)
+            
             raise NetworkError(0, f"Network error: {e}")
+        except Exception as e:
+            # Сохраняем любую другую ошибку в историю
+            history_entry["error"] = str(e)
+            history_entry["response_time_ms"] = (time.time() - start_time) * 1000
+            self._request_history.append(history_entry)
+            
+            raise
     
     def _handle_http_error(self, status_code: int, response_json: Dict[str, Any]) -> None:
         """Преобразование HTTP ошибок в B3SDK исключения."""
@@ -428,3 +474,25 @@ class HttpTransport:
     def __del__(self):
         """Закрываем session при удалении объекта."""
         self.close()
+    
+    def get_request_history(self, last: Optional[int] = None) -> List[HistoryEntry]:
+        """
+        Получить историю запросов.
+        
+        Args:
+            last: Количество последних записей. None = вся история.
+            
+        Returns:
+            Список запросов в обратном хронологическом порядке.
+            
+        Note:
+            Thread-safe операция за счет атомарного копирования deque.
+        """
+        # Thread-safe копирование через list() и последующий reverse
+        history_copy = list(self._request_history)
+        history_copy.reverse()
+        
+        if last is not None:
+            return history_copy[:last]
+        
+        return history_copy
