@@ -13,13 +13,27 @@ Query Builder интеграция:
 - exclude(), search(), all() для удобства
 - Обратная совместимость с существующими методами
 """
-from typing import Dict, Any, List, Optional, Union, Tuple, TYPE_CHECKING
+from typing import Dict, Any, List, Optional, Union, Tuple, TYPE_CHECKING, NamedTuple
 from b3sdk._transport.base import Transport
 from b3sdk._types.exceptions import ValidationError, NotFoundError, PermissionError
 
 if TYPE_CHECKING:
     from b3sdk._core.query_builder import QuerySet, FilterExpression
     from b3sdk._core.dataset_schema import DatasetSchema
+
+
+class ValidationResult(NamedTuple):
+    """
+    Результат валидации данных.
+    
+    Attributes:
+        is_valid: Прошла ли валидация успешно
+        missing_fields: Список отсутствующих обязательных полей
+        invalid_fields: Словарь с ошибками валидации (поле -> сообщение об ошибке)
+    """
+    is_valid: bool
+    missing_fields: List[str]
+    invalid_fields: Dict[str, str]
 
 
 class DatasetRepository:
@@ -184,6 +198,107 @@ class DatasetRepository:
         self.transport.request(
             'DELETE',
             f'/api/{self.full_dataset_code}/{obj_id}/'
+        )
+    
+    def validate_data(self, data: Dict[str, Any], *, partial: bool = False) -> ValidationResult:
+        """
+        Валидировать данные на соответствие схеме датасета.
+        
+        Проверяет:
+        - Наличие обязательных полей
+        - Базовую проверку типов (где возможно)
+        - Соответствие constraints (если определены)
+        
+        Args:
+            data: Словарь с данными для валидации
+            partial: True для частичной валидации (только переданные поля)
+                    False для полной валидации (проверка обязательных полей)
+            
+        Returns:
+            ValidationResult с информацией об ошибках
+            
+        Example:
+            >>> data = {"name": "Москва", "type": "city"}
+            >>> result = dataset.validate_data(data)
+            >>> if not result.is_valid:
+            ...     print(f"Отсутствуют поля: {result.missing_fields}")
+            ...     for field, error in result.invalid_fields.items():
+            ...         print(f"{field}: {error}")
+        """
+        from b3sdk._types.exceptions import DatasetFieldValidationError
+        
+        missing_fields: List[str] = []
+        invalid_fields: Dict[str, str] = {}
+        
+        try:
+            # Пытаемся выполнить валидацию через схему
+            self._schema.validate_data(data, partial=partial)
+            # Если исключение не выброшено, валидация прошла успешно
+            return ValidationResult(
+                is_valid=True,
+                missing_fields=[],
+                invalid_fields={}
+            )
+        except DatasetFieldValidationError as e:
+            # Обрабатываем ошибки валидации полей
+            if "Required field" in str(e):
+                # Извлекаем имя поля из сообщения об ошибке
+                field_name = e.field_name or str(e).split("'")[1]
+                missing_fields.append(field_name)
+            elif "Unknown field" in str(e):
+                # Неизвестное поле
+                invalid_fields[e.field_name] = str(e)
+            else:
+                # Другие ошибки валидации (неверный тип и т.д.)
+                invalid_fields[e.field_name] = str(e)
+        
+        # Если не partial, проверяем все обязательные поля
+        if not partial:
+            fields = self._schema.get_fields()
+            for field in fields:
+                if field.required and field.code not in data and field.code not in missing_fields:
+                    missing_fields.append(field.code)
+        
+        # Проверяем типы для переданных полей
+        fields = self._schema.get_fields()
+        field_map = {field.code: field for field in fields}
+        
+        for field_code, value in data.items():
+            if field_code in invalid_fields:
+                continue  # Уже обработано
+                
+            field = field_map.get(field_code)
+            if not field:
+                invalid_fields[field_code] = f"Unknown field '{field_code}' in dataset '{self.dataset_code}'"
+                continue
+            
+            # Базовая проверка типов
+            expected_type = field.field_type
+            type_valid = False
+            
+            if expected_type == str:
+                type_valid = isinstance(value, str)
+                type_name = "string"
+            elif expected_type == int:
+                type_valid = isinstance(value, int) and not isinstance(value, bool)
+                type_name = "int"
+            elif expected_type == float:
+                type_valid = isinstance(value, (int, float)) and not isinstance(value, bool)
+                type_name = "float"
+            elif expected_type == bool:
+                type_valid = isinstance(value, bool)
+                type_name = "bool"
+            else:
+                # Для других типов пока пропускаем валидацию
+                type_valid = True
+            
+            if not type_valid:
+                invalid_fields[field_code] = f"Expected {type_name} but got {type(value).__name__}"
+        
+        return ValidationResult(
+            is_valid=(len(missing_fields) == 0 and len(invalid_fields) == 0),
+            missing_fields=missing_fields,
+            invalid_fields=invalid_fields
         )
     
     def list(
