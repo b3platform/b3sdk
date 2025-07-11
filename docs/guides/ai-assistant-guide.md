@@ -230,7 +230,7 @@ results = dataset.filter().execute()
 ### ALWAYS handle specific exceptions:
 
 ```python
-from b3sdk._types.exceptions import (
+from b3sdk.exceptions import (
     ValidationError,
     NotFoundError,
     DatasetFieldValidationError,
@@ -343,9 +343,8 @@ for record in dataset.all().execute():
 os.environ["B3SDK_MOCK_MODE"] = "true"
 
 # Or programmatically
-from b3sdk._types.config import Settings
-
-Settings.MOCK_MODE = True
+import os
+os.environ["B3SDK_MOCK_MODE"] = "true"
 
 # Mock mode returns predictable test data
 dataset = client.dataset("any_dataset")
@@ -359,7 +358,7 @@ results = dataset.filter(anything="works").execute()
 
 ```python
 from b3sdk import B3Client, F
-from b3sdk._types.exceptions import ValidationError, NotFoundError
+from b3sdk.exceptions import ValidationError, NotFoundError
 import os
 from dotenv import load_dotenv
 
@@ -895,11 +894,11 @@ with measure_time("Fetch large dataset"):
 
 ```python
 # Check dataset configuration
-from b3sdk._core.dataset_registry import DatasetRegistry
-
-diagnostics = DatasetRegistry.get_diagnostics()
-print("Available datasets:", list(diagnostics['discovered_schemas'].keys()))
-print("Search paths:", diagnostics['search_paths'])
+# Note: Dataset registry is internal to B3SDK
+# To check available datasets, use client.list_datasets()
+client = B3Client.from_token(url, token)
+available_datasets = client.list_datasets()
+print("Available datasets:", [ds['code'] for ds in available_datasets])
 
 # Enable debug logging
 import logging
@@ -907,10 +906,10 @@ import logging
 logging.basicConfig(level=logging.DEBUG)
 
 # Check current settings
-from b3sdk._types.config import Settings
+import os
 
-print(f"Mock mode: {Settings.MOCK_MODE}")
-print(f"Dataset paths: {Settings.DATASET_PATHS}")
+print(f"Mock mode: {os.getenv('B3SDK_MOCK_MODE', 'false')}")
+print(f"Dataset paths: {os.getenv('B3SDK_DATASET_PATHS', 'Not set')}")
 
 # Debug failing queries
 try:

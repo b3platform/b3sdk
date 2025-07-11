@@ -257,7 +257,7 @@ big_search_results = territories.search("Санкт").filter(
 ## Обработка ошибок
 
 ```python
-from b3sdk._types.exceptions import (
+from b3sdk.exceptions import (
     ValidationError,
     NotFoundError,
     DatasetFieldValidationError,

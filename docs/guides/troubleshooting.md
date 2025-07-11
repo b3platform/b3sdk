@@ -197,9 +197,11 @@ for field in schema.get_fields():
 
 3. **Кеширование схем**:
    ```python
-   # Схемы кешируются автоматически, но можно очистить кеш
-   from b3sdk._core.dataset_registry import DatasetRegistry
-   DatasetRegistry.clear_cache()  # При необходимости
+   # Схемы кешируются автоматически внутри SDK
+   # Для принудительного обновления схем переинициализируйте клиент:
+   client = B3Client.from_token(url, token)
+   # Или пересоздайте объект датасета:
+   territories = client.dataset("territories")
    ```
 
 ### Ограничения памяти

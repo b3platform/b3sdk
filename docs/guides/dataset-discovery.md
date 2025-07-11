@@ -74,6 +74,7 @@ SDK автоматически находит и использует схему
 
 ```python
 from b3sdk import B3Client
+from b3sdk.exceptions import DatasetFieldValidationError
 
 client = B3Client.from_token("https://api.example.com", "your-token")
 territories = client.dataset("territories")
@@ -211,11 +212,20 @@ B3SDK_DATASET_PATHS=.\datasets;C:\schemas;D:\project\datasets
 ### Диагностика конфигурации
 
 ```python
-from b3sdk._core.dataset_registry import DatasetRegistry
+import os
+from b3sdk import B3Client
 
-diagnostics = DatasetRegistry.get_diagnostics()
-print("Настроенные пути:", diagnostics['configured_paths'])
-print("Найденные схемы:", diagnostics['discovered_schemas'])
+# Проверка переменной окружения с путями
+paths = os.getenv('B3SDK_DATASET_PATHS')
+if paths:
+    print("Настроенные пути:", paths.split(':' if os.name != 'nt' else ';'))
+else:
+    print("B3SDK_DATASET_PATHS не задана, используются стандартные пути")
+
+# Получение списка доступных схем
+client = B3Client.from_token("https://api.example.com", "your-token")
+schemas = client.discover_datasets()
+print("Найденные схемы:", list(schemas.keys()))
 ```
 
 ### Ограничения безопасности
@@ -230,6 +240,8 @@ print("Найденные схемы:", diagnostics['discovered_schemas'])
 ### SchemaNotFoundError
 
 ```python
+from b3sdk.exceptions import SchemaNotFoundError
+
 try:
     unknown = client.dataset("unknown_dataset")
 except SchemaNotFoundError as e:
@@ -239,6 +251,8 @@ except SchemaNotFoundError as e:
 ### DatasetFieldValidationError
 
 ```python
+from b3sdk.exceptions import DatasetFieldValidationError
+
 try:
     dataset.create(invalid_data)
 except DatasetFieldValidationError as e:
@@ -265,6 +279,8 @@ project/
 ### 2. Валидация на ранних этапах
 
 ```python
+from b3sdk.exceptions import DatasetFieldValidationError
+
 def import_territories(external_data):
     territories = client.dataset("territories")
     
@@ -287,12 +303,7 @@ def import_territories(external_data):
 
 - Схемы загружаются один раз при первом обращении
 - Повторные обращения используют кеш
-- Кеш можно очистить при необходимости:
-
-```python
-from b3sdk._core.dataset_registry import DatasetRegistry
-DatasetRegistry.clear_cache()
-```
+- SDK автоматически управляет кешем для оптимальной производительности
 
 ## Часто задаваемые вопросы
 

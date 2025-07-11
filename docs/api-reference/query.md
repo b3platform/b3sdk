@@ -555,7 +555,7 @@ if has_critical:
 ## Обработка ошибок
 
 ```python
-from b3sdk.api.query import FieldError, QueryError
+from b3sdk.exceptions import FieldError, QueryError
 
 try:
     # Обращение к несуществующему полю

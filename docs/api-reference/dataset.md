@@ -663,7 +663,7 @@ except ValueError as e:
 
 ```python
 from b3sdk import B3Client
-from b3sdk._types.exceptions import ValidationError, NotFoundError
+from b3sdk.exceptions import ValidationError, NotFoundError
 
 # Инициализация клиента с обработкой ошибок авторизации
 try:
@@ -1106,7 +1106,7 @@ big_moscow = territories.search("Москва").filter(
 
 ```python
 from b3sdk import B3Client, F
-from b3sdk._types.exceptions import ValidationError, NotFoundError
+from b3sdk.exceptions import ValidationError, NotFoundError
 
 client = B3Client.from_token("https://api.example.com", "token")
 territories = client.dataset("territories")
