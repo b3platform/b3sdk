@@ -43,50 +43,87 @@ class TestHttpTransportHistory(unittest.TestCase):
         history = self.transport.get_request_history()
         self.assertEqual(history, [])
     
-    def test_request_saved_to_history(self):
-        """Каждый запрос должен сохраняться в историю."""
-        # Мокаем requests чтобы не делать реальный запрос
-        with patch('b3sdk._transport.http.requests') as mock_requests:
-            mock_response = Mock()
-            mock_response.status_code = 200
-            mock_response.json.return_value = {"result": "success"}
-            mock_response.headers = {"Content-Type": "application/json"}
-            
-            mock_requests.Session.return_value.request.return_value = mock_response
-            
-            # Выполняем запрос
-            self.transport.request("GET", "/api/test/")
-            
-            # Проверяем историю
-            history = self.transport.get_request_history()
-            self.assertEqual(len(history), 1)
-            
-            # Проверяем структуру записи
-            entry = history[0]
-            self.assertIn("timestamp", entry)
-            self.assertIn("method", entry)
-            self.assertIn("url", entry)
-            self.assertIn("params", entry)
-            self.assertIn("status_code", entry)
-            self.assertIn("response_time_ms", entry)
-            self.assertIn("error", entry)
-            
-            # Проверяем значения
-            self.assertEqual(entry["method"], "GET")
-            self.assertIn("/api/test/", entry["url"])
-            self.assertEqual(entry["status_code"], 200)
-            self.assertIsNone(entry["error"])
-            self.assertIsInstance(entry["response_time_ms"], float)
-            self.assertGreaterEqual(entry["response_time_ms"], 0)
-            
-            # Проверяем что timestamp - это ISO строка
-            self.assertIsInstance(entry["timestamp"], str)
-            parsed = datetime.fromisoformat(entry["timestamp"])
-            self.assertIsInstance(parsed, datetime)
-            
-            # Проверяем JSON сериализацию
-            json_str = json.dumps(entry)
-            self.assertIsInstance(json_str, str)
+    def test_http_transport_saves_all_requests(self):
+        """HTTP транспорт должен сохранять все типы запросов в историю."""
+        test_cases = [
+            {
+                "name": "successful_request",
+                "status_code": 200,
+                "response": {"result": "success"},
+                "error": None,
+                "expected_error": None
+            },
+            {
+                "name": "error_response",
+                "status_code": 404,
+                "response": {"error": "Not found"},
+                "error": None,
+                "expected_error": None
+            },
+            {
+                "name": "mock_request",
+                "status_code": 200,
+                "response": {"results": [{"id": 1}], "total_count": 1},
+                "error": None,
+                "expected_error": None,
+                "use_mock_transport": True
+            }
+        ]
+        
+        for case in test_cases:
+            with self.subTest(case=case["name"]):
+                # Создаем новый транспорт для каждого теста чтобы изолировать историю
+                if case.get("use_mock_transport"):
+                    transport = HttpTransport(
+                        base_url="https://api.test.example.com",
+                        token="test_token"
+                    )
+                else:
+                    transport = HttpTransport(
+                        base_url="https://api.example.com",
+                        token="test_token",
+                        force_real_requests=True
+                    )
+                
+                with patch('b3sdk._transport.http.requests') as mock_requests:
+                    mock_response = Mock()
+                    mock_response.status_code = case["status_code"]
+                    mock_response.json.return_value = case["response"]
+                    mock_response.headers = {"Content-Type": "application/json"}
+                    
+                    mock_requests.Session.return_value.request.return_value = mock_response
+                    
+                    # Выполняем запрос
+                    if case.get("use_mock_transport"):
+                        with patch('warnings.warn'):  # Подавляем deprecation warning
+                            result = transport.request("GET", "/api/wf__participants__participant/")
+                    else:
+                        result = transport.request("GET", "/api/test/")
+                    
+                    # Проверяем историю
+                    history = transport.get_request_history()
+                    self.assertEqual(len(history), 1)
+                    
+                    # Проверяем структуру записи
+                    entry = history[0]
+                    self.assertIn("timestamp", entry)
+                    self.assertIn("method", entry)
+                    self.assertIn("url", entry)
+                    self.assertIn("params", entry)
+                    self.assertIn("status_code", entry)
+                    self.assertIn("response_time_ms", entry)
+                    self.assertIn("error", entry)
+                    
+                    # Проверяем значения
+                    self.assertEqual(entry["method"], "GET")
+                    self.assertEqual(entry["status_code"], case["status_code"])
+                    self.assertEqual(entry["error"], case["expected_error"])
+                    self.assertIsInstance(entry["response_time_ms"], float)
+                    self.assertGreaterEqual(entry["response_time_ms"], 0)
+                    
+                    # Проверяем JSON сериализацию
+                    json_str = json.dumps(entry)
+                    self.assertIsInstance(json_str, str)
     
     def test_history_chronological_order(self):
         """История должна возвращаться в обратном хронологическом порядке."""
@@ -164,28 +201,6 @@ class TestHttpTransportHistory(unittest.TestCase):
             newest_url = history[0]["url"]
             self.assertIn("test1004", newest_url)
     
-    def test_history_with_error_response(self):
-        """Ошибочные запросы должны сохраняться в историю с информацией об ошибке."""
-        with patch('b3sdk._transport.http.requests') as mock_requests:
-            mock_response = Mock()
-            mock_response.status_code = 404
-            mock_response.json.return_value = {"error": "Not found"}
-            mock_response.headers = {}
-            
-            mock_requests.Session.return_value.request.return_value = mock_response
-            
-            # Выполняем запрос (не должен выбросить исключение)
-            result = self.transport.request("GET", "/api/missing/")
-            
-            # Проверяем историю
-            history = self.transport.get_request_history()
-            self.assertEqual(len(history), 1)
-            
-            entry = history[0]
-            self.assertEqual(entry["status_code"], 404)
-            # HttpTransport возвращает результат, а не выбрасывает исключение
-            # Поэтому error должен быть None
-            self.assertIsNone(entry["error"])
     
     def test_history_with_network_error(self):
         """Сетевые ошибки должны сохраняться в историю."""
@@ -235,28 +250,6 @@ class TestHttpTransportHistory(unittest.TestCase):
             entry = history[0]
             self.assertEqual(entry["params"], params)
     
-    def test_mock_requests_saved_to_history(self):
-        """Mock запросы тоже должны сохраняться в историю."""
-        # Создаем транспорт с mock режимом
-        mock_transport = HttpTransport(
-            base_url="https://api.test.example.com",  # содержит 'test'
-            token="test_token"
-            # force_real_requests=False по умолчанию, будет использовать mock
-        )
-        
-        # Выполняем mock запрос
-        with patch('warnings.warn'):  # Подавляем deprecation warning
-            result = mock_transport.request("GET", "/api/wf__participants__participant/")
-        
-        # Проверяем историю
-        history = mock_transport.get_request_history()
-        self.assertEqual(len(history), 1)
-        
-        entry = history[0]
-        self.assertEqual(entry["method"], "GET")
-        self.assertEqual(entry["status_code"], 200)
-        self.assertIsNone(entry["error"])
-        self.assertIsInstance(entry["response_time_ms"], float)
     
     def test_response_time_measurement(self):
         """Время ответа должно измеряться корректно."""
@@ -283,8 +276,11 @@ class TestHttpTransportHistory(unittest.TestCase):
             self.assertGreaterEqual(entry["response_time_ms"], 90)
             self.assertLessEqual(entry["response_time_ms"], 200)
     
-    def test_thread_safe_history_retrieval(self):
-        """get_request_history должен быть thread-safe при создании копии."""
+    def test_history_thread_safety(self):
+        """История запросов должна быть thread-safe при параллельном доступе."""
+        import threading
+        import concurrent.futures
+        
         with patch('b3sdk._transport.http.requests') as mock_requests:
             mock_response = Mock()
             mock_response.status_code = 200
@@ -293,25 +289,154 @@ class TestHttpTransportHistory(unittest.TestCase):
             
             mock_requests.Session.return_value.request.return_value = mock_response
             
-            # Заполняем историю несколькими запросами
-            for i in range(5):
-                self.transport.request("GET", f"/api/test{i}/")
+            # Функция для выполнения запросов в потоке
+            def make_requests(thread_id, count):
+                for i in range(count):
+                    self.transport.request("GET", f"/api/thread{thread_id}_req{i}/")
             
-            # Получаем историю
-            history1 = self.transport.get_request_history()
+            # Функция для чтения истории в потоке
+            def read_history(results, index):
+                history = self.transport.get_request_history()
+                results[index] = len(history)
             
-            # Симулируем добавление еще одного запроса
-            self.transport.request("POST", "/api/new/")
+            # Запускаем несколько потоков одновременно
+            with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+                # Запускаем 5 потоков, каждый делает по 10 запросов
+                futures = []
+                for i in range(5):
+                    future = executor.submit(make_requests, i, 10)
+                    futures.append(future)
+                
+                # Ждем завершения всех потоков
+                concurrent.futures.wait(futures)
             
-            # Первая история не должна измениться
-            self.assertEqual(len(history1), 5)
+            # Проверяем что все 50 запросов сохранены
+            history = self.transport.get_request_history()
+            self.assertEqual(len(history), 50)
             
-            # Новая история должна содержать 6 элементов
-            history2 = self.transport.get_request_history()
-            self.assertEqual(len(history2), 6)
+            # Проверяем что история читается корректно из разных потоков
+            results = [None] * 5
+            with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+                futures = []
+                for i in range(5):
+                    future = executor.submit(read_history, results, i)
+                    futures.append(future)
+                
+                concurrent.futures.wait(futures)
             
-            # Проверяем что history1 не изменилась
-            self.assertIn("test4", history1[0]["url"])
+            # Все потоки должны увидеть одинаковое количество записей
+            self.assertTrue(all(r == 50 for r in results))
+    
+    def test_history_performance_with_1000_entries(self):
+        """get_request_history должен быстро работать с 1000 записей."""
+        import time
+        
+        with patch('b3sdk._transport.http.requests') as mock_requests:
+            mock_response = Mock()
+            mock_response.status_code = 200
+            mock_response.json.return_value = {}
+            mock_response.headers = {}
+            
+            mock_requests.Session.return_value.request.return_value = mock_response
+            
+            # Заполняем историю 1000 записями
+            for i in range(1000):
+                self.transport.request("GET", f"/api/perf_test_{i}/")
+            
+            # Измеряем время получения полной истории
+            start_time = time.time()
+            history = self.transport.get_request_history()
+            full_time = time.time() - start_time
+            
+            # Должно быть быстро (< 100ms)
+            self.assertLess(full_time, 0.1, 
+                          f"Получение 1000 записей заняло {full_time:.3f}s, должно быть < 0.1s")
+            
+            # Измеряем время получения последних 10
+            start_time = time.time()
+            history_last_10 = self.transport.get_request_history(last=10)
+            partial_time = time.time() - start_time
+            
+            # Должно быть еще быстрее (< 10ms)
+            self.assertLess(partial_time, 0.01,
+                          f"Получение 10 записей заняло {partial_time:.3f}s, должно быть < 0.01s")
+            
+            self.assertEqual(len(history), 1000)
+            self.assertEqual(len(history_last_10), 10)
+    
+    def test_history_json_serializable(self):
+        """Все записи истории должны быть JSON-сериализуемыми."""
+        # Создаем различные типы запросов для проверки сериализации
+        test_requests = [
+            {
+                "method": "GET",
+                "url": "/api/simple/",
+                "params": None,
+                "response": {"data": "test"}
+            },
+            {
+                "method": "POST", 
+                "url": "/api/complex/",
+                "params": {
+                    "filter": "active",
+                    "ids": [1, 2, 3],
+                    "nested": {"key": "value"}
+                },
+                "response": {
+                    "results": [{"id": 1, "name": "Test"}],
+                    "meta": {"total": 1, "page": 1}
+                }
+            },
+            {
+                "method": "PUT",
+                "url": "/api/with_error/",
+                "params": {"id": 123},
+                "response": None,
+                "error": "Connection timeout"
+            }
+        ]
+        
+        with patch('b3sdk._transport.http.requests') as mock_requests:
+            for req in test_requests:
+                if req.get("error"):
+                    # Симулируем ошибку
+                    from requests.exceptions import RequestException
+                    mock_requests.Session.return_value.request.side_effect = RequestException(req["error"])
+                    
+                    try:
+                        self.transport.request(req["method"], req["url"], params=req["params"])
+                    except:
+                        pass  # Ожидаемая ошибка
+                else:
+                    # Обычный ответ
+                    mock_response = Mock()
+                    mock_response.status_code = 200
+                    mock_response.json.return_value = req["response"]
+                    mock_response.headers = {}
+                    
+                    mock_requests.Session.return_value.request.return_value = mock_response
+                    self.transport.request(req["method"], req["url"], params=req["params"])
+        
+        # Получаем всю историю
+        history = self.transport.get_request_history()
+        
+        # Проверяем что вся история сериализуется в JSON
+        json_str = json.dumps(history, indent=2)
+        self.assertIsInstance(json_str, str)
+        
+        # Проверяем что можно десериализовать обратно
+        parsed = json.loads(json_str)
+        self.assertEqual(len(parsed), len(history))
+        
+        # Проверяем структуру каждой записи после десериализации
+        for entry in parsed:
+            self.assertIn("timestamp", entry)
+            self.assertIn("method", entry)
+            self.assertIn("url", entry)
+            self.assertIn("params", entry)
+            self.assertIn("status_code", entry)
+            self.assertIn("response_time_ms", entry)
+            self.assertIn("error", entry)
 
 
 if __name__ == '__main__':

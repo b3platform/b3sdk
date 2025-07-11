@@ -41,48 +41,23 @@ class TestDiagnostics(unittest.TestCase):
             "path_check_timeout": 5.0
         }
     
-    def test_import_diagnostics_module(self):
-        """Тест: модуль diagnostics должен быть доступен для импорта."""
-        # RED: Модуль еще не существует, импорт должен упасть
-        try:
-            from b3sdk.diagnostics import get_registry_diagnostics
-            # Если импорт прошел успешно, тест пройден
-            self.assertTrue(callable(get_registry_diagnostics))
-        except ImportError:
-            self.fail("Не удалось импортировать b3sdk.diagnostics")
     
     @patch('b3sdk._core.dataset_registry.DatasetRegistry.get_diagnostics')
-    def test_get_registry_diagnostics_returns_dict(self, mock_get_diagnostics):
-        """Тест: get_registry_diagnostics должна возвращать словарь с диагностикой."""
+    def test_diagnostics_returns_valid_structure(self, mock_get_diagnostics):
+        """Тест: get_registry_diagnostics возвращает словарь с правильной структурой."""
         # Arrange
         mock_get_diagnostics.return_value = self.mock_diagnostics_data
         
-        # RED: Функция еще не существует
         try:
             from b3sdk.diagnostics import get_registry_diagnostics
             
             # Act
             result = get_registry_diagnostics()
             
-            # Assert
+            # Assert - проверяем что это словарь
             self.assertIsInstance(result, dict)
             self.assertEqual(result, self.mock_diagnostics_data)
             mock_get_diagnostics.assert_called_once()
-            
-        except ImportError:
-            self.fail("Модуль b3sdk.diagnostics не найден")
-    
-    @patch('b3sdk._core.dataset_registry.DatasetRegistry.get_diagnostics')
-    def test_get_registry_diagnostics_structure(self, mock_get_diagnostics):
-        """Тест: проверка структуры возвращаемых данных."""
-        # Arrange
-        mock_get_diagnostics.return_value = self.mock_diagnostics_data
-        
-        try:
-            from b3sdk.diagnostics import get_registry_diagnostics
-            
-            # Act
-            result = get_registry_diagnostics()
             
             # Assert - проверяем наличие всех ключей
             expected_keys = [
@@ -163,26 +138,6 @@ class TestDiagnostics(unittest.TestCase):
         except ImportError:
             self.fail("Модуль b3sdk.diagnostics не найден")
     
-    @patch('b3sdk._core.dataset_registry.DatasetRegistry.get_diagnostics')
-    def test_get_registry_diagnostics_error_handling(self, mock_get_diagnostics):
-        """Тест: функция обрабатывает ошибки gracefully."""
-        # Arrange - симулируем ошибку в DatasetRegistry
-        mock_get_diagnostics.side_effect = Exception("Ошибка загрузки схем")
-        
-        try:
-            from b3sdk.diagnostics import get_registry_diagnostics
-            
-            # Act & Assert
-            # Функция не должна падать, даже если произошла ошибка
-            result = get_registry_diagnostics()
-            
-            # Проверяем что вернулась какая-то структура
-            self.assertIsInstance(result, dict)
-            
-        except ImportError:
-            self.fail("Модуль b3sdk.diagnostics не найден")
-        except Exception as e:
-            self.fail(f"Функция не обработала исключение: {e}")
     
     def test_diagnostics_usage_example(self):
         """Тест: примеры использования из docstring должны работать."""

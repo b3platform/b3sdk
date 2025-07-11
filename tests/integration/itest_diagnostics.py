@@ -181,6 +181,97 @@ class TestDiagnosticsIntegration(unittest.TestCase):
         # Проверяем производительность - должно быть быстро
         elapsed_ms = (end - start) * 1000
         self.assertLess(elapsed_ms, 1000, "Диагностика должна выполняться менее чем за 1 секунду")
+    
+    def test_diagnostics_with_symlinks(self):
+        """Тест диагностики с символическими ссылками."""
+        # Создаем вторую директорию с схемой
+        linked_dir = Path(self.temp_dir) / "linked_datasets"
+        linked_dir.mkdir()
+        
+        # Создаем схему в linked директории
+        linked_schema = {
+            "model": "doc_item",
+            "datasets": [{
+                "code": "linked_dataset",
+                "name": "Dataset accessed via symlink",
+                "attributes": []
+            }]
+        }
+        schema_path = linked_dir / "linked_dataset.json"
+        with open(schema_path, 'w') as f:
+            json.dump(linked_schema, f)
+        
+        # Создаем символическую ссылку
+        symlink_path = Path(self.temp_dir) / "symlink_datasets"
+        try:
+            symlink_path.symlink_to(linked_dir)
+            
+            # Добавляем symlink в пути поиска
+            os.environ['B3SDK_DATASET_PATHS'] = f"{self.datasets_dir}:{symlink_path}"
+            DatasetRegistry.clear_cache()
+            
+            # Act
+            diagnostics = get_registry_diagnostics()
+            
+            # Assert
+            # Проверяем что схема найдена через symlink
+            self.assertIn('linked_dataset', diagnostics['discovered_schemas'])
+            # Проверяем что symlink путь в valid_paths
+            self.assertTrue(
+                any(str(symlink_path) in path for path in diagnostics['valid_paths'])
+            )
+            
+        except OSError as e:
+            # На некоторых системах создание symlinks требует прав
+            self.skipTest(f"Не удалось создать symlink: {e}")
+    
+    def test_diagnostics_with_permission_errors(self):
+        """Тест диагностики при ошибках доступа к файлам."""
+        # Создаем директорию без прав на чтение
+        restricted_dir = Path(self.temp_dir) / "restricted_datasets"
+        restricted_dir.mkdir()
+        
+        # Создаем схему в restricted директории
+        restricted_schema = {
+            "model": "doc_item",
+            "datasets": [{
+                "code": "restricted_dataset",
+                "name": "Dataset with permission issues",
+                "attributes": []
+            }]
+        }
+        schema_path = restricted_dir / "restricted_dataset.json"
+        with open(schema_path, 'w') as f:
+            json.dump(restricted_schema, f)
+        
+        try:
+            # Убираем права на чтение директории
+            import stat
+            os.chmod(restricted_dir, stat.S_IWUSR)  # Только запись
+            
+            # Добавляем restricted директорию в пути
+            os.environ['B3SDK_DATASET_PATHS'] = f"{self.datasets_dir}:{restricted_dir}"
+            DatasetRegistry.clear_cache()
+            
+            # Act
+            diagnostics = get_registry_diagnostics()
+            
+            # Assert
+            # Диагностика не должна падать
+            self.assertIsInstance(diagnostics, dict)
+            # restricted_dataset не должен быть найден
+            self.assertNotIn('restricted_dataset', diagnostics['discovered_schemas'])
+            # Но test_diagnostics из обычной директории должен быть
+            self.assertIn('test_diagnostics', diagnostics['discovered_schemas'])
+            
+        except Exception as e:
+            self.skipTest(f"Не удалось изменить права доступа: {e}")
+        finally:
+            # Восстанавливаем права для очистки
+            try:
+                os.chmod(restricted_dir, stat.S_IRWXU)
+            except:
+                pass
 
 
 if __name__ == '__main__':

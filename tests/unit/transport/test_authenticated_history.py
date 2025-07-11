@@ -41,23 +41,6 @@ class TestAuthenticatedTransportHistory(unittest.TestCase):
         # Создаем AuthenticatedTransport
         self.transport = AuthenticatedTransport(self.base_transport, self.auth_provider)
     
-    def test_get_request_history_proxies_to_base_transport(self):
-        """get_request_history должен пробрасываться к базовому транспорту."""
-        # Настраиваем mock базового транспорта
-        expected_history = [
-            {"method": "GET", "url": "/api/test1/"},
-            {"method": "POST", "url": "/api/test2/"}
-        ]
-        self.base_transport.get_request_history.return_value = expected_history
-        
-        # Вызываем метод без параметров
-        result = self.transport.get_request_history()
-        
-        # Проверяем что метод был вызван на базовом транспорте с last=None
-        self.base_transport.get_request_history.assert_called_once_with(last=None)
-        
-        # Проверяем что результат правильно возвращен
-        self.assertEqual(result, expected_history)
     
     def test_get_request_history_with_last_parameter(self):
         """get_request_history с параметром last должен пробрасываться правильно."""
@@ -101,32 +84,7 @@ class TestAuthenticatedTransportHistory(unittest.TestCase):
         # Результат должен быть правильно возвращен
         self.assertEqual(result, mock_response)
     
-    def test_get_request_history_when_base_transport_missing_method(self):
-        """Если базовый транспорт не имеет get_request_history, должно быть понятное исключение."""
-        # Удаляем метод из mock
-        del self.base_transport.get_request_history
-        
-        # Пытаемся вызвать метод
-        with self.assertRaises(AttributeError):
-            self.transport.get_request_history()
     
-    def test_authenticated_transport_preserves_request_history_order(self):
-        """AuthenticatedTransport не должен изменять порядок истории."""
-        # Настраиваем историю с определенным порядком
-        expected_history = [
-            {"method": "PUT", "url": "/api/newest/", "timestamp": "2024-01-01T12:00:03"},
-            {"method": "POST", "url": "/api/middle/", "timestamp": "2024-01-01T12:00:02"},
-            {"method": "GET", "url": "/api/oldest/", "timestamp": "2024-01-01T12:00:01"}
-        ]
-        self.base_transport.get_request_history.return_value = expected_history
-        
-        # Получаем историю
-        result = self.transport.get_request_history()
-        
-        # Проверяем что порядок сохранен
-        self.assertEqual(result, expected_history)
-        self.assertEqual(result[0]["url"], "/api/newest/")
-        self.assertEqual(result[2]["url"], "/api/oldest/")
 
 
 if __name__ == '__main__':

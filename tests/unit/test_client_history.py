@@ -104,18 +104,6 @@ class TestB3ClientHistory(unittest.TestCase):
         # Проверяем результат
         self.assertEqual(result, [])
     
-    def test_client_history_isolated_between_instances(self):
-        """История должна быть изолирована между разными экземплярами клиентов."""
-        # Создаем второй клиент
-        client2 = B3Client.from_token("https://api.example.com", "other_token")
-        
-        # У каждого клиента должен быть свой транспорт
-        # Это проверка что клиенты не делят транспорт
-        self.assertIsNotNone(self.client)
-        self.assertIsNotNone(client2)
-        
-        # В реальности каждый клиент создает свой транспорт,
-        # поэтому история изолирована автоматически
     
     @patch('b3sdk.client.TokenAuthProvider')
     def test_history_available_with_all_factory_methods(self, mock_auth_provider):
@@ -191,6 +179,38 @@ class TestB3ClientHistory(unittest.TestCase):
         
         # Транспорт не должен быть создан
         self.assertIsNone(client._transport)
+    
+    def test_get_request_history_validates_last_parameter(self):
+        """get_request_history должен корректно обрабатывать различные значения параметра last."""
+        # Настраиваем историю с 10 записями
+        full_history = [{"method": f"GET", "url": f"/api/test{i}/"} for i in range(10)]
+        
+        test_cases = [
+            {"last": -1, "expected_count": 10, "description": "Negative value should return all"},
+            {"last": 0, "expected_count": 0, "description": "Zero should return empty list"},
+            {"last": 5, "expected_count": 5, "description": "Valid value should return exact count"},
+            {"last": 15, "expected_count": 10, "description": "Value > size should return all"},
+            {"last": None, "expected_count": 10, "description": "None should return all"}
+        ]
+        
+        for case in test_cases:
+            with self.subTest(case=case["description"]):
+                # Настраиваем mock для возврата правильного количества записей
+                if case["last"] is None or case["last"] < 0 or case["last"] > len(full_history):
+                    self.mock_auth_instance.get_request_history.return_value = full_history
+                elif case["last"] == 0:
+                    self.mock_auth_instance.get_request_history.return_value = []
+                else:
+                    self.mock_auth_instance.get_request_history.return_value = full_history[:case["last"]]
+                
+                # Вызываем метод
+                result = self.client.get_request_history(last=case["last"])
+                
+                # Проверяем что параметр был передан
+                self.mock_auth_instance.get_request_history.assert_called_with(last=case["last"])
+                
+                # Проверяем количество возвращенных записей
+                self.assertEqual(len(result), case["expected_count"])
 
 
 if __name__ == '__main__':
