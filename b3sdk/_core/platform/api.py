@@ -111,16 +111,6 @@ class B3PlatformAPI:
                 dataset_code=self._dataset_code
             )
     
-    def create(self) -> PlatformOperationResult:
-        """DEPRECATED: Используйте push() вместо create()."""
-        import warnings
-        warnings.warn(
-            "b3platform.create() deprecated, используйте b3platform.push()",
-            DeprecationWarning,
-            stacklevel=2
-        )
-        return self.push()
-    
     def validate(self) -> SchemaValidationResult:
         """Валидировать схему датасета без создания.
         
