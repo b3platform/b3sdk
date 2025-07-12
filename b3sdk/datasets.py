@@ -44,5 +44,3 @@ __all__ = [
     # 'Min',
 ]
 
-# Обратная совместимость для старого имени
-ValidationResult = DataValidationResult

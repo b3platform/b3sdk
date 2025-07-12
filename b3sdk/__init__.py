@@ -37,7 +37,6 @@ from b3sdk.datasets import F
 from b3sdk.exceptions import (
     B3SDKException,
     ValidationError,
-    NotFoundError,
     ResourceNotFoundError,
     NetworkError,
     SchemaValidationError,
@@ -63,7 +62,6 @@ __all__ = [
     # Часто используемые исключения
     'B3SDKException',
     'ValidationError', 
-    'NotFoundError',
     'ResourceNotFoundError',
     'NetworkError',
     'AuthenticationError',

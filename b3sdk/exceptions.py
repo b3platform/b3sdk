@@ -44,7 +44,6 @@ from b3sdk._types.exceptions import (
     
     # Основные ошибки
     ValidationError,
-    NotFoundError,
     ResourceNotFoundError,
     NetworkError,
     ServerError,
@@ -76,7 +75,6 @@ __all__ = [
     
     # Основные ошибки
     'ValidationError',
-    'NotFoundError',
     'ResourceNotFoundError',
     'NetworkError',
     'ServerError',

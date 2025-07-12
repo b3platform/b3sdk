@@ -37,8 +37,6 @@ class ResourceNotFoundError(B3SDKException):
         })
 
 
-# Обратная совместимость
-NotFoundError = ResourceNotFoundError
 
 
 
