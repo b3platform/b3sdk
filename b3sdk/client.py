@@ -50,17 +50,17 @@ class B3Client:
         # Проверка существования всех датасетов
         for code in ['USERS', 'ORDERS', 'PRODUCTS']:
             dataset = client.dataset(code)
-            exists = dataset.platform.exists()
+            exists = dataset.b3platform.exists()
             print(f"{code}: {'существует' if exists else 'не найден'}")
         
         # Создание недостающих датасетов
         dataset = client.dataset('USERS')
-        result = dataset.platform.create()
+        result = dataset.b3platform.push()
         if result.success:
             print(result.message)
         
         # Валидация схемы датасета
-        validation = dataset.platform.validate()
+        validation = dataset.b3platform.validate()
         if not validation.is_valid:
             print(validation.get_error_summary())
     """

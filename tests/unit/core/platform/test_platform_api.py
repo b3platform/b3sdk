@@ -1,5 +1,5 @@
 """
-Unit тесты для DatasetPlatformAPI.
+Unit тесты для B3PlatformAPI.
 
 Тестируем бизнес-логику API изолированно от внешних зависимостей.
 Проверяем все ветки кода и обработку ошибок.
@@ -7,7 +7,7 @@ Unit тесты для DatasetPlatformAPI.
 import unittest
 from unittest.mock import Mock, patch, MagicMock
 
-from b3sdk._core.platform.api import DatasetPlatformAPI
+from b3sdk._core.platform.api import B3PlatformAPI
 from b3sdk._core.platform.types import (
     PlatformOperationResult,
     SchemaValidationResult,
@@ -15,8 +15,8 @@ from b3sdk._core.platform.types import (
 )
 
 
-class TestDatasetPlatformAPI(unittest.TestCase):
-    """Unit тесты для DatasetPlatformAPI."""
+class TestB3PlatformAPI(unittest.TestCase):
+    """Unit тесты для B3PlatformAPI."""
     
     def setUp(self):
         """Подготовка моков для каждого теста."""
@@ -33,7 +33,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         self.mock_registry.get_schema.return_value = self.mock_schema
         
         # Создаем API
-        self.api = DatasetPlatformAPI(
+        self.api = B3PlatformAPI(
             adapter=self.mock_adapter,
             dataset_registry=self.mock_registry,
             dataset_code="TEST_DATASET"
