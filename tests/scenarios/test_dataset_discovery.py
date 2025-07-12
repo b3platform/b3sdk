@@ -93,7 +93,7 @@ class TestDeveloperFirstExperience(BaseScenarioTest, DatasetTestMixin):
         # (схемы уже скопированы в setUp из BaseScenarioTest)
         
         # When: Разработчик исследует доступные датасеты
-        available_datasets = self.client.discover_datasets()
+        available_datasets = self.client.get_available_schemas()
         
         # Then: Показываем что доступно
         print("\n=== Доступные датасеты ===")
@@ -275,7 +275,7 @@ class TestMigrationFromManualToAutomatic(BaseScenarioTest, DatasetTestMixin):
         
         with self._isolated_schemas(gradual_dir) as client:
             # Проверяем что изначально нет схем
-            self.assertEqual(len(client.discover_datasets()), 0)
+            self.assertEqual(len(client.get_available_schemas()), 0)
             
             # When: Добавляем схемы по одной
             schemas_to_add = [
@@ -309,7 +309,7 @@ class TestMigrationFromManualToAutomatic(BaseScenarioTest, DatasetTestMixin):
                 DatasetRegistry.clear_cache()
                 
                 # Then: Проверяем что схема добавлена
-                schemas = client.discover_datasets()
+                schemas = client.get_available_schemas()
                 self.assertEqual(len(schemas), i)
                 self.assertDatasetExists(schema["datasets"][0]["code"], schemas)
 
@@ -442,14 +442,14 @@ class TestMultipleDatasetWorkflows(BaseScenarioTest, DatasetTestMixin):
             # When: Первое обращение загружает схемы
             import time
             start = time.time()
-            datasets = client.discover_datasets()
+            datasets = client.get_available_schemas()
             first_load_time = time.time() - start
             
             self.assertEqual(len(datasets), 3)  # orders, archived_orders, users
             
             # Then: Повторные обращения используют кеш
             start = time.time()
-            datasets_again = client.discover_datasets()
+            datasets_again = client.get_available_schemas()
             cached_load_time = time.time() - start
             
             # Кешированная загрузка должна быть намного быстрее

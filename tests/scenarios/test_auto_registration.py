@@ -18,7 +18,7 @@ import os
 from unittest.mock import Mock, patch, MagicMock
 
 from b3sdk.client import B3Client
-from b3sdk._types.exceptions import NotFoundError
+from b3sdk._types.exceptions import ResourceNotFoundError, SchemaNotFoundError
 from b3sdk._core.dataset_registry import DatasetRegistry
 
 
@@ -57,7 +57,7 @@ class TestAutoRegistration(unittest.TestCase):
         """Текущее поведение: 404 при обращении к незарегистрированному датасету."""
         # Arrange
         # Эмулируем 404 ошибку от сервера
-        mock_request.side_effect = NotFoundError(
+        mock_request.side_effect = ResourceNotFoundError(
             resource_type="Dataset",
             resource_id="wf__waste_site__camera"
         )
@@ -68,7 +68,7 @@ class TestAutoRegistration(unittest.TestCase):
         
         # Act & Assert
         # При попытке получить все записи должна возникнуть 404 ошибка
-        with self.assertRaises(NotFoundError) as context:
+        with self.assertRaises(ResourceNotFoundError) as context:
             camera_dataset.all().execute()
         
         self.assertIn("wf__waste_site__camera", str(context.exception))
@@ -129,7 +129,7 @@ class TestAutoRegistration(unittest.TestCase):
         # Настраиваем последовательность ответов
         responses = [
             # 1. Первый all() - 404 ошибка
-            NotFoundError("Dataset", "wf__waste_site__camera"),
+            ResourceNotFoundError("Dataset", "wf__waste_site__camera"),
             # 2. Валидация схемы при регистрации
             {"success": True, "status_code": 200, "json": {"valid": True}, "headers": {}},
             # 3. Регистрация схемы
@@ -153,7 +153,7 @@ class TestAutoRegistration(unittest.TestCase):
         
         # Act & Assert
         # 1. Первый вызов all() должен дать 404
-        with self.assertRaises(NotFoundError):
+        with self.assertRaises(ResourceNotFoundError):
             camera_dataset.all().execute()
         
         # 2. Регистрируем датасет

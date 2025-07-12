@@ -58,7 +58,7 @@ from b3sdk._types.exceptions import (
     ValidationError,
     AuthenticationError,
     B3SDKException,
-    NotFoundError
+    ResourceNotFoundError
 )
 
 
@@ -76,7 +76,7 @@ from b3sdk._types.exceptions import (
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.ResourceNotFoundError",
         "unittest.TestCase"
     ],
     patterns=["integration", "query-building", "configuration"],
@@ -210,7 +210,7 @@ class BaseLimitIntegrationTest(unittest.TestCase):
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.ResourceNotFoundError"
     ],
     patterns=["integration", "query-building"],
     ai_hints={
@@ -343,7 +343,7 @@ class TestLimitMethod(BaseLimitIntegrationTest):
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.ResourceNotFoundError"
     ],
     patterns=["integration", "query-building"],
     ai_hints={
@@ -500,7 +500,7 @@ class TestLimitChaining(BaseLimitIntegrationTest):
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.ResourceNotFoundError"
     ],
     patterns=["integration", "validation", "error-handling"],
     ai_hints={
@@ -635,7 +635,7 @@ class TestLimitErrorHandling(BaseLimitIntegrationTest):
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.ResourceNotFoundError"
     ],
     patterns=["integration", "query-building", "performance-testing"],
     ai_hints={

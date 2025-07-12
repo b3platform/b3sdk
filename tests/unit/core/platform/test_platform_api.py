@@ -76,140 +76,144 @@ class TestB3PlatformAPI(unittest.TestCase):
         
         self.assertEqual(str(context.exception), "Failed to check dataset existence in platform")
     
-    # ========== Тесты метода create() ==========
+    # ========== Тесты метода push() ==========
     
-    def test_create_returns_success_for_existing_dataset(self):
-        """create() возвращает успех для существующего датасета (идемпотентность)."""
+    def test_push_returns_success_for_existing_dataset(self):
+        """push() возвращает успех для существующего датасета (идемпотентность)."""
         # Arrange
-        self.mock_adapter._check_exists.return_value = True
+        # Mock успешного результата для существующего датасета
+        register_result = PlatformOperationResult(
+            success=True,
+            message="Dataset 'Test Dataset' already exists (updated)",
+            operation="push",
+            dataset_code="TEST_DATASET"
+        )
+        self.mock_adapter._register_schema.return_value = register_result
         
         # Act
-        result = self.api.create()
+        result = self.api.push()
         
         # Assert
         self.assertIsInstance(result, PlatformOperationResult)
         self.assertTrue(result.success)
-        self.assertEqual(result.operation, "create")
+        self.assertEqual(result.operation, "push")
         self.assertEqual(result.dataset_code, "TEST_DATASET")
         self.assertIn("already exists", result.message)
         
-        # Проверяем что создание не вызывалось
-        self.mock_adapter._register_schema.assert_not_called()
+        # Проверяем что _register_schema был вызван
+        self.mock_adapter._register_schema.assert_called_once_with(self.mock_schema)
     
-    def test_create_validates_and_creates_new_dataset(self):
-        """create() валидирует схему и создает новый датасет."""
+    def test_push_validates_and_creates_new_dataset(self):
+        """push() валидирует схему и создает новый датасет."""
         # Arrange
-        self.mock_adapter._check_exists.return_value = False
-        
         # Mock успешного создания
         register_result = PlatformOperationResult(
             success=True,
             message="Dataset 'Test Dataset' created successfully (2 views, 1 form)",
-            operation="create",
+            operation="push",
             dataset_code="TEST_DATASET"
         )
         self.mock_adapter._register_schema.return_value = register_result
         
         # Act
-        result = self.api.create()
+        result = self.api.push()
         
         # Assert
         self.assertIsInstance(result, PlatformOperationResult)
         self.assertTrue(result.success)
-        self.assertEqual(result.operation, "create")
+        self.assertEqual(result.operation, "push")
         self.assertIn("created successfully", result.message)
         
-        # Проверяем вызовы
-        self.mock_adapter._check_exists.assert_called_once_with("TEST_DATASET")
+        # Проверяем что _register_schema был вызван
         self.mock_adapter._register_schema.assert_called_once_with(self.mock_schema)
     
-    def test_create_returns_error_for_invalid_schema(self):
-        """create() возвращает ошибку для невалидной схемы."""
+    def test_push_returns_error_for_invalid_schema(self):
+        """push() возвращает ошибку для невалидной схемы."""
         # Arrange
-        self.mock_adapter._check_exists.return_value = False
-        
         # Mock ошибки валидации
         register_result = PlatformOperationResult(
             success=False,
             message="Schema validation failed: name: Field is required; type: Invalid type",
-            operation="create",
+            operation="push",
             dataset_code="TEST_DATASET"
         )
         self.mock_adapter._register_schema.return_value = register_result
         
         # Act
-        result = self.api.create()
+        result = self.api.push()
         
         # Assert
         self.assertIsInstance(result, PlatformOperationResult)
         self.assertFalse(result.success)
-        self.assertEqual(result.operation, "create")
+        self.assertEqual(result.operation, "push")
         self.assertIn("Schema validation failed", result.message)
         self.assertIn("name: Field is required", result.message)
         self.assertIn("type: Invalid type", result.message)
         
-        # Проверяем что создание вызывалось
-        self.mock_adapter._register_schema.assert_called_once()
+        # Проверяем что _register_schema был вызван
+        self.mock_adapter._register_schema.assert_called_once_with(self.mock_schema)
     
-    def test_create_handles_existence_check_failure(self):
-        """create() обрабатывает ошибку проверки существования."""
+    def test_push_handles_register_schema_failure(self):
+        """push() обрабатывает ошибку регистрации схемы."""
         # Arrange
-        # Проверка существования падает
-        self.mock_adapter._check_exists.side_effect = Exception("Network timeout")
+        # Регистрация схемы падает
+        self.mock_adapter._register_schema.side_effect = Exception("Network timeout")
         
         # Act
-        result = self.api.create()
+        result = self.api.push()
         
         # Assert
         self.assertFalse(result.success)
         self.assertIn("Network error", result.message)
         
-        # Проверяем что создание НЕ вызывалось
-        self.mock_adapter._register_schema.assert_not_called()
+        # Проверяем что _register_schema был вызван
+        self.mock_adapter._register_schema.assert_called_once_with(self.mock_schema)
     
-    def test_create_handles_authentication_error(self):
-        """create() возвращает user-friendly сообщение для ошибок аутентификации."""
+    def test_push_handles_authentication_error(self):
+        """push() возвращает user-friendly сообщение для ошибок аутентификации."""
         # Arrange
-        self.mock_adapter._check_exists.return_value = False
-        
         # Mock ошибки аутентификации
         self.mock_adapter._register_schema.side_effect = Exception("401 Unauthorized: Invalid token")
         
         # Act
-        result = self.api.create()
+        result = self.api.push()
         
         # Assert
         self.assertFalse(result.success)
         self.assertIn("Authentication failed", result.message)
         self.assertNotIn("401", result.message)  # Технические детали скрыты
         self.assertNotIn("token", result.message.lower())
-    
-    def test_create_handles_network_error(self):
-        """create() возвращает user-friendly сообщение для сетевых ошибок."""
-        # Arrange
-        self.mock_adapter._check_exists.return_value = False
         
+        # Проверяем что _register_schema был вызван
+        self.mock_adapter._register_schema.assert_called_once_with(self.mock_schema)
+    
+    def test_push_handles_network_error(self):
+        """push() возвращает user-friendly сообщение для сетевых ошибок."""
+        # Arrange
         # Mock сетевой ошибки
         self.mock_adapter._register_schema.side_effect = Exception("Network connection timeout")
         
         # Act
-        result = self.api.create()
+        result = self.api.push()
         
         # Assert
         self.assertFalse(result.success)
         self.assertIn("Network error", result.message)
+        
+        # Проверяем что _register_schema был вызван
+        self.mock_adapter._register_schema.assert_called_once_with(self.mock_schema)
     
-    def test_create_handles_missing_schema(self):
-        """create() обрабатывает отсутствие схемы в реестре."""
+    def test_push_handles_missing_schema(self):
+        """push() обрабатывает отсутствие схемы в реестре."""
         # Arrange
         self.mock_registry.get_schema.return_value = None
         
         # Act
-        result = self.api.create()
+        result = self.api.push()
         
         # Assert
         self.assertFalse(result.success)
-        self.assertIn("Failed to create dataset", result.message)
+        self.assertIn("Failed to push dataset", result.message)
         self.assertIn("not found in registry", result.message)
     
     # ========== Тесты метода validate() ==========

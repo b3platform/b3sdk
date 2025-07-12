@@ -29,7 +29,7 @@ from b3sdk import B3Client
 from b3sdk._types.exceptions import (
     NetworkError,
     B3SDKException,
-    NotFoundError
+    ResourceNotFoundError
 )
 from tests import test_context
 
@@ -510,7 +510,7 @@ class TestCountPerformance(IntegrationTestBase):
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.ResourceNotFoundError",
         "unittest.mock.Mock",
         "unittest.mock.patch"
     ],

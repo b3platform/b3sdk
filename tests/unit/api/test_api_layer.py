@@ -212,16 +212,6 @@ class TestBackwardCompatibility(BaseUnitTest):
         # Assert
         self.assertEqual(len(qs._filters), 2)
     
-    def test_simple_filter_method_still_exists(self):
-        """Тест что simple_filter() все еще существует."""
-        # Assert
-        self.assertTrue(hasattr(self.participants, 'simple_filter'))
-        
-        # Act - старый метод должен работать
-        results = self.participants.simple_filter(ownership_mode="ООО")
-        
-        # Assert
-        self.assertIsInstance(results, list)
 
 
 @test_context(

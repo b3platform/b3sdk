@@ -246,7 +246,7 @@ class TestB3ClientDatasets(BaseUnitTest):
         self.assertIn("deprecated", str(context.exception),
                      "Ошибка должна указывать что параметр устарел")
     
-    def test_discover_datasets(self):
+    def test_get_available_schemas(self):
         """Тест обнаружения доступных datasets."""
         # Arrange
         mock_schemas = {
@@ -256,19 +256,19 @@ class TestB3ClientDatasets(BaseUnitTest):
         
         with patch('b3sdk.client.DatasetRegistry.discover_datasets', return_value=mock_schemas):
             # Act
-            schemas = self.client.discover_datasets()
+            schemas = self.client.get_available_schemas()
             
             # Assert
             self.assertEqual(len(schemas), 2)
             self.assertIn(TestDatasets.CAMERA.value, schemas)
             self.assertIn(TestDatasets.PARTICIPANTS.value, schemas)
     
-    def test_discover_datasets_handles_errors(self):
-        """Тест что discover_datasets возвращает пустой словарь при ошибках."""
+    def test_get_available_schemas_handles_errors(self):
+        """Тест что get_available_schemas возвращает пустой словарь при ошибках."""
         # Arrange
         with patch('b3sdk.client.DatasetRegistry.discover_datasets', side_effect=Exception("Test error")):
             # Act
-            schemas = self.client.discover_datasets()
+            schemas = self.client.get_available_schemas()
             
             # Assert
             self.assertEqual(schemas, {}, "При ошибке должен вернуться пустой словарь")
@@ -459,52 +459,9 @@ class TestB3ClientBulkOperations(BaseUnitTest):
         # Патчим client.dataset чтобы вернуть наш mock
         self.client.dataset = Mock(return_value=self.mock_repository)
     
-    def test_bulk_create_success(self):
-        """Тест успешного массового создания объектов."""
-        # Arrange
-        items = [
-            {"id": 1, "name": "Item 1"},
-            {"id": 2, "name": "Item 2"},
-            {"id": 3, "name": "Item 3"}
-        ]
-        
-        # Act
-        result = self.client.bulk_create(TestDatasets.TEST_DATASET.value, items)
-        
-        # Assert
-        self.assertEqual(result['total'], 3)
-        self.assertEqual(result['success_count'], 3)
-        self.assertEqual(result['error_count'], 0)
-        self.assertEqual(len(result['created_objects']), 3)
-        
-        # Проверяем что create был вызван для каждого элемента
-        self.assertEqual(self.mock_repository.create.call_count, 3)
+    # REMOVED: test_bulk_create_success - bulk_create is now on DatasetRepository, not B3Client
     
-    def test_bulk_create_with_partial_errors(self):
-        """Тест массового создания с частичными ошибками."""
-        # Arrange
-        items = [
-            {"id": 1, "name": "Item 1"},
-            {"id": 2, "name": "Item 2"},
-            {"id": 3, "name": "Item 3"}
-        ]
-        
-        # Настраиваем mock чтобы второй вызов вызывал ошибку
-        def create_side_effect(data):
-            if data.get("id") == 2:
-                raise Exception("Test error")
-            return {"id": data.get("id", 1), **data}
-        
-        self.mock_repository.create.side_effect = create_side_effect
-        
-        # Act
-        result = self.client.bulk_create(TestDatasets.TEST_DATASET.value, items)
-        
-        # Assert
-        self.assertEqual(result['total'], 3)
-        self.assertEqual(result['success_count'], 2, "Должно быть 2 успешных создания")
-        self.assertEqual(result['error_count'], 1, "Должна быть 1 ошибка")
-        self.assertEqual(len(result['created_objects']), 2)
+    # REMOVED: test_bulk_create_with_partial_errors - bulk_create is now on DatasetRepository, not B3Client
     
     def test_get_dataset_structure(self):
         """Тест получения структуры dataset с новой реализацией."""
@@ -717,14 +674,14 @@ class TestB3ClientTransportIntegration(BaseUnitTest):
     covers=[
         "b3sdk._types.exceptions.B3SDKException",
         "b3sdk._types.exceptions.ValidationError",
-        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.ResourceNotFoundError",
         "b3sdk._types.exceptions.PermissionDeniedError",
         "b3sdk._types.exceptions.NetworkError"
     ],
     depends_on=[
         "b3sdk._types.exceptions.B3SDKException",
         "b3sdk._types.exceptions.ValidationError",
-        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.ResourceNotFoundError",
         "b3sdk._types.exceptions.PermissionDeniedError",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.SchemaValidationError",
@@ -749,7 +706,7 @@ class TestB3SDKExceptions(BaseUnitTest):
         from b3sdk import (
             B3SDKException,
             ValidationError,
-            NotFoundError,
+            ResourceNotFoundError,
             PermissionDeniedError,
             NetworkError,
             SchemaValidationError,
@@ -777,10 +734,10 @@ class TestB3SDKExceptions(BaseUnitTest):
         self.assertEqual(error.validation_errors["name"], ["Field is required"])
     
     def test_not_found_error(self):
-        """Тест NotFoundError."""
+        """Тест ResourceNotFoundError."""
         # Arrange & Act
-        from b3sdk import NotFoundError
-        error = NotFoundError("User", "123")
+        from b3sdk import ResourceNotFoundError
+        error = ResourceNotFoundError("User", "123")
         
         # Assert
         self.assertIn("User", str(error))

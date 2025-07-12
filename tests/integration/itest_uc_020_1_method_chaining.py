@@ -87,7 +87,7 @@ class MethodChainingTestBase(unittest.TestCase):
                 timeout=cls.timeout
             )
             # Пробуем получить список датасетов
-            datasets = client.discover_datasets()
+            datasets = client.get_available_schemas()
             if not datasets:
                 raise unittest.SkipTest("На тестовом сервере нет доступных датасетов")
         except (NetworkError, AuthenticationError) as e:

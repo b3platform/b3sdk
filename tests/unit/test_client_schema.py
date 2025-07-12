@@ -168,7 +168,7 @@ class TestB3ClientSchemaIntegration(unittest.TestCase):
         )
         
         # Вызываем новый метод
-        schemas = client.discover_datasets()
+        schemas = client.get_available_schemas()
         
         # Проверяем результат
         self.assertEqual(schemas, mock_schemas)
@@ -186,7 +186,7 @@ class TestB3ClientSchemaIntegration(unittest.TestCase):
         )
         
         # Должен вернуть пустой словарь, а не упасть
-        schemas = client.discover_datasets()
+        schemas = client.get_available_schemas()
         
         self.assertEqual(schemas, {})
         self.mock_registry.discover_datasets.assert_called_once()

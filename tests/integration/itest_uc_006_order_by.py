@@ -62,7 +62,7 @@ from b3sdk._types.exceptions import (
     ValidationError,
     AuthenticationError,
     B3SDKException,
-    NotFoundError
+    ResourceNotFoundError
 )
 from tests import test_context
 
@@ -80,7 +80,7 @@ from tests import test_context
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.ResourceNotFoundError",
         "unittest.TestCase"
     ],
     patterns=["integration", "query-building"],
@@ -170,7 +170,7 @@ class BaseOrderByIntegrationTest(unittest.TestCase):
                 for data_id in self.created_data_ids:
                     try:
                         self.dataset.delete(data_id)
-                    except NotFoundError:
+                    except ResourceNotFoundError:
                         # Уже удалено - это нормально
                         pass
             except Exception as e:
@@ -276,7 +276,7 @@ class BaseOrderByIntegrationTest(unittest.TestCase):
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.ResourceNotFoundError"
     ],
     patterns=["integration", "query-building"],
     ai_hints={
@@ -442,7 +442,7 @@ class TestOrderBySingleField(BaseOrderByIntegrationTest):
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.ResourceNotFoundError"
     ],
     patterns=["integration", "query-building"],
     ai_hints={
@@ -587,7 +587,7 @@ class TestOrderByMultipleFields(BaseOrderByIntegrationTest):
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.ResourceNotFoundError"
     ],
     patterns=["integration", "query-building"],
     ai_hints={
@@ -687,7 +687,7 @@ class TestOrderByChaining(BaseOrderByIntegrationTest):
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.ResourceNotFoundError"
     ],
     patterns=["integration", "query-building", "validation", "error-handling"],
     ai_hints={
@@ -768,7 +768,7 @@ class TestOrderByValidation(BaseOrderByIntegrationTest):
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError"
+        "b3sdk._types.exceptions.ResourceNotFoundError"
     ],
     patterns=["integration", "query-building", "performance-testing"],
     ai_hints={

@@ -15,7 +15,7 @@ from tests.test_context import test_context
 
 @test_context(
     purpose="Unit тесты для platform property в DatasetRepository",
-    covers=["b3sdk._core.dataset_service.DatasetRepository.platform"],
+    covers=["b3sdk._core.dataset_service.DatasetRepository.b3platform"],
     depends_on=[
         "b3sdk._core.dataset_service.DatasetRepository",
         "b3sdk._core.platform.api.B3PlatformAPI",
@@ -61,8 +61,8 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
         """Platform property доступно в DatasetRepository."""
         # Assert
         self.assertTrue(
-            hasattr(self.dataset_repo, 'platform'),
-            "DatasetRepository должен иметь property platform"
+            hasattr(self.dataset_repo, 'b3platform'),
+            "DatasetRepository должен иметь property b3platform"
         )
     
     @test_context(

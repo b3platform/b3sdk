@@ -94,7 +94,7 @@ class B3PlatformAPI:
             
         except Exception as e:
             # Обработка неожиданных ошибок
-            logger.error(f"Failed to create dataset {self._dataset_code}: {e}")
+            logger.error(f"Failed to push dataset {self._dataset_code}: {e}")
             
             # Определяем user-friendly сообщение
             if "401" in str(e) or "unauthorized" in str(e).lower():
@@ -102,12 +102,12 @@ class B3PlatformAPI:
             elif "network" in str(e).lower() or "connection" in str(e).lower():
                 message = "Network error. Please check your connection"
             else:
-                message = f"Failed to create dataset: {self._sanitize_error_message(str(e))}"
+                message = f"Failed to push dataset: {self._sanitize_error_message(str(e))}"
             
             return PlatformOperationResult(
                 success=False,
                 message=message,
-                operation="create",
+                operation="push",
                 dataset_code=self._dataset_code
             )
     

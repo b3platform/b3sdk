@@ -78,7 +78,7 @@ class SpecialLookupsTestBase(unittest.TestCase):
                 timeout=cls.timeout
             )
             # Пробуем получить список датасетов
-            client.discover_datasets()
+            client.get_available_schemas()
         except (NetworkError, AuthenticationError) as e:
             raise unittest.SkipTest(f"Test server is not available: {e}")
     

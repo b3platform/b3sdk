@@ -675,12 +675,12 @@ class TestDatasetRepository(BaseUnitTest):
     def test_get_nonexistent_raises_error(self):
         """Тест получения несуществующей записи."""
         # Arrange
-        from b3sdk import NotFoundError
+        from b3sdk import ResourceNotFoundError
         
-        self.mock_transport.request.side_effect = NotFoundError("participants", 999999)
+        self.mock_transport.request.side_effect = ResourceNotFoundError("participants", 999999)
         
         # Act & Assert
-        with self.assertRaises(NotFoundError):
+        with self.assertRaises(ResourceNotFoundError):
             self.repository.get(999999)
     
     def test_update_record(self):
@@ -727,12 +727,12 @@ class TestDatasetRepository(BaseUnitTest):
     def test_delete_nonexistent_raises_error(self):
         """Тест удаления несуществующей записи."""
         # Arrange
-        from b3sdk import NotFoundError
+        from b3sdk import ResourceNotFoundError
         
-        self.mock_transport.request.side_effect = NotFoundError("participants", 999999)
+        self.mock_transport.request.side_effect = ResourceNotFoundError("participants", 999999)
         
         # Act & Assert
-        with self.assertRaises(NotFoundError):
+        with self.assertRaises(ResourceNotFoundError):
             self.repository.delete(999999)
     
     def test_list_with_pagination(self):

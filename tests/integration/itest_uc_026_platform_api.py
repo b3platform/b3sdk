@@ -825,13 +825,13 @@ class TestPlatformAPI(unittest.TestCase):
         dataset = self._get_test_dataset("test_b3sdk")
         
         # Мокаем ошибку в адаптере для проверки санитизации
-        original_check = dataset.platform._adapter._check_exists
+        original_check = dataset.b3platform._adapter._check_exists
         
         def mock_check_with_error(code):
             raise RuntimeError("Portal Builder API error: import_schema failed with traceback")
             
         try:
-            dataset.platform._adapter._check_exists = mock_check_with_error
+            dataset.b3platform._adapter._check_exists = mock_check_with_error
             exists = dataset.b3platform.exists()
             self.fail("Должна была быть ошибка")
         except RuntimeError as e:
@@ -842,7 +842,7 @@ class TestPlatformAPI(unittest.TestCase):
             self.assertIn("platform", error_msg.lower())  # Должно быть заменено
         finally:
             # Восстанавливаем оригинальный метод
-            dataset.platform._adapter._check_exists = original_check
+            dataset.b3platform._adapter._check_exists = original_check
     
     @unittest.skip("Сложно эмулировать сетевые ошибки в интеграционных тестах")
     def test_platform_network_error_handling(self):

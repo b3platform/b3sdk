@@ -67,7 +67,7 @@ from b3sdk._types.exceptions import (
     ValidationError,
     AuthenticationError,
     B3SDKException,
-    NotFoundError
+    ResourceNotFoundError
 )
 
 
@@ -81,7 +81,7 @@ from b3sdk._types.exceptions import (
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.AuthenticationError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.ResourceNotFoundError",
         "unittest.TestCase"
     ],
     patterns=["integration", "query-building", "performance-testing"],

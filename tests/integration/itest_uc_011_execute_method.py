@@ -33,7 +33,7 @@ from b3sdk._types.exceptions import (
     NetworkError, 
     B3SDKException,
     AuthenticationError,
-    NotFoundError,
+    ResourceNotFoundError,
     ValidationError
 )
 from tests.constants import TestDatasets
@@ -48,7 +48,7 @@ from tests import test_context
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.B3SDKException",
         "b3sdk._types.exceptions.AuthenticationError",
-        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.ResourceNotFoundError",
         "b3sdk._types.exceptions.ValidationError",
         "tests.constants.TestDatasets",
         "unittest.TestCase",

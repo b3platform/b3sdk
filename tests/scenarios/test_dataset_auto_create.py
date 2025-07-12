@@ -17,7 +17,7 @@ import os
 from unittest.mock import Mock, patch, MagicMock
 
 from b3sdk.client import B3Client
-from b3sdk._types.exceptions import NotFoundError
+from b3sdk._types.exceptions import ResourceNotFoundError
 from b3sdk._core.dataset_registry import DatasetRegistry
 
 
@@ -112,7 +112,7 @@ class TestDatasetAutoCreate(unittest.TestCase):
         # Act & Assert
         
         # Шаг 1: Попытка получить данные - ожидаем 404
-        with self.assertRaises(NotFoundError):
+        with self.assertRaises(ResourceNotFoundError):
             camera_dataset.all().execute()
         
         # Шаг 2: Создаем таблицу в платформе
@@ -178,14 +178,14 @@ class TestDatasetAutoCreate(unittest.TestCase):
         
         # Act & Assert
         # Проверяем что platform API доступен
-        self.assertIsNotNone(camera_dataset.platform)
+        self.assertIsNotNone(camera_dataset.b3platform)
         
         # Проверяем доступность platform API
-        platform = camera_dataset.platform
+        platform = camera_dataset.b3platform
         self.assertIsNotNone(platform)
         
         # Проверяем что повторный вызов возвращает тот же объект
-        platform2 = camera_dataset.platform
+        platform2 = camera_dataset.b3platform
         self.assertIs(platform, platform2)
     
     @patch('b3sdk._transport.http.HttpTransport.request')
@@ -196,7 +196,7 @@ class TestDatasetAutoCreate(unittest.TestCase):
             """Эмулируем поведение реального сервера."""
             if "wf__waste_site__camera" in url and method == "GET":
                 # Датасет не существует
-                raise NotFoundError("Dataset", "wf__waste_site__camera")
+                raise ResourceNotFoundError("Dataset", "wf__waste_site__camera")
             elif "portal-builder/check_existence" in url:
                 return {
                     'success': True,
@@ -236,7 +236,7 @@ class TestDatasetAutoCreate(unittest.TestCase):
         try:
             # Пытаемся получить данные
             results = camera_dataset.all().execute()
-        except NotFoundError:
+        except ResourceNotFoundError:
             # Датасет не существует - создаем
             print("Dataset not found, creating...")
             creation_result = camera_dataset.b3platform.push()

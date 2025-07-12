@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch, MagicMock
 from b3sdk._transport.http import HttpTransport
 from b3sdk import B3Client
 from b3sdk.utils.testing import expected_not_implemented
-from b3sdk._types.exceptions import NotFoundError
+from b3sdk._types.exceptions import ResourceNotFoundError
 from tests import test_context
 
 
@@ -226,7 +226,7 @@ class TestB3ClientMockControl(unittest.TestCase):
     covers=["b3sdk.utils.testing.expected_not_implemented"],
     depends_on=[
         "b3sdk.utils.testing.expected_not_implemented",
-        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.ResourceNotFoundError",
         "unittest.mock.Mock"
     ],
     patterns=["unit", "error-handling"],
@@ -244,7 +244,7 @@ class TestExpectedNotImplementedDecorator(unittest.TestCase):
         
         @expected_not_implemented("/api/v2/search/")
         def test_method(test_instance):
-            raise NotFoundError('Resource', '/api/v2/search/')
+            raise ResourceNotFoundError('Resource', '/api/v2/search/')
         
         # Создаем mock test instance с методом skipTest
         test_instance = Mock()
@@ -269,13 +269,13 @@ class TestExpectedNotImplementedDecorator(unittest.TestCase):
         
         @expected_not_implemented("/api/v2/search/")  
         def test_method(test_instance):
-            # NotFoundError для другого endpoint
-            raise NotFoundError('Resource', '/api/v1/other/')
+            # ResourceNotFoundError для другого endpoint
+            raise ResourceNotFoundError('Resource', '/api/v1/other/')
         
         test_instance = Mock()
         
         # Должен пробросить исключение
-        with self.assertRaises(NotFoundError):
+        with self.assertRaises(ResourceNotFoundError):
             test_method(test_instance)
     
     def test_propagates_non_404_errors(self):
@@ -296,7 +296,7 @@ class TestExpectedNotImplementedDecorator(unittest.TestCase):
         
         @expected_not_implemented("/api/v2/search/", "/api/v2/filter/")
         def test_method(test_instance):
-            raise NotFoundError('Resource', '/api/v2/filter/')
+            raise ResourceNotFoundError('Resource', '/api/v2/filter/')
         
         test_instance = Mock()
         skip_test_mock = Mock(side_effect=Exception("Test was skipped"))
@@ -319,7 +319,7 @@ class TestExpectedNotImplementedDecorator(unittest.TestCase):
         @expected_not_implemented("/api/v2/SEARCH/")
         def test_method(test_instance):
             # Ошибка с lowercase endpoint
-            raise NotFoundError('Resource', '/api/v2/search/')
+            raise ResourceNotFoundError('Resource', '/api/v2/search/')
         
         test_instance = Mock()
         skip_test_mock = Mock(side_effect=Exception("Test was skipped"))

@@ -29,7 +29,7 @@ from b3sdk import B3Client
 from b3sdk._types.exceptions import (
     NetworkError,
     B3SDKException,
-    NotFoundError
+    ResourceNotFoundError
 )
 
 
@@ -40,7 +40,7 @@ from b3sdk._types.exceptions import (
         "b3sdk.client.B3Client",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.NotFoundError",
+        "b3sdk._types.exceptions.ResourceNotFoundError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "unittest.TestCase"
