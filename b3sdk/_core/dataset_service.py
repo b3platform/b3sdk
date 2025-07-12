@@ -95,16 +95,6 @@ class DatasetRepository:
             )
         return self._b3platform_api
     
-    @property
-    def platform(self) -> 'B3PlatformAPI':
-        """DEPRECATED: Используйте b3platform вместо platform."""
-        import warnings
-        warnings.warn(
-            "dataset.platform deprecated, используйте dataset.b3platform",
-            DeprecationWarning,
-            stacklevel=2
-        )
-        return self.b3platform
     
     def create(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """
