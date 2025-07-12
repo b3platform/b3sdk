@@ -9,11 +9,11 @@ from .types import (
     ValidationResult
 )
 from .adapter import PortalBuilderAdapter
-from .api import DatasetPlatformAPI
+from .api import B3PlatformAPI
 
 __all__ = [
     "PlatformOperationResult",
     "ValidationError", 
     "ValidationResult",
-    "DatasetPlatformAPI"
+    "B3PlatformAPI"
 ]

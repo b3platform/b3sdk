@@ -54,7 +54,7 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
     
     @test_context(
         purpose="Проверка доступности platform property",
-        covers=["DatasetRepository.platform"],
+        covers=["DatasetRepository.b3platform"],
         patterns=["property_exists"]
     )
     def test_platform_property_exists(self):
@@ -67,7 +67,7 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
     
     @test_context(
         purpose="Проверка типа возвращаемого значения",
-        covers=["DatasetRepository.platform"],
+        covers=["DatasetRepository.b3platform"],
         patterns=["return_type"]
     )
     def test_platform_property_returns_correct_type(self):
@@ -75,7 +75,7 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
         from b3sdk._core.platform.api import DatasetPlatformAPI
         
         # Act
-        platform = self.dataset_repo.platform
+        platform = self.dataset_repo.b3platform
         
         # Assert
         self.assertIsInstance(
@@ -86,7 +86,7 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
     
     @test_context(
         purpose="Проверка lazy loading механизма",
-        covers=["DatasetRepository.platform"],
+        covers=["DatasetRepository.b3platform"],
         patterns=["lazy_loading"]
     )
     def test_platform_property_is_lazy_loaded(self):
@@ -98,7 +98,7 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
         )
         
         # Act - первое обращение
-        platform = self.dataset_repo.platform
+        platform = self.dataset_repo.b3platform
         
         # Assert - после обращения _platform_api создан
         self.assertIsNotNone(
@@ -108,14 +108,14 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
     
     @test_context(
         purpose="Проверка кеширования экземпляра",
-        covers=["DatasetRepository.platform"],
+        covers=["DatasetRepository.b3platform"],
         patterns=["caching", "singleton"]
     )
     def test_platform_property_returns_same_instance(self):
         """Повторные обращения возвращают тот же экземпляр."""
         # Act
-        platform1 = self.dataset_repo.platform
-        platform2 = self.dataset_repo.platform
+        platform1 = self.dataset_repo.b3platform
+        platform2 = self.dataset_repo.b3platform
         
         # Assert
         self.assertIs(

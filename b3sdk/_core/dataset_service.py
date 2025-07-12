@@ -57,7 +57,7 @@ class DatasetRepository:
         self._schema = schema
         # Model name всегда берем из схемы
         self.model_name = schema.model_code
-        self._platform_api = None  # Lazy initialization
+        self._b3platform_api = None  # Lazy initialization
     
     @property
     def full_dataset_code(self) -> str:
@@ -70,15 +70,15 @@ class DatasetRepository:
         return f"{self._prefix}{self.model_name}__{self.dataset_code}"
     
     @property
-    def platform(self) -> 'DatasetPlatformAPI':
+    def b3platform(self) -> 'B3PlatformAPI':
         """
-        Lazy initialization платформенного API.
+        Доступ к API операций с Платформой Big3.
         
         Returns:
-            DatasetPlatformAPI для операций с платформой
+            B3PlatformAPI для операций с платформой
         """
-        if self._platform_api is None:
-            from b3sdk._core.platform import DatasetPlatformAPI, PortalBuilderAdapter
+        if self._b3platform_api is None:
+            from b3sdk._core.platform import B3PlatformAPI, PortalBuilderAdapter
             from b3sdk._core.dataset_registry import DatasetRegistry
             
             # Создаем адаптер для Portal Builder
@@ -88,12 +88,23 @@ class DatasetRepository:
             )
             
             # Создаем platform API
-            self._platform_api = DatasetPlatformAPI(
+            self._b3platform_api = B3PlatformAPI(
                 adapter=adapter,
                 dataset_registry=DatasetRegistry,
                 dataset_code=self.dataset_code
             )
-        return self._platform_api
+        return self._b3platform_api
+    
+    @property
+    def platform(self) -> 'B3PlatformAPI':
+        """DEPRECATED: Используйте b3platform вместо platform."""
+        import warnings
+        warnings.warn(
+            "dataset.platform deprecated, используйте dataset.b3platform",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.b3platform
     
     def create(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """

@@ -116,7 +116,7 @@ class TestDatasetAutoCreate(unittest.TestCase):
             camera_dataset.all().execute()
         
         # Шаг 2: Создаем таблицу в платформе
-        result = camera_dataset.platform.create()
+        result = camera_dataset.b3platform.push()
         self.assertTrue(result["success"])
         self.assertEqual(result["created"], ["camera"])
         self.assertEqual(result["updated"], [])
@@ -147,7 +147,7 @@ class TestDatasetAutoCreate(unittest.TestCase):
         
         # Act
         # Проверяем что датасет существует
-        exists = camera_dataset.platform.exists()
+        exists = camera_dataset.b3platform.exists()
         
         # Assert
         self.assertTrue(exists)
@@ -166,7 +166,7 @@ class TestDatasetAutoCreate(unittest.TestCase):
         
         # Act & Assert
         with self.assertRaises(Exception) as context:
-            camera_dataset.platform.create()
+            camera_dataset.b3platform.push()
         
         self.assertIn("schema file not found", str(context.exception).lower())
     
@@ -239,7 +239,7 @@ class TestDatasetAutoCreate(unittest.TestCase):
         except NotFoundError:
             # Датасет не существует - создаем
             print("Dataset not found, creating...")
-            creation_result = camera_dataset.platform.create()
+            creation_result = camera_dataset.b3platform.push()
             print(f"Dataset created: {creation_result}")
             
             # Теперь получаем данные

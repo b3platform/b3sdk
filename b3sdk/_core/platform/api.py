@@ -1,9 +1,9 @@
 """
-DatasetPlatformAPI - публичное API для операций с платформой Portal Builder.
+B3PlatformAPI - публичное API для операций с платформой Big3.
 
 Архитектурное решение:
 - Единственная публичная точка входа для операций с платформой
-- Только 3 публичных метода: exists(), create(), validate()
+- Только 3 публичных метода: exists(), push(), validate()
 - Полная инкапсуляция технических деталей Portal Builder
 - User-friendly сообщения без технических подробностей
 
@@ -28,24 +28,24 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class DatasetPlatformAPI:
-    """API для операций с датасетами на уровне платформы.
+class B3PlatformAPI:
+    """API для операций с датасетами на уровне платформы Big3.
     
     Предоставляет простой интерфейс для проверки существования,
-    создания и валидации датасетов в Portal Builder.
+    отправки и валидации датасетов в Portal Builder.
     
     Example:
         # Проверка существования
-        if dataset.platform.exists():
+        if dataset.b3platform.exists():
             print("Dataset already exists")
         
-        # Создание датасета
-        result = dataset.platform.create()
+        # Отправка датасета на платформу
+        result = dataset.b3platform.push()
         if result.success:
             print(result.message)
         
         # Валидация схемы
-        validation = dataset.platform.validate()
+        validation = dataset.b3platform.validate()
         if not validation.is_valid:
             print(validation.get_error_summary())
     """
@@ -83,8 +83,8 @@ class DatasetPlatformAPI:
             logger.error(f"Failed to check existence: {e}")
             raise RuntimeError("Failed to check dataset existence in platform")
     
-    def create(self) -> PlatformOperationResult:
-        """Создать датасет в платформе (идемпотентная операция)."""
+    def push(self) -> PlatformOperationResult:
+        """Отправить схему датасета на Платформу Big3 (идемпотентная операция)."""
         try:
             schema = self._get_schema()
             
@@ -110,6 +110,16 @@ class DatasetPlatformAPI:
                 operation="create",
                 dataset_code=self._dataset_code
             )
+    
+    def create(self) -> PlatformOperationResult:
+        """DEPRECATED: Используйте push() вместо create()."""
+        import warnings
+        warnings.warn(
+            "b3platform.create() deprecated, используйте b3platform.push()",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.push()
     
     def validate(self) -> ValidationResult:
         """Валидировать схему датасета без создания.

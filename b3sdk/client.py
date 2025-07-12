@@ -156,15 +156,15 @@ class B3Client:
             >>> dataset = client.dataset("users")
             >>> 
             >>> # Проверить существование в платформе
-            >>> if dataset.platform.exists():
+            >>> if dataset.b3platform.exists():
             ...     print("Dataset exists in platform")
             >>> 
-            >>> # Создать датасет в платформе (идемпотентно)
-            >>> result = dataset.platform.create()
+            >>> # Отправить схему датасета на платформу (идемпотентно)
+            >>> result = dataset.b3platform.push()
             >>> print(result.message)
             >>> 
             >>> # Валидировать схему датасета
-            >>> validation = dataset.platform.validate()
+            >>> validation = dataset.b3platform.validate()
             >>> if not validation.is_valid:
             ...     for error in validation.errors:
             ...         print(f"{error.field}: {error.message}")

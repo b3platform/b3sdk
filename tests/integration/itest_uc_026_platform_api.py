@@ -1,8 +1,8 @@
 """
 Интеграционные тесты для UC-026: Platform API для работы с Portal Builder.
 
-Тестирует взаимодействие с Portal Builder через DatasetPlatformAPI.
-Проверяет все публичные методы: exists(), create(), validate().
+Тестирует взаимодействие с Portal Builder через B3PlatformAPI.
+Проверяет все публичные методы: exists(), push(), validate().
 
 Архитектурное решение:
 - TDD подход - тесты как спецификация API
@@ -21,7 +21,7 @@ from tests.test_context import test_context
 @test_context(
     purpose="Интеграционное тестирование Platform API для Portal Builder",
     covers=[
-        "b3sdk._core.platform.api.DatasetPlatformAPI",
+        "b3sdk._core.platform.api.B3PlatformAPI",
         "b3sdk._core.platform.adapter.PortalBuilderAdapter",
         "b3sdk._core.platform.types"
     ],
@@ -41,10 +41,10 @@ from tests.test_context import test_context
 )
 class TestPlatformAPI(unittest.TestCase):
     """
-    Интеграционные тесты для DatasetPlatformAPI.
+    Интеграционные тесты для B3PlatformAPI.
     
     Проверяет:
-    - Публичный контракт API (exists, create, validate)
+    - Публичный контракт API (exists, push, validate)
     - Идемпотентность операций
     - Обработку ошибок
     - User-friendly сообщения
@@ -511,14 +511,14 @@ class TestPlatformAPI(unittest.TestCase):
             dataset = self.client.dataset(unique_code)
             
             # Сначала создаем датасет чтобы он точно существовал
-            create_result = dataset.platform.create()
+            create_result = dataset.b3platform.push()
             self.assertTrue(create_result.success, f"Не удалось создать датасет: {create_result.message}")
             
             # Сбрасываем кеш для синхронизации данных между Portal Builder и универсальным API
             self._wait_for_sync()
             
             # Act - проверяем существование
-            result = dataset.platform.exists()
+            result = dataset.b3platform.exists()
             
             # Assert
             self.assertTrue(result, f"exists() должен вернуть True для созданного датасета {unique_code}")
@@ -544,7 +544,7 @@ class TestPlatformAPI(unittest.TestCase):
             dataset = self.client.dataset(non_existent_code)
             
             # Act - проверяем существование через публичный API
-            result = dataset.platform.exists()
+            result = dataset.b3platform.exists()
         
         # Assert
         self.assertFalse(result, f"exists() должен вернуть False для несуществующего датасета {non_existent_code}")
@@ -586,7 +586,7 @@ class TestPlatformAPI(unittest.TestCase):
             # Не нужно ждать - сброс кеша выполняется в _delete_dataset_via_universal_api
             
             # Act - реальное создание датасета
-            result = dataset.platform.create()
+            result = dataset.b3platform.push()
             
             # Assert
             self.assertIsInstance(result, self.PlatformOperationResult)
@@ -597,7 +597,7 @@ class TestPlatformAPI(unittest.TestCase):
             self._wait_for_sync()
             
             # Проверяем что датасет действительно создан
-            exists = dataset.platform.exists()
+            exists = dataset.b3platform.exists()
             self.assertTrue(exists, "Датасет должен существовать после создания")
             
             # Cleanup - удаляем созданный датасет
@@ -614,11 +614,11 @@ class TestPlatformAPI(unittest.TestCase):
             dataset = self.client.dataset(unique_code)
             
             # Сначала создаем датасет
-            first_result = dataset.platform.create()
+            first_result = dataset.b3platform.push()
             self.assertTrue(first_result.success, "Первое создание должно быть успешным")
             
             # Act - повторное создание того же датасета  
-            result = dataset.platform.create()
+            result = dataset.b3platform.push()
             
             # Assert
             self.assertIsInstance(result, self.PlatformOperationResult)
@@ -667,7 +667,7 @@ class TestPlatformAPI(unittest.TestCase):
             dataset = self.client.dataset(test_code)
             
             # Act - создаем датасет
-            result = dataset.platform.create()
+            result = dataset.b3platform.push()
         
         # Assert - операция должна быть успешной
         # Системные статусы не должны вызывать конфликт
@@ -690,7 +690,7 @@ class TestPlatformAPI(unittest.TestCase):
             dataset = self.client.dataset(test_code)
             
             # Act - пытаемся создать датасет с невалидной схемой
-            result = dataset.platform.create()
+            result = dataset.b3platform.push()
         
         # Assert - операция должна провалиться
         self.assertIsInstance(result, self.PlatformOperationResult)
@@ -717,7 +717,7 @@ class TestPlatformAPI(unittest.TestCase):
             dataset = self.client.dataset(unique_code)
             
             # Act - реальная валидация
-            result = dataset.platform.validate()
+            result = dataset.b3platform.validate()
             
             # Assert
             self.assertIsInstance(result, self.ValidationResult)
@@ -735,7 +735,7 @@ class TestPlatformAPI(unittest.TestCase):
             dataset = self.client.dataset(unique_code)
             
             # Сначала создаем датасет
-            create_result = dataset.platform.create()
+            create_result = dataset.b3platform.push()
             
             # Убеждаемся что датасет создан
             if not create_result.success:
@@ -745,7 +745,7 @@ class TestPlatformAPI(unittest.TestCase):
             self._wait_for_sync()
             
             # Act - валидируем уже существующий датасет
-            validation_result = dataset.platform.validate()
+            validation_result = dataset.b3platform.validate()
             
             # Assert
             self.assertIsInstance(validation_result, self.ValidationResult)
@@ -779,7 +779,7 @@ class TestPlatformAPI(unittest.TestCase):
             dataset = self.client.dataset(test_code)
             
             # Act - валидируем невалидную схему
-            result = dataset.platform.validate()
+            result = dataset.b3platform.validate()
         
         # Assert
         self.assertIsInstance(result, self.ValidationResult)
@@ -832,7 +832,7 @@ class TestPlatformAPI(unittest.TestCase):
             
         try:
             dataset.platform._adapter._check_exists = mock_check_with_error
-            exists = dataset.platform.exists()
+            exists = dataset.b3platform.exists()
             self.fail("Должна была быть ошибка")
         except RuntimeError as e:
             # Проверяем санитизацию
@@ -866,7 +866,7 @@ class TestPlatformAPI(unittest.TestCase):
             # Act - пытаемся создать датасет (используем существующую схему test_b3sdk)
             # create() вызовет ошибку быстрее чем exists() с fallback
             dataset = bad_client.dataset("test_b3sdk")
-            result = dataset.platform.create()
+            result = dataset.b3platform.push()
             
             # Assert - проверяем что получили корректное сообщение об ошибке
             self.assertFalse(result.success)
@@ -888,7 +888,7 @@ class TestPlatformAPI(unittest.TestCase):
         dataset = self._get_test_dataset("test_b3sdk")
         
         # Act - используем реальный API
-        result = dataset.platform.create()
+        result = dataset.b3platform.push()
         
         # Assert - попытка изменить должна вызвать ошибку
         with self.assertRaises((AttributeError, TypeError, dataclasses.FrozenInstanceError), 
@@ -911,7 +911,7 @@ class TestPlatformAPI(unittest.TestCase):
         dataset = self._get_test_dataset("test_b3sdk")
         
         # Act - проверяем что exists работает в любом случае
-        result = dataset.platform.exists()
+        result = dataset.b3platform.exists()
         
         # Assert - результат должен быть boolean независимо от используемого API
         self.assertIsInstance(result, bool, "exists() должен возвращать boolean")
@@ -931,7 +931,7 @@ class TestPlatformAPI(unittest.TestCase):
             dataset = self.client.dataset(unique_code)
             
             # Создаем тестовый датасет
-            create_result = dataset.platform.create()
+            create_result = dataset.b3platform.push()
             self.assertTrue(create_result.success, f"Не удалось создать датасет: {create_result.message}")
             
             # Act - делаем запрос к универсальному endpoint через транспорт B3SDK

@@ -1,8 +1,8 @@
 """
-Тесты для DatasetPlatformAPI.
+Тесты для B3PlatformAPI.
 
 Проверяем:
-- Метод create() для создания таблицы в платформе
+- Метод push() для отправки схемы на платформу
 - Автоматический поиск и загрузка схемы
 - Обработка legacy формата
 - Обработка ошибок
@@ -12,12 +12,12 @@ import json
 import os
 from unittest.mock import Mock, patch, mock_open, PropertyMock
 
-from b3sdk._core.platform import DatasetPlatformAPI
+from b3sdk._core.platform import B3PlatformAPI
 from b3sdk._types.exceptions import SchemaNotFoundError, SchemaValidationError
 
 
-@unittest.skip("Тесты устарели после рефакторинга DatasetPlatformAPI")
-class TestDatasetPlatformAPI(unittest.TestCase):
+@unittest.skip("Тесты устарели после рефакторинга B3PlatformAPI")
+class TestB3PlatformAPI(unittest.TestCase):
     """Тесты для платформенного API датасетов."""
     
     def setUp(self):
