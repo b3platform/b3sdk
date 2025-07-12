@@ -568,7 +568,7 @@ class TestQueryBuilderBasics(unittest.TestCase):
     def setUp(self):
         """Настройка тестового окружения."""
         self.transport = MockHttpTransport()
-        self.territories = MockDatasetRepositoryWithQuery("territories", self.transport)
+        self.camera = MockDatasetRepositoryWithQuery("camera", self.transport)
     
     def test_f_object_equality(self):
         """Тест создания выражения равенства через F-объект."""
@@ -667,11 +667,11 @@ class TestQuerySetChaining(unittest.TestCase):
     def setUp(self):
         """Настройка тестового окружения."""
         self.transport = MockHttpTransport()
-        self.territories = MockDatasetRepositoryWithQuery("territories", self.transport)
+        self.camera = MockDatasetRepositoryWithQuery("camera", self.transport)
     
     def test_queryset_immutability(self):
         """Тест неизменяемости QuerySet при цепочке вызовов."""
-        qs1 = self.territories.filter(F("type") == "city")
+        qs1 = self.camera.filter(F("type") == "city")
         qs2 = qs1.filter(F("population") > 1000000)
         
         # Проверка, что это разные объекты
@@ -683,7 +683,7 @@ class TestQuerySetChaining(unittest.TestCase):
     
     def test_queryset_filter_chaining(self):
         """Тест цепочки фильтров."""
-        qs = self.territories \
+        qs = self.camera \
             .filter(F("type") == "city") \
             .filter(F("population") > 1000000) \
             .filter(F("attrs_vals.federal_district") == "ЦФО")
@@ -700,7 +700,7 @@ class TestQuerySetChaining(unittest.TestCase):
     
     def test_queryset_field_selection(self):
         """Тест выборки определенных полей."""
-        qs = self.territories.filter(F("type") == "city").only("id", "name", "population")
+        qs = self.camera.filter(F("type") == "city").only("id", "name", "population")
         
         params = qs._build_params()
         self.assertIn('query', params)
@@ -708,7 +708,7 @@ class TestQuerySetChaining(unittest.TestCase):
     
     def test_queryset_ordering(self):
         """Тест сортировки результатов."""
-        qs = self.territories \
+        qs = self.camera \
             .filter(F("type") == "city") \
             .order_by("-population", "name")
         
@@ -718,7 +718,7 @@ class TestQuerySetChaining(unittest.TestCase):
     
     def test_queryset_pagination(self):
         """Тест пагинации."""
-        qs = self.territories \
+        qs = self.camera \
             .filter(F("type") == "city") \
             .limit(10) \
             .offset(20)
@@ -731,7 +731,7 @@ class TestQuerySetChaining(unittest.TestCase):
     
     def test_queryset_search(self):
         """Тест текстового поиска."""
-        qs = self.territories.search("Новосибирск").limit(10)
+        qs = self.camera.search("Новосибирск").limit(10)
         
         params = qs._build_params()
         self.assertIn('search', params)
@@ -741,7 +741,7 @@ class TestQuerySetChaining(unittest.TestCase):
     
     def test_queryset_exclude(self):
         """Тест исключающих фильтров."""
-        qs = self.territories \
+        qs = self.camera \
             .filter(F("type") == "city") \
             .exclude(F("is_deleted") == True)
         
@@ -772,22 +772,22 @@ class TestQuerySetExecution(unittest.TestCase):
     def setUp(self):
         """Настройка тестового окружения."""
         self.transport = MockHttpTransport()
-        self.territories = MockDatasetRepositoryWithQuery("territories", self.transport)
+        self.camera = MockDatasetRepositoryWithQuery("camera", self.transport)
         
         # Тестовые данные
-        self.test_territories = create_test_dataset_items(20, 'territory')
+        self.test_camera = create_test_dataset_items(20, 'camera')
     
     def test_queryset_execute_with_results(self):
         """Тест выполнения запроса с получением результатов."""
         # Подготовка ответа
         self.transport.set_response(
             MockTransportFactory.create_success_response({
-                'results': self.test_territories[:5]
+                'results': self.test_camera[:5]
             })
         )
         
         # Выполнение запроса
-        results = self.territories \
+        results = self.camera \
             .filter(F("type") == "city") \
             .filter(F("population") > 1000000) \
             .only("id", "name", "population") \
@@ -813,11 +813,11 @@ class TestQuerySetExecution(unittest.TestCase):
         # Подготовка ответа - есть результаты
         self.transport.set_response(
             MockTransportFactory.create_success_response({
-                'results': [self.test_territories[0]]
+                'results': [self.test_camera[0]]
             })
         )
         
-        exists = self.territories.filter(F("population") > 10000000).exists()
+        exists = self.camera.filter(F("population") > 10000000).exists()
         
         self.assertTrue(exists)
         
@@ -832,7 +832,7 @@ class TestQuerySetExecution(unittest.TestCase):
             MockTransportFactory.create_success_response({'count': 42})
         )
         
-        count = self.territories.filter(F("type") == "city").count()
+        count = self.camera.filter(F("type") == "city").count()
         
         self.assertEqual(count, 42)
         
@@ -848,7 +848,7 @@ class TestQuerySetExecution(unittest.TestCase):
             MockTransportFactory.create_success_response({'results': []})
         )
         
-        results = self.territories.filter(F("population") > 100000000).execute()
+        results = self.camera.filter(F("population") > 100000000).execute()
         
         self.assertEqual(len(results), 0)
         self.assertIsInstance(results, list)
@@ -874,7 +874,7 @@ class TestQueryBuilderErrorHandling(unittest.TestCase):
     def setUp(self):
         """Настройка тестового окружения."""
         self.transport = MockHttpTransport()
-        self.territories = MockDatasetRepositoryWithQuery("territories", self.transport)
+        self.camera = MockDatasetRepositoryWithQuery("camera", self.transport)
     
     def test_field_error_handling(self):
         """Тест обработки ошибки несуществующего поля."""
@@ -888,7 +888,7 @@ class TestQueryBuilderErrorHandling(unittest.TestCase):
         self.transport.set_response(error_response)
         
         with self.assertRaises(FieldError) as context:
-            self.territories.filter(F("unknown_field") == "value").execute()
+            self.camera.filter(F("unknown_field") == "value").execute()
         
         self.assertEqual(context.exception.field, 'unknown_field')
         self.assertIn('name', context.exception.available_fields)
@@ -906,7 +906,7 @@ class TestQueryBuilderErrorHandling(unittest.TestCase):
         
         with self.assertRaises(QueryError) as context:
             # Попытка выполнить некорректный запрос
-            self.territories.filter(F("field") == "").execute()
+            self.camera.filter(F("field") == "").execute()
         
         self.assertEqual(context.exception.message, 'Invalid filter expression')
         self.assertEqual(context.exception.problematic_expression, 'data.invalid_syntax ==')
@@ -932,7 +932,7 @@ class TestComplexQueryScenarios(unittest.TestCase):
     def setUp(self):
         """Настройка тестового окружения."""
         self.transport = MockHttpTransport()
-        self.territories = MockDatasetRepositoryWithQuery("territories", self.transport)
+        self.camera = MockDatasetRepositoryWithQuery("camera", self.transport)
         
         # Подготовка тестовых данных
         self.moscow_data = {
@@ -968,7 +968,7 @@ class TestComplexQueryScenarios(unittest.TestCase):
         )
         
         # Выполнение сложного запроса
-        query_results = self.territories \
+        query_results = self.camera \
             .filter(
                 (F("type") == "city") &
                 (F("population") > 500000) &
@@ -1002,7 +1002,7 @@ class TestComplexQueryScenarios(unittest.TestCase):
         )
         
         # Запрос с доступом к вложенным полям
-        results = self.territories \
+        results = self.camera \
             .filter(F("attrs_vals.coordinates.lat") > 55.0) \
             .filter(F("attrs_vals.coordinates.lon") > 30.0) \
             .execute()
@@ -1022,7 +1022,7 @@ class TestComplexQueryScenarios(unittest.TestCase):
         )
         
         # Запрос с фильтрами и поиском
-        results = self.territories \
+        results = self.camera \
             .filter(F("type") == "city") \
             .filter(F("population") > 1000000) \
             .search("Москва") \
@@ -1051,7 +1051,7 @@ class TestComplexQueryScenarios(unittest.TestCase):
         )
         
         # Запрос с исключениями
-        results = self.territories \
+        results = self.camera \
             .filter(F("type") == "city") \
             .exclude(F("attrs_vals.is_capital") == True) \
             .exclude(F("population") < 1000000) \

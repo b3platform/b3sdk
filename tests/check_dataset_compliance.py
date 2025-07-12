@@ -92,7 +92,7 @@ class ComplianceChecker:
         
         # Известные датасеты
         known_datasets = [
-            'waste_site', 'participant', 'territories', 'products', 
+            'waste_site', 'participant', 'camera', 'products', 
             'employees', 'regions', 'contacts', 'orders'
         ]
         

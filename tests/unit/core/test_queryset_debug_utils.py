@@ -33,7 +33,7 @@ class TestQuerySetDebugUtils(unittest.TestCase):
         """Подготовка тестового окружения."""
         self.transport = Mock()
         self.transport.request.return_value = {"success": True, "json": {"results": []}}
-        self.qs = QuerySet("wf__territories__territory", self.transport)
+        self.qs = QuerySet("wf__camera__camera", self.transport)
     
     # ========== БАЗОВЫЕ ТЕСТЫ TO_PARAMS ==========
     
@@ -135,7 +135,7 @@ class TestQuerySetDebugUtils(unittest.TestCase):
         """to_url() для базовых сценариев."""
         test_cases = [
             # (описание, queryset, проверка URL)
-            ("пустой запрос", self.qs, "/api/wf__territories__territory/"),
+            ("пустой запрос", self.qs, "/api/wf__camera__camera/"),
             ("простой фильтр", self.qs.filter(type="city"), "?type=city"),
             ("множественные параметры", self.qs.filter(type="city").limit(10), ["type=city", "limit=10"]),
         ]
@@ -218,7 +218,7 @@ class TestQuerySetDebugUtils(unittest.TestCase):
         query.execute()
         self.transport.request.assert_called_with(
             'GET',
-            '/api/wf__territories__territory/',
+            '/api/wf__camera__camera/',
             params={'type': 'city'}
         )
 

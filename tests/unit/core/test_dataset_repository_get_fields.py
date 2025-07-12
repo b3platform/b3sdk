@@ -32,9 +32,9 @@ class TestDatasetRepositoryGetFields(unittest.TestCase):
         """Подготовка тестового окружения."""
         self.transport = Mock()
         self.schema = Mock()
-        self.schema.model_code = "territories"
-        self.schema.dataset_code = "territories"
-        self.schema.dataset_name = "Территории"
+        self.schema.model_code = "camera"
+        self.schema.dataset_code = "camera"
+        self.schema.dataset_name = "Камеры"
         
     def test_get_fields_returns_dict_with_field_info(self):
         """Метод должен возвращать словарь с информацией о полях."""
@@ -78,7 +78,7 @@ class TestDatasetRepositoryGetFields(unittest.TestCase):
         ]
         self.schema.get_fields.return_value = fields
         
-        repo = DatasetRepository("territories", self.transport, self.schema)
+        repo = DatasetRepository("camera", self.transport, self.schema)
         
         # Act
         result = repo.get_fields()
@@ -120,7 +120,7 @@ class TestDatasetRepositoryGetFields(unittest.TestCase):
         ]
         self.schema.get_fields.return_value = fields
         
-        repo = DatasetRepository("territories", self.transport, self.schema)
+        repo = DatasetRepository("camera", self.transport, self.schema)
         
         # Act
         result = repo.get_fields()
@@ -162,7 +162,7 @@ class TestDatasetRepositoryGetFields(unittest.TestCase):
         ]
         self.schema.get_fields.return_value = fields
         
-        repo = DatasetRepository("territories", self.transport, self.schema)
+        repo = DatasetRepository("camera", self.transport, self.schema)
         
         # Act
         result = repo.get_fields()
@@ -202,7 +202,7 @@ class TestDatasetRepositoryGetFields(unittest.TestCase):
         ]
         self.schema.get_fields.return_value = fields
         
-        repo = DatasetRepository("territories", self.transport, self.schema)
+        repo = DatasetRepository("camera", self.transport, self.schema)
         
         # Act & Assert - не должно упасть при обработке
         try:

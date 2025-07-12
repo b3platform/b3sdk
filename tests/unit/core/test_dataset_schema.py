@@ -38,10 +38,10 @@ class TestDatasetSchemaParsing(unittest.TestCase):
     def setUp(self):
         """Создаем базовую валидную схему для тестов."""
         self.valid_schema = {
-            "model": "territories",
+            "model": "camera",
             "datasets": [{
-                "code": "territories",
-                "name": "Территории",
+                "code": "camera",
+                "name": "Камеры",
                 "attributes": [
                     {
                         "code": "name",
@@ -69,11 +69,11 @@ class TestDatasetSchemaParsing(unittest.TestCase):
     def test_create_schema_with_valid_dict(self):
         """DatasetSchema создается с валидным словарем."""
         # Act
-        schema = DatasetSchema(self.valid_schema, "territories")
+        schema = DatasetSchema(self.valid_schema, "camera")
         
         # Assert
         self.assertIsInstance(schema, DatasetSchema)
-        self.assertEqual(schema.model_code, "territories")
+        self.assertEqual(schema.model_code, "camera")
     
     def test_schema_without_model_uses_docitem_default(self):
         """Схема без поля model использует 'docitem' по умолчанию (ADR-012)."""
@@ -98,12 +98,12 @@ class TestDatasetSchemaParsing(unittest.TestCase):
     def test_schema_properties_return_correct_values(self):
         """Properties схемы возвращают правильные значения."""
         # Arrange
-        schema = DatasetSchema(self.valid_schema, "territories")
+        schema = DatasetSchema(self.valid_schema, "camera")
         
         # Act & Assert
-        self.assertEqual(schema.model_code, "territories")
-        self.assertEqual(schema.dataset_code, "territories")
-        self.assertEqual(schema.dataset_name, "Территории")
+        self.assertEqual(schema.model_code, "camera")
+        self.assertEqual(schema.dataset_code, "camera")
+        self.assertEqual(schema.dataset_name, "Камеры")
     
     def test_schema_with_multiple_datasets_finds_correct_one(self):
         """Схема с несколькими датасетами находит правильный по model коду."""
@@ -169,20 +169,20 @@ class TestDatasetSchemaErrors(unittest.TestCase):
         """Схема без датасета с нужным кодом вызывает ValueError."""
         # Arrange
         schema_dict = {
-            "model": "territories",
+            "model": "camera",
             "datasets": [{
                 "code": "other_dataset",  # Не совпадает с model
                 "name": "Другой датасет",
                 "attributes": []
             }]
         }
-        schema = DatasetSchema(schema_dict, "territories")
+        schema = DatasetSchema(schema_dict, "camera")
         
         # Act & Assert
         with self.assertRaises(ValueError) as ctx:
             schema.get_fields()
         
-        self.assertIn("Dataset with code 'territories' not found", 
+        self.assertIn("Dataset with code 'camera' not found", 
                      str(ctx.exception))
     
     def test_empty_datasets_array_raises_error(self):

@@ -45,7 +45,7 @@ class TestDatasets(str, Enum):
     NONEXISTENT = "nonexistent"  # для тестов с несуществующими датасетами
     
     # Legacy названия (deprecated)
-    TERRITORIES = "territories"  # использовать REGIONS
+    CAMERA = "camera"  # новый датасет
     PRODUCTS = "products"  # нет в реальных схемах
     DOCITEM = "docitem"  # значение по умолчанию
 
@@ -59,7 +59,6 @@ SCHEMA_PATHS: Final = {
 
 # Deprecated предупреждения
 DEPRECATED_DATASETS: Final = {
-    "territories": "Используйте TestDatasets.REGIONS вместо 'territories'",
     "products": "Dataset 'products' не существует в реальных схемах",
     "docitem": "Используйте явное указание dataset_code вместо значения по умолчанию"
 }

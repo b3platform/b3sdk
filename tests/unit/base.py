@@ -138,7 +138,7 @@ class BaseUnitTest(unittest.TestCase):
         forbidden_patterns = [
             ('"waste_site"', 'Используйте TestDatasets.WASTE_SITE'),
             ('"participant"', 'Используйте TestDatasets.PARTICIPANT'),
-            ('"territories"', 'Используйте TestDatasets.TERRITORIES'),
+            ('"camera"', 'Используйте TestDatasets.CAMERA'),
             ('"products"', 'Используйте TestDatasets.PRODUCTS'),
             ('"test_model"', 'Используйте TestDatasets.TEST_MODEL'),
             ('"test_dataset"', 'Используйте TestDatasets.TEST_DATASET'),

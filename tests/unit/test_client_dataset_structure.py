@@ -123,18 +123,18 @@ class TestB3ClientDatasetStructure(unittest.TestCase):
         ]
         
         # Mock для получения описания
-        mock_schema.get_description.return_value = "Справочник территорий"
+        mock_schema.get_description.return_value = "Справочник камер"
         
         self.mock_get_schema.return_value = mock_schema
         
         # Act
-        result = self.client.get_dataset_structure("territories")
+        result = self.client.get_dataset_structure("camera")
         
         # Assert - проверяем точное соответствие формату из ТЗ
         expected = {
-            "code": "territories",
-            "name": "Территории",
-            "description": "Справочник территорий",
+            "code": "camera",
+            "name": "Камеры",
+            "description": "Справочник камер",
             "fields": {
                 "id": {
                     "type": "integer",

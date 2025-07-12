@@ -181,8 +181,8 @@ class TestB3ClientDatasets(BaseUnitTest):
         # Настраиваем mock схему
         from b3sdk._core.dataset_schema import DatasetSchema
         self.mock_schema = Mock(spec=DatasetSchema)
-        self.mock_schema.model_code = TestDatasets.TERRITORIES.value
-        self.mock_schema.dataset_code = TestDatasets.TERRITORIES.value
+        self.mock_schema.model_code = TestDatasets.CAMERA.value
+        self.mock_schema.dataset_code = TestDatasets.CAMERA.value
         self.mock_schema.validate_data = Mock()
         
         # Патчим DatasetRegistry.get_schema
@@ -202,27 +202,27 @@ class TestB3ClientDatasets(BaseUnitTest):
     def test_dataset_repository_creation(self):
         """Тест создания DatasetRepository через B3Client."""
         # Act
-        dataset = self.client.dataset(TestDatasets.TERRITORIES.value)
+        dataset = self.client.dataset(TestDatasets.CAMERA.value)
         
         # Assert
-        self.assertEqual(dataset.dataset_code, TestDatasets.TERRITORIES.value,
+        self.assertEqual(dataset.dataset_code, TestDatasets.CAMERA.value,
                         "Dataset code должен совпадать с запрошенным")
         self.assertEqual(dataset.full_dataset_code, 
-                        f"wf__{TestDatasets.TERRITORIES.value}__{TestDatasets.TERRITORIES.value}",
+                        f"wf__{TestDatasets.CAMERA.value}__{TestDatasets.CAMERA.value}",
                         "Full dataset code должен включать префикс wf__ и model name")
         self.assertIsNotNone(dataset.transport, "Transport должен быть инициализирован")
     
     def test_dataset_repository_caching(self):
         """Тест кеширования DatasetRepository."""
         # Act
-        dataset1 = self.client.dataset(TestDatasets.TERRITORIES.value)
-        dataset2 = self.client.dataset(TestDatasets.TERRITORIES.value)
+        dataset1 = self.client.dataset(TestDatasets.CAMERA.value)
+        dataset2 = self.client.dataset(TestDatasets.CAMERA.value)
         
         # Assert - должны получить тот же объект
         self.assertIs(dataset1, dataset2, "Повторный вызов должен вернуть закешированный объект")
         
         # Проверяем что get_schema вызывался только один раз
-        self.mock_get_schema.assert_called_once_with(TestDatasets.TERRITORIES.value)
+        self.mock_get_schema.assert_called_once_with(TestDatasets.CAMERA.value)
     
     def test_dataset_with_missing_schema(self):
         """Тест обработки отсутствующей схемы dataset."""
@@ -241,7 +241,7 @@ class TestB3ClientDatasets(BaseUnitTest):
         """Тест что параметр model_name вызывает ошибку (deprecated)."""
         # Act & Assert
         with self.assertRaises(ValueError) as context:
-            self.client.dataset(TestDatasets.TERRITORIES.value, model_name="old_model")
+            self.client.dataset(TestDatasets.CAMERA.value, model_name="old_model")
         
         self.assertIn("deprecated", str(context.exception),
                      "Ошибка должна указывать что параметр устарел")
@@ -250,7 +250,7 @@ class TestB3ClientDatasets(BaseUnitTest):
         """Тест обнаружения доступных datasets."""
         # Arrange
         mock_schemas = {
-            TestDatasets.TERRITORIES.value: self.mock_schema,
+            TestDatasets.CAMERA.value: self.mock_schema,
             TestDatasets.PARTICIPANTS.value: Mock(dataset_name="Participants")
         }
         
@@ -260,7 +260,7 @@ class TestB3ClientDatasets(BaseUnitTest):
             
             # Assert
             self.assertEqual(len(schemas), 2)
-            self.assertIn(TestDatasets.TERRITORIES.value, schemas)
+            self.assertIn(TestDatasets.CAMERA.value, schemas)
             self.assertIn(TestDatasets.PARTICIPANTS.value, schemas)
     
     def test_discover_datasets_handles_errors(self):

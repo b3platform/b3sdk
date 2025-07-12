@@ -54,9 +54,9 @@ class TestDatasetStructureIntegration(unittest.TestCase):
         """Проверка что все форматы датасетов возвращают поля в едином формате."""
         test_cases = [
             {
-                "dataset": "territories",
-                "expected_name": "Territories",
-                "expected_description": "Территории для демонстрации",
+                "dataset": "camera",
+                "expected_name": "Camera",
+                "expected_description": "Камеры для демонстрации",
                 "check_fields": {
                     "id": {"type": "number", "required": True},
                     "name": {"type": "string", "required": True},

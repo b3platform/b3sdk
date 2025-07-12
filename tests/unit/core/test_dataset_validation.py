@@ -77,10 +77,10 @@ class TestDatasetRepositoryValidation(unittest.TestCase):
         
         # Тестовая схема с обязательными и необязательными полями
         self.schema_dict = {
-            "model": "territories",
+            "model": "camera",
             "datasets": [{
-                "code": "territories",
-                "name": "Territories",
+                "code": "camera",
+                "name": "Camera",
                 "attributes": [
                     {
                         "code": "name",
@@ -116,9 +116,9 @@ class TestDatasetRepositoryValidation(unittest.TestCase):
             }]
         }
         
-        self.schema = DatasetSchema(self.schema_dict, "territories")
+        self.schema = DatasetSchema(self.schema_dict, "camera")
         self.repository = DatasetRepository(
-            dataset_code="territories",
+            dataset_code="camera",
             transport=self.mock_transport,
             schema=self.schema
         )
