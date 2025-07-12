@@ -20,7 +20,6 @@
     B3SDKException - базовое исключение
     ├── ValidationError - ошибки валидации данных
     ├── NotFoundError - объект не найден
-    ├── PermissionError - недостаточно прав
     ├── NetworkError - сетевые ошибки
     ├── ServerError - серверные ошибки (5xx)
     ├── SchemaValidationError - ошибки валидации схемы
@@ -46,7 +45,6 @@ from b3sdk._types.exceptions import (
     # Основные ошибки
     ValidationError,
     NotFoundError,
-    PermissionError,
     NetworkError,
     ServerError,
     SchemaValidationError,
@@ -78,7 +76,6 @@ __all__ = [
     # Основные ошибки
     'ValidationError',
     'NotFoundError',
-    'PermissionError',
     'NetworkError',
     'ServerError',
     'SchemaValidationError',

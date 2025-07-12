@@ -19,7 +19,7 @@ from b3sdk._core.dataset_registry import DatasetRegistry
 from b3sdk._types.exceptions import (
     ValidationError,
     NotFoundError,
-    PermissionError,
+    PermissionDeniedError,
     DatasetFieldValidationError,
     SchemaNotFoundError
 )
@@ -35,7 +35,7 @@ from tests.scenarios.base import BaseScenarioTest
         "b3sdk._core.dataset_registry.DatasetRegistry",
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.NotFoundError",
-        "b3sdk._types.exceptions.PermissionError",
+        "b3sdk._types.exceptions.PermissionDeniedError",
         "b3sdk._types.exceptions.DatasetFieldValidationError",
         "b3sdk._types.exceptions.SchemaNotFoundError",
         "tests.constants.TestDatasets",

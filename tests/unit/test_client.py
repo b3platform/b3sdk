@@ -718,14 +718,14 @@ class TestB3ClientTransportIntegration(BaseUnitTest):
         "b3sdk._types.exceptions.B3SDKException",
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.NotFoundError",
-        "b3sdk._types.exceptions.PermissionError",
+        "b3sdk._types.exceptions.PermissionDeniedError",
         "b3sdk._types.exceptions.NetworkError"
     ],
     depends_on=[
         "b3sdk._types.exceptions.B3SDKException",
         "b3sdk._types.exceptions.ValidationError",
         "b3sdk._types.exceptions.NotFoundError",
-        "b3sdk._types.exceptions.PermissionError",
+        "b3sdk._types.exceptions.PermissionDeniedError",
         "b3sdk._types.exceptions.NetworkError",
         "b3sdk._types.exceptions.SchemaValidationError",
         "b3sdk._types.exceptions.PermissionDeniedError",
@@ -750,7 +750,7 @@ class TestB3SDKExceptions(BaseUnitTest):
             B3SDKException,
             ValidationError,
             NotFoundError,
-            PermissionError,
+            PermissionDeniedError,
             NetworkError,
             SchemaValidationError,
             PermissionDeniedError,
@@ -789,11 +789,11 @@ class TestB3SDKExceptions(BaseUnitTest):
         self.assertEqual(error.details.get('resource_type'), "User")
         self.assertEqual(error.details.get('resource_id'), "123")
     
-    def test_permission_error(self):
-        """Тест PermissionError."""
+    def test_permission_denied_error(self):
+        """Тест PermissionDeniedError."""
         # Arrange & Act
-        from b3sdk import PermissionError
-        error = PermissionError("admin", "Insufficient privileges")
+        from b3sdk import PermissionDeniedError
+        error = PermissionDeniedError("admin", "Insufficient privileges")
         
         # Assert
         self.assertEqual(error.required_permission, "admin")

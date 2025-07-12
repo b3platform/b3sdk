@@ -554,7 +554,7 @@ class B3Client:
             Тип ошибки: 'network', 'auth', 'server'
         """
         from b3sdk._types.exceptions import (
-            NetworkError, PermissionError, AuthenticationError,
+            NetworkError, PermissionDeniedError, AuthenticationError,
             TokenExpiredError, InvalidCredentialsError, JWTError,
             ServerError
         )
@@ -562,7 +562,7 @@ class B3Client:
         # Проверяем тип исключения
         if isinstance(error, NetworkError):
             return 'network'
-        elif isinstance(error, (PermissionError, AuthenticationError, 
+        elif isinstance(error, (PermissionDeniedError, AuthenticationError, 
                               TokenExpiredError, InvalidCredentialsError, JWTError)):
             return 'auth'
         elif isinstance(error, ServerError):

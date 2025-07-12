@@ -799,7 +799,7 @@ class QuerySet:
             
         Raises:
             ValidationError: При ошибках валидации
-            PermissionError: При недостатке прав
+            PermissionDeniedError: При недостатке прав
             
         Examples:
             # Простое обновление

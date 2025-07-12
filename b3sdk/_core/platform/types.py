@@ -49,8 +49,8 @@ class ValidationError:
 
 
 @dataclass(frozen=True)
-class ValidationResult:
-    """Результат валидации схемы датасета.
+class SchemaValidationResult:
+    """Результат валидации схемы датасета на платформе.
     
     Attributes:
         is_valid: Прошла ли схема валидацию

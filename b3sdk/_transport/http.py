@@ -27,7 +27,7 @@ except ImportError:
     requests = None
 
 from b3sdk._types.exceptions import (
-    NetworkError, ValidationError, NotFoundError, PermissionError, ServerError
+    NetworkError, ValidationError, NotFoundError, PermissionDeniedError, ServerError
 )
 
 
@@ -240,7 +240,7 @@ class HttpTransport:
             raise NotFoundError('Resource', 'unknown')
         elif status_code == 403:
             required_permission = response_json.get('required_permission', 'unknown')
-            raise PermissionError(required_permission, error_message)
+            raise PermissionDeniedError(required_permission, error_message)
         elif status_code == 500:
             raise ServerError(status_code, str(response_json))
         else:

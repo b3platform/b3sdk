@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 from typing import Dict, Any, List
 
-from b3sdk._core.dataset_service import DatasetRepository  # ValidationResult будет здесь
+from b3sdk._core.dataset_service import DatasetRepository  # DataValidationResult будет здесь
 from b3sdk._core.dataset_schema import DatasetSchema
 from b3sdk._types.field import Field
 from b3sdk._transport.base import Transport
@@ -16,25 +16,25 @@ from b3sdk._types.exceptions import DatasetFieldValidationError
 from tests.test_context import test_context
 
 
-class TestValidationResult(unittest.TestCase):
-    """Тесты для класса ValidationResult."""
+class TestDataValidationResult(unittest.TestCase):
+    """Тесты для класса DataValidationResult."""
     
     @test_context(
-        purpose="Проверка структуры ValidationResult",
-        covers=["b3sdk._core.dataset_service.ValidationResult"],
+        purpose="Проверка структуры DataValidationResult",
+        covers=["b3sdk._core.dataset_service.DataValidationResult"],
         patterns=["data-structure", "validation"]
     )
     def test_validation_result_structure(self):
-        """ValidationResult должен содержать is_valid, missing_fields и invalid_fields."""
+        """DataValidationResult должен содержать is_valid, missing_fields и invalid_fields."""
         # Импортируем после того, как он будет создан
-        from b3sdk._core.dataset_service import ValidationResult
+        from b3sdk._core.dataset_service import DataValidationResult
         
         # Arrange
         missing_fields = ["field1", "field2"]
         invalid_fields = {"field3": "Неверный тип", "field4": "Слишком длинное значение"}
         
         # Act
-        result = ValidationResult(
+        result = DataValidationResult(
             is_valid=False,
             missing_fields=missing_fields,
             invalid_fields=invalid_fields
@@ -47,15 +47,15 @@ class TestValidationResult(unittest.TestCase):
     
     @test_context(
         purpose="Проверка успешной валидации",
-        covers=["b3sdk._core.dataset_service.ValidationResult"],
+        covers=["b3sdk._core.dataset_service.DataValidationResult"],
         patterns=["validation", "success-path"]
     )
     def test_validation_result_success(self):
-        """ValidationResult для успешной валидации должен иметь is_valid=True."""
-        from b3sdk._core.dataset_service import ValidationResult
+        """DataValidationResult для успешной валидации должен иметь is_valid=True."""
+        from b3sdk._core.dataset_service import DataValidationResult
         
         # Act
-        result = ValidationResult(
+        result = DataValidationResult(
             is_valid=True,
             missing_fields=[],
             invalid_fields={}

@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch, MagicMock
 from b3sdk._core.platform.api import DatasetPlatformAPI
 from b3sdk._core.platform.types import (
     PlatformOperationResult,
-    ValidationResult,
+    SchemaValidationResult,
     ValidationError
 )
 
@@ -217,7 +217,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
     def test_validate_returns_valid_result(self):
         """validate() возвращает валидный результат для корректной схемы."""
         # Arrange
-        validation_result = ValidationResult(
+        validation_result = SchemaValidationResult(
             is_valid=True,
             warnings=["Consider adding description"]
         )
@@ -227,7 +227,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         result = self.api.validate()
         
         # Assert
-        self.assertIsInstance(result, ValidationResult)
+        self.assertIsInstance(result, SchemaValidationResult)
         self.assertTrue(result.is_valid)
         self.assertEqual(len(result.errors), 0)
         self.assertEqual(result.warnings, ["Consider adding description"])
@@ -241,14 +241,14 @@ class TestDatasetPlatformAPI(unittest.TestCase):
             ValidationError(field="name", message="Required field", code="required"),
             ValidationError(field="type", message="Unknown type", code="invalid")
         ]
-        validation_result = ValidationResult(is_valid=False, errors=errors)
+        validation_result = SchemaValidationResult(is_valid=False, errors=errors)
         self.mock_adapter._validate_schema.return_value = validation_result
         
         # Act
         result = self.api.validate()
         
         # Assert
-        self.assertIsInstance(result, ValidationResult)
+        self.assertIsInstance(result, SchemaValidationResult)
         self.assertFalse(result.is_valid)
         self.assertEqual(len(result.errors), 2)
         self.assertEqual(result.errors[0].field, "name")
@@ -263,7 +263,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         result = self.api.validate()
         
         # Assert
-        self.assertIsInstance(result, ValidationResult)
+        self.assertIsInstance(result, SchemaValidationResult)
         self.assertFalse(result.is_valid)
         self.assertEqual(len(result.errors), 1)
         self.assertEqual(result.errors[0].field, "schema")
@@ -278,7 +278,7 @@ class TestDatasetPlatformAPI(unittest.TestCase):
         result = self.api.validate()
         
         # Assert
-        self.assertIsInstance(result, ValidationResult)
+        self.assertIsInstance(result, SchemaValidationResult)
         self.assertFalse(result.is_valid)
         self.assertEqual(len(result.errors), 1)
         self.assertEqual(result.errors[0].field, "schema")

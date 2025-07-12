@@ -151,7 +151,7 @@ class TestPlatformAPI(unittest.TestCase):
             from b3sdk._core.platform.api import DatasetPlatformAPI
             from b3sdk._core.platform.types import (
                 PlatformOperationResult, 
-                ValidationResult,
+                SchemaValidationResult,
                 ValidationError
             )
             
@@ -166,7 +166,7 @@ class TestPlatformAPI(unittest.TestCase):
             # Сохраняем классы для использования в тестах
             self.DatasetPlatformAPI = DatasetPlatformAPI
             self.PlatformOperationResult = PlatformOperationResult
-            self.ValidationResult = ValidationResult
+            self.ValidationResult = SchemaValidationResult
             self.ValidationError = ValidationError
             
             # Генерируем уникальные имена датасетов для тестов

@@ -6,7 +6,7 @@ Platform API для интеграции с внешними системами.
 from .types import (
     PlatformOperationResult,
     ValidationError,
-    ValidationResult
+    SchemaValidationResult
 )
 from .adapter import PortalBuilderAdapter
 from .api import B3PlatformAPI
@@ -14,6 +14,6 @@ from .api import B3PlatformAPI
 __all__ = [
     "PlatformOperationResult",
     "ValidationError", 
-    "ValidationResult",
+    "SchemaValidationResult",
     "B3PlatformAPI"
 ]

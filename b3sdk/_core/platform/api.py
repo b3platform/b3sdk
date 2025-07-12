@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 from b3sdk._core.platform.types import (
     PlatformOperationResult,
-    ValidationResult,
+    SchemaValidationResult,
     ValidationError
 )
 
@@ -121,13 +121,13 @@ class B3PlatformAPI:
         )
         return self.push()
     
-    def validate(self) -> ValidationResult:
+    def validate(self) -> SchemaValidationResult:
         """Валидировать схему датасета без создания.
         
         Полезно для проверки схемы перед попыткой создания.
         
         Returns:
-            ValidationResult с списком ошибок и предупреждений
+            SchemaValidationResult с списком ошибок и предупреждений
             
         Example:
             validation = client.datasets.PRODUCTS.platform.validate()
@@ -152,7 +152,7 @@ class B3PlatformAPI:
                 code="validation_error"
             )
             
-            return ValidationResult(
+            return SchemaValidationResult(
                 is_valid=False,
                 errors=[error]
             )

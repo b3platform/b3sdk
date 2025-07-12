@@ -21,7 +21,7 @@ from b3sdk._transport.authenticated import AuthenticatedTransport
 from b3sdk._core.dataset_schema import DatasetSchema
 from b3sdk._core.platform.types import (
     PlatformOperationResult, 
-    ValidationResult, 
+    SchemaValidationResult, 
     ValidationError
 )
 
@@ -125,14 +125,14 @@ class PortalBuilderAdapter:
             # В случае ошибки считаем что не существует
             return False
             
-    def _validate_schema(self, schema: DatasetSchema) -> ValidationResult:
+    def _validate_schema(self, schema: DatasetSchema) -> SchemaValidationResult:
         """Валидировать схему датасета.
         
         POST /api/portal-builder/validate_schema/
         Body: {"schema": {"datasets": [schema_dict]}}
         
         Returns:
-            ValidationResult с ошибками если есть
+            SchemaValidationResult с ошибками если есть
         """
         try:
             # Преобразуем схему в формат Portal Builder
@@ -166,7 +166,7 @@ class PortalBuilderAdapter:
                         code=error_dict.get("code", "validation_error")
                     ))
                 
-                return ValidationResult(
+                return SchemaValidationResult(
                     is_valid=False,
                     errors=errors,
                     warnings=warnings,
@@ -174,7 +174,7 @@ class PortalBuilderAdapter:
                 )
             
             # Валидация прошла успешно
-            return ValidationResult(
+            return SchemaValidationResult(
                 is_valid=True,
                 warnings=warnings,
                 existing_datasets=existing_datasets
@@ -182,7 +182,7 @@ class PortalBuilderAdapter:
             
         except Exception as e:
             # При ошибке возвращаем результат с описанием проблемы
-            return ValidationResult(
+            return SchemaValidationResult(
                 is_valid=False,
                 errors=[ValidationError(
                     field="schema",

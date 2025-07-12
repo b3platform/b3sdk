@@ -106,12 +106,12 @@ class TestConnectionCheck(BaseUnitTest):
         """Тест проверки подключения при ошибке авторизации."""
         # Arrange
         from b3sdk import B3Client
-        from b3sdk.exceptions import PermissionError
+        from b3sdk.exceptions import PermissionDeniedError
         
         client = B3Client(self.base_url, self.token)
         
         # Настраиваем mock для ошибки авторизации
-        client.transport.request = Mock(side_effect=PermissionError("read", "Invalid token"))
+        client.transport.request = Mock(side_effect=PermissionDeniedError("read", "Invalid token"))
         
         # Act
         result = client.test_connection()

@@ -15,16 +15,16 @@ Query Builder интеграция:
 """
 from typing import Dict, Any, List, Optional, Union, Tuple, TYPE_CHECKING, NamedTuple
 from b3sdk._transport.base import Transport
-from b3sdk._types.exceptions import ValidationError, NotFoundError, PermissionError
+from b3sdk._types.exceptions import ValidationError, NotFoundError, PermissionDeniedError
 
 if TYPE_CHECKING:
     from b3sdk._core.query_builder import QuerySet, FilterExpression
     from b3sdk._core.dataset_schema import DatasetSchema
 
 
-class ValidationResult(NamedTuple):
+class DataValidationResult(NamedTuple):
     """
-    Результат валидации данных.
+    Результат валидации данных датасета.
     
     Attributes:
         is_valid: Прошла ли валидация успешно
@@ -119,7 +119,7 @@ class DatasetRepository:
         Raises:
             ValidationError: При ошибках валидации
             DatasetFieldValidationError: При ошибках валидации полей
-            PermissionError: При недостатке прав
+            PermissionDeniedError: При недостатке прав
         """
         # Валидация данных через схему
         self._schema.validate_data(data)
@@ -204,14 +204,14 @@ class DatasetRepository:
             
         Raises:
             NotFoundError: Если объект не найден
-            PermissionError: При недостатке прав
+            PermissionDeniedError: При недостатке прав
         """
         self.transport.request(
             'DELETE',
             f'/api/{self.full_dataset_code}/{obj_id}/'
         )
     
-    def validate_data(self, data: Dict[str, Any], *, partial: bool = False) -> ValidationResult:
+    def validate_data(self, data: Dict[str, Any], *, partial: bool = False) -> DataValidationResult:
         """
         Валидировать данные на соответствие схеме датасета.
         
@@ -226,7 +226,7 @@ class DatasetRepository:
                     False для полной валидации (проверка обязательных полей)
             
         Returns:
-            ValidationResult с информацией об ошибках
+            DataValidationResult с информацией об ошибках
             
         Example:
             >>> data = {"name": "Москва", "type": "city"}
@@ -245,7 +245,7 @@ class DatasetRepository:
             # Пытаемся выполнить валидацию через схему
             self._schema.validate_data(data, partial=partial)
             # Если исключение не выброшено, валидация прошла успешно
-            return ValidationResult(
+            return DataValidationResult(
                 is_valid=True,
                 missing_fields=[],
                 invalid_fields={}
@@ -306,7 +306,7 @@ class DatasetRepository:
             if not type_valid:
                 invalid_fields[field_code] = f"Expected {type_name} but got {type(value).__name__}"
         
-        return ValidationResult(
+        return DataValidationResult(
             is_valid=(len(missing_fields) == 0 and len(invalid_fields) == 0),
             missing_fields=missing_fields,
             invalid_fields=invalid_fields

@@ -92,8 +92,8 @@ class TestConnectionCheck(BaseUnitTest):
         # NetworkError и ServerError принимают (code, message)
         if error_class.__name__ in ['NetworkError', 'ServerError']:
             return (0 if error_class.__name__ == 'NetworkError' else 500, message)
-        # PermissionError принимает (permission, message)
-        elif error_class.__name__ == 'PermissionError':
+        # PermissionDeniedError принимает (permission, message)
+        elif error_class.__name__ == 'PermissionDeniedError':
             return ("read", message)
         return (message,)
     
@@ -104,8 +104,8 @@ class TestConnectionCheck(BaseUnitTest):
     
     def test_test_connection_auth_error(self):
         """Тест проверки подключения при ошибке авторизации."""
-        from b3sdk.exceptions import PermissionError
-        self._test_connection_error(PermissionError, "Invalid token", "auth")
+        from b3sdk.exceptions import PermissionDeniedError
+        self._test_connection_error(PermissionDeniedError, "Invalid token", "auth")
     
     def test_test_connection_server_error(self):
         """Тест проверки подключения при серверной ошибке."""

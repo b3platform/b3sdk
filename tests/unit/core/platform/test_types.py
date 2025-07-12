@@ -13,7 +13,7 @@ from dataclasses import FrozenInstanceError
 from b3sdk._core.platform.types import (
     PlatformOperationResult,
     ValidationError,
-    ValidationResult
+    SchemaValidationResult
 )
 
 
@@ -117,12 +117,12 @@ class TestValidationError(unittest.TestCase):
             error.message = "Modified message"
 
 
-class TestValidationResult(unittest.TestCase):
-    """Тесты для ValidationResult."""
+class TestSchemaValidationResult(unittest.TestCase):
+    """Тесты для SchemaValidationResult."""
     
     def test_create_valid_result(self):
         """Создание результата успешной валидации."""
-        result = ValidationResult(is_valid=True)
+        result = SchemaValidationResult(is_valid=True)
         
         self.assertTrue(result.is_valid)
         self.assertEqual(len(result.errors), 0)
@@ -136,7 +136,7 @@ class TestValidationResult(unittest.TestCase):
         ]
         warnings = ["Consider adding description"]
         
-        result = ValidationResult(
+        result = SchemaValidationResult(
             is_valid=False,
             errors=errors,
             warnings=warnings
@@ -150,8 +150,8 @@ class TestValidationResult(unittest.TestCase):
     def test_default_factory_for_lists(self):
         """Проверка что списки создаются через default_factory."""
         # Создаем два объекта без указания errors/warnings
-        result1 = ValidationResult(is_valid=True)
-        result2 = ValidationResult(is_valid=True)
+        result1 = SchemaValidationResult(is_valid=True)
+        result2 = SchemaValidationResult(is_valid=True)
         
         # Добавляем элемент в errors первого объекта
         # Это не должно работать из-за frozen, но проверим что списки разные
@@ -160,7 +160,7 @@ class TestValidationResult(unittest.TestCase):
     
     def test_get_error_summary_no_errors(self):
         """get_error_summary возвращает пустую строку без ошибок."""
-        result = ValidationResult(is_valid=True)
+        result = SchemaValidationResult(is_valid=True)
         self.assertEqual(result.get_error_summary(), "")
     
     def test_get_error_summary_single_error(self):
@@ -168,7 +168,7 @@ class TestValidationResult(unittest.TestCase):
         errors = [
             ValidationError("name", "Field is required", "required")
         ]
-        result = ValidationResult(is_valid=False, errors=errors)
+        result = SchemaValidationResult(is_valid=False, errors=errors)
         
         summary = result.get_error_summary()
         self.assertEqual(summary, "name: Field is required")
@@ -180,7 +180,7 @@ class TestValidationResult(unittest.TestCase):
             ValidationError("type", "Invalid type", "invalid_type"),
             ValidationError("id", "Must be unique", "unique")
         ]
-        result = ValidationResult(is_valid=False, errors=errors)
+        result = SchemaValidationResult(is_valid=False, errors=errors)
         
         # По умолчанию показывает 3 ошибки
         summary = result.get_error_summary()
@@ -195,7 +195,7 @@ class TestValidationResult(unittest.TestCase):
             ValidationError(f"field{i}", f"Error {i}", f"code{i}")
             for i in range(5)
         ]
-        result = ValidationResult(is_valid=False, errors=errors)
+        result = SchemaValidationResult(is_valid=False, errors=errors)
         
         # Ограничиваем 2 ошибками
         summary = result.get_error_summary(max_errors=2)
@@ -208,8 +208,8 @@ class TestValidationResult(unittest.TestCase):
         self.assertIn("and 1 more error", summary_one_more)
     
     def test_immutability(self):
-        """Проверка immutability ValidationResult."""
-        result = ValidationResult(is_valid=True)
+        """Проверка immutability SchemaValidationResult."""
+        result = SchemaValidationResult(is_valid=True)
         
         with self.assertRaises(FrozenInstanceError):
             result.is_valid = False

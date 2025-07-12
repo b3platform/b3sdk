@@ -27,7 +27,7 @@
 from b3sdk._core.field_function import F
 
 # Экспорт DatasetRepository - основного класса для работы с датасетами
-from b3sdk._core.dataset_service import DatasetRepository, ValidationResult
+from b3sdk._core.dataset_service import DatasetRepository, DataValidationResult
 
 # TODO (2025-01): Добавить Count, Sum, Avg, Max, Min когда будут реализованы
 # from b3sdk._core.aggregates import Count, Sum, Avg, Max, Min
@@ -35,7 +35,7 @@ from b3sdk._core.dataset_service import DatasetRepository, ValidationResult
 __all__ = [
     'F',
     'DatasetRepository',
-    'ValidationResult',
+    'DataValidationResult',
     # Будущие экспорты:
     # 'Count',
     # 'Sum', 
@@ -43,3 +43,6 @@ __all__ = [
     # 'Max',
     # 'Min',
 ]
+
+# Обратная совместимость для старого имени
+ValidationResult = DataValidationResult

@@ -18,7 +18,7 @@ from tests.test_context import test_context
     covers=["b3sdk._core.dataset_service.DatasetRepository.platform"],
     depends_on=[
         "b3sdk._core.dataset_service.DatasetRepository",
-        "b3sdk._core.platform.api.DatasetPlatformAPI",
+        "b3sdk._core.platform.api.B3PlatformAPI",
         "b3sdk._core.platform.adapter.PortalBuilderAdapter",
         "unittest.TestCase"
     ],
@@ -71,8 +71,8 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
         patterns=["return_type"]
     )
     def test_platform_property_returns_correct_type(self):
-        """Platform property возвращает экземпляр DatasetPlatformAPI."""
-        from b3sdk._core.platform.api import DatasetPlatformAPI
+        """Platform property возвращает экземпляр B3PlatformAPI."""
+        from b3sdk._core.platform.api import B3PlatformAPI
         
         # Act
         platform = self.dataset_repo.b3platform
@@ -80,8 +80,8 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
         # Assert
         self.assertIsInstance(
             platform, 
-            DatasetPlatformAPI,
-            "platform property должен возвращать экземпляр DatasetPlatformAPI"
+            B3PlatformAPI,
+            "platform property должен возвращать экземпляр B3PlatformAPI"
         )
     
     @test_context(
@@ -91,19 +91,19 @@ class TestDatasetRepositoryPlatform(unittest.TestCase):
     )
     def test_platform_property_is_lazy_loaded(self):
         """Platform API создается только при первом обращении."""
-        # Assert - до обращения _platform_api равен None
+        # Assert - до обращения _b3platform_api равен None
         self.assertIsNone(
-            self.dataset_repo._platform_api,
-            "_platform_api должен быть None до первого обращения"
+            self.dataset_repo._b3platform_api,
+            "_b3platform_api должен быть None до первого обращения"
         )
         
         # Act - первое обращение
         platform = self.dataset_repo.b3platform
         
-        # Assert - после обращения _platform_api создан
+        # Assert - после обращения _b3platform_api создан
         self.assertIsNotNone(
-            self.dataset_repo._platform_api,
-            "_platform_api не должен быть None после обращения"
+            self.dataset_repo._b3platform_api,
+            "_b3platform_api не должен быть None после обращения"
         )
     
     @test_context(

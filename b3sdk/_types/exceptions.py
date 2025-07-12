@@ -37,13 +37,6 @@ class NotFoundError(B3SDKException):
         })
 
 
-class PermissionError(B3SDKException):
-    """Недостаточно прав для выполнения операции."""
-    
-    def __init__(self, required_permission: str, message: str = "Permission denied"):
-        super().__init__(message, {'required_permission': required_permission})
-        self.required_permission = required_permission
-
 
 class NetworkError(B3SDKException):
     """Сетевая ошибка при выполнении запроса."""
@@ -71,8 +64,21 @@ class SchemaValidationError(B3SDKException):
 
 
 class PermissionDeniedError(B3SDKException):
-    """Доступ запрещен."""
-    pass
+    """Доступ запрещен - недостаточно прав для выполнения операции."""
+    
+    def __init__(self, required_permission: str = None, message: str = "Permission denied"):
+        """
+        Инициализация исключения.
+        
+        Args:
+            required_permission: Требуемое право (опционально для обратной совместимости)
+            message: Сообщение об ошибке
+        """
+        if required_permission is not None:
+            super().__init__(message, {'required_permission': required_permission})
+            self.required_permission = required_permission
+        else:
+            super().__init__(message)
 
 
 class ConfigurationError(B3SDKException):

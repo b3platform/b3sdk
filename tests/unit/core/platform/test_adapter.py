@@ -15,7 +15,7 @@ from requests import HTTPError, ConnectionError, Timeout
 from b3sdk._core.platform.adapter import PortalBuilderAdapter
 from b3sdk._core.platform.types import (
     PlatformOperationResult,
-    ValidationResult,
+    SchemaValidationResult,
     ValidationError
 )
 from b3sdk._core.dataset_schema import DatasetSchema
@@ -195,7 +195,7 @@ class TestPortalBuilderAdapter(unittest.TestCase):
         result = self.adapter._validate_schema(self.mock_schema)
         
         # Assert
-        self.assertIsInstance(result, ValidationResult)
+        self.assertIsInstance(result, SchemaValidationResult)
         self.assertTrue(result.is_valid)
         self.assertEqual(len(result.errors), 0)
         self.assertEqual(result.warnings, ["Consider adding description"])
@@ -240,7 +240,7 @@ class TestPortalBuilderAdapter(unittest.TestCase):
         # Arrange
         # Mock успешной валидации
         with patch.object(self.adapter, '_validate_schema') as mock_validate:
-            mock_validate.return_value = ValidationResult(is_valid=True)
+            mock_validate.return_value = SchemaValidationResult(is_valid=True)
             
             # Mock успешной регистрации
             self.mock_transport.request.return_value = {
@@ -265,7 +265,7 @@ class TestPortalBuilderAdapter(unittest.TestCase):
         ]
         
         with patch.object(self.adapter, '_validate_schema') as mock_validate:
-            mock_validate.return_value = ValidationResult(
+            mock_validate.return_value = SchemaValidationResult(
                 is_valid=False,
                 errors=validation_errors
             )
@@ -282,7 +282,7 @@ class TestPortalBuilderAdapter(unittest.TestCase):
         """_register_schema обрабатывает исключения."""
         # Arrange
         with patch.object(self.adapter, '_validate_schema') as mock_validate:
-            mock_validate.return_value = ValidationResult(is_valid=True)
+            mock_validate.return_value = SchemaValidationResult(is_valid=True)
             self.mock_transport.request.side_effect = Timeout("Request timeout")
             
             # Act
