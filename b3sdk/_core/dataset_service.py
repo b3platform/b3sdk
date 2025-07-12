@@ -451,55 +451,6 @@ class DatasetRepository:
             
         return QuerySet(self.full_dataset_code, self.transport).only(*fields_names)
     
-    def simple_filter(self, **conditions) -> List[Dict[str, Any]]:
-        """
-        DEPRECATED: Используйте filter().execute() вместо simple_filter().
-        
-        Простая фильтрация объектов (legacy метод).
-        
-        Args:
-            **conditions: Условия фильтрации
-            
-        Returns:
-            Список объектов, соответствующих условиям
-            
-        Example:
-            >>> # Deprecated:
-            >>> results = dataset.simple_filter(type="city", population=1000000)
-            >>> 
-            >>> # Рекомендуется:
-            >>> results = dataset.filter(type="city", population=1000000).execute()
-            
-        Note:
-            Устаревший метод. Используйте filter().execute() для новых проектов.
-        """
-        import warnings
-        warnings.warn(
-            "simple_filter() deprecated, используйте filter().execute()",
-            DeprecationWarning,
-            stacklevel=2
-        )
-        # Формирование простых фильтров
-        filter_expressions = []
-        for field, value in conditions.items():
-            if isinstance(value, str):
-                filter_expressions.append(f'data.{field} == "{value}"')
-            else:
-                filter_expressions.append(f'data.{field} == {value}')
-        
-        params = {}
-        if filter_expressions:
-            params['filter_expression'] = ' AND '.join(filter_expressions)
-        
-        response = self.transport.request(
-            'GET',
-            f'/api/{self.full_dataset_code}/',
-            params=params
-        )
-        
-        # Возвращаем только данные без метаинформации
-        result = response['json']
-        return result.get('data', result)
     
     def bulk_create(
         self, 

@@ -16,7 +16,6 @@ from tests.test_context import test_context
 @test_context(
     purpose="Проверка deprecated методов и свойств в рефакторинге API",
     covers=[
-        "b3sdk._core.dataset_service.DatasetRepository.simple_filter",
         "b3sdk.exceptions.NotFoundError"
     ],
     depends_on=[
@@ -156,36 +155,52 @@ class TestDeprecatedAPI(unittest.TestCase):
     
     
     @test_context(
-        purpose="Проверка что simple_filter() выдает предупреждение",
-        covers=["DatasetRepository.simple_filter"],
-        patterns=["deprecation_warning"]
+        purpose="Проверка что deprecated метод simple_filter() удален из API",
+        covers=["DatasetRepository"],
+        patterns=["deprecated_removal"]
     )
-    def test_simple_filter_shows_deprecation_warning(self):
-        """Использование simple_filter() должно выдавать DeprecationWarning."""
-        with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter("always")
-            
-            # Mock для transport response
-            self.mock_transport.request.return_value = {
-                'json': {
-                    'objects': [{'id': 1, 'type': 'city'}],
-                    'count': 1
-                }
+    def test_simple_filter_method_removed(self):
+        """Метод simple_filter() должен быть удален из DatasetRepository."""
+        # Assert - метод не должен существовать
+        self.assertFalse(hasattr(self.dataset_repo, 'simple_filter'))
+        
+        # Дополнительная проверка - попытка вызова должна вызвать AttributeError
+        with self.assertRaises(AttributeError):
+            self.dataset_repo.simple_filter(type="city")
+    
+    @test_context(
+        purpose="Проверка что filter().execute() работает как замена simple_filter()",
+        covers=["DatasetRepository.filter", "QuerySet.execute"],
+        patterns=["replacement_functionality"]
+    )
+    def test_filter_execute_replacement_works(self):
+        """Метод filter().execute() должен работать как замена simple_filter()."""
+        # Mock для transport response
+        self.mock_transport.request.return_value = {
+            'success': True,
+            'json': {
+                'results': [{'id': 1, 'type': 'city'}],
+                'count': 1
             }
-            
-            # Act - вызываем deprecated метод
-            result = self.dataset_repo.simple_filter(type="city")
-            
-            # Assert - проверяем предупреждение
-            self.assertEqual(len(w), 1)
-            self.assertTrue(issubclass(w[0].category, DeprecationWarning))
-            self.assertIn("simple_filter() deprecated", str(w[0].message))
-            self.assertIn("используйте filter().execute()", str(w[0].message))
-            
-            # Проверяем что метод все еще работает
-            self.assertIsInstance(result, dict)
-            self.assertIn('objects', result)
-            self.assertEqual(result['count'], 1)
+        }
+        
+        # Act - используем новый метод filter().execute()
+        query_set = self.dataset_repo.filter(type="city")
+        
+        # Assert - убеждаемся что filter() возвращает QuerySet
+        from b3sdk._core.query_builder import QuerySet
+        self.assertIsInstance(query_set, QuerySet)
+        
+        # Assert - убеждаемся что у QuerySet есть метод execute
+        self.assertTrue(hasattr(query_set, 'execute'))
+        
+        # Act - выполняем запрос
+        result = query_set.execute()
+        
+        # Assert - проверяем результат
+        self.assertIsInstance(result, list)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]['type'], 'city')
 
 
 if __name__ == "__main__":
