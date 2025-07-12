@@ -209,26 +209,6 @@ class B3Client:
             # Если схем нет, возвращаем пустой словарь
             return {}
     
-    def discover_datasets(self) -> Dict[str, Any]:
-        """
-        DEPRECATED: Используйте get_available_schemas() вместо discover_datasets().
-        
-        Получение списка доступных схем датасетов.
-        
-        Returns:
-            Словарь с доступными схемами {dataset_code: DatasetSchema}
-            
-        Example:
-            >>> schemas = client.discover_datasets()  # Deprecated
-            >>> schemas = client.get_available_schemas()  # Рекомендуется
-        """
-        import warnings
-        warnings.warn(
-            "discover_datasets() deprecated, используйте get_available_schemas()",
-            DeprecationWarning,
-            stacklevel=2
-        )
-        return self.get_available_schemas()
     
     @classmethod
     def from_token(
@@ -384,61 +364,6 @@ class B3Client:
         
         return cls(base_url, auth_provider=auth_provider, transport=transport, **kwargs)
     
-    def bulk_create(
-        self,
-        dataset_code: str,
-        items: list,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        DEPRECATED: Используйте dataset.bulk_create() вместо client.bulk_create().
-        
-        Массовое создание объектов в dataset.
-        
-        Args:
-            dataset_code: Код dataset
-            items: Список объектов для создания
-            **kwargs: Дополнительные параметры
-            
-        Returns:
-            Результат массовой операции
-            
-        Example:
-            >>> # Deprecated:
-            >>> client.bulk_create("territories", items)
-            >>> 
-            >>> # Рекомендуется:
-            >>> dataset = client.dataset("territories")
-            >>> dataset.bulk_create(items)
-            
-        Note:
-            Упрощенная реализация для MVP.
-            Полная реализация будет в следующих итерациях.
-        """
-        import warnings
-        warnings.warn(
-            "client.bulk_create() deprecated, используйте dataset.bulk_create()",
-            DeprecationWarning,
-            stacklevel=2
-        )
-        # Пока делаем через множественные create вызовы
-        repository = self.dataset(dataset_code)
-        results = []
-        
-        for item in items:
-            try:
-                result = repository.create(item)
-                results.append(result)
-            except Exception as e:
-                # В MVP просто пропускаем ошибки
-                continue
-        
-        return {
-            'total': len(items),
-            'success_count': len(results),
-            'error_count': len(items) - len(results),
-            'created_objects': results
-        }
     
     def get_dataset_structure(self, dataset_code: str) -> Dict[str, Any]:
         """
