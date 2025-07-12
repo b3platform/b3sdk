@@ -191,6 +191,151 @@ class TestDeprecatedAPI(unittest.TestCase):
             # Assert - нет предупреждений
             self.assertEqual(len(w), 0)
             self.assertTrue(result.success)
+    
+    @test_context(
+        purpose="Проверка что NotFoundError работает как alias для ResourceNotFoundError",
+        covers=["NotFoundError", "ResourceNotFoundError"],
+        patterns=["alias", "backward_compatibility"]
+    )
+    def test_not_found_error_alias(self):
+        """NotFoundError должен быть алиасом для ResourceNotFoundError."""
+        from b3sdk.exceptions import NotFoundError, ResourceNotFoundError
+        
+        # Assert - это один и тот же класс
+        self.assertIs(NotFoundError, ResourceNotFoundError)
+        
+        # Проверяем что можно создать исключение через старое имя
+        error = NotFoundError("User", 123)
+        self.assertIsInstance(error, ResourceNotFoundError)
+        self.assertEqual(str(error), "User with id 123 not found")
+    
+    @test_context(
+        purpose="Проверка что discover_datasets() выдает предупреждение",
+        covers=["B3Client.discover_datasets"],
+        patterns=["deprecation_warning", "method_delegation"]
+    )
+    @patch('b3sdk.client.DatasetRegistry')
+    def test_discover_datasets_shows_deprecation_warning(self, mock_registry):
+        """Использование discover_datasets() должно выдавать DeprecationWarning."""
+        from b3sdk import B3Client
+        
+        # Настраиваем mock
+        mock_registry.discover_datasets.return_value = {"test": "schema"}
+        
+        # Создаем клиента с mock auth_provider
+        mock_auth_provider = Mock()
+        client = B3Client("http://test.api", auth_provider=mock_auth_provider)
+        
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            
+            # Act - вызываем deprecated метод
+            result = client.discover_datasets()
+            
+            # Assert - проверяем предупреждение
+            self.assertEqual(len(w), 1)
+            self.assertTrue(issubclass(w[0].category, DeprecationWarning))
+            self.assertIn("discover_datasets() deprecated", str(w[0].message))
+            self.assertIn("используйте get_available_schemas()", str(w[0].message))
+            
+            # Проверяем что метод все еще работает
+            self.assertEqual(result, {"test": "schema"})
+    
+    @test_context(
+        purpose="Проверка что get_available_schemas() не выдает предупреждений",
+        covers=["B3Client.get_available_schemas"],
+        patterns=["no_warnings"]
+    )
+    @patch('b3sdk.client.DatasetRegistry')
+    def test_get_available_schemas_no_warnings(self, mock_registry):
+        """Использование get_available_schemas() не должно выдавать предупреждений."""
+        from b3sdk import B3Client
+        
+        # Настраиваем mock
+        mock_registry.discover_datasets.return_value = {"test": "schema"}
+        
+        # Создаем клиента с mock auth_provider
+        mock_auth_provider = Mock()
+        client = B3Client("http://test.api", auth_provider=mock_auth_provider)
+        
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            
+            # Act - вызываем новый метод
+            result = client.get_available_schemas()
+            
+            # Assert - нет предупреждений
+            self.assertEqual(len(w), 0)
+            self.assertEqual(result, {"test": "schema"})
+    
+    @test_context(
+        purpose="Проверка что bulk_create() выдает предупреждение",
+        covers=["B3Client.bulk_create"],
+        patterns=["deprecation_warning"]
+    )
+    def test_bulk_create_shows_deprecation_warning(self):
+        """Использование client.bulk_create() должно выдавать DeprecationWarning."""
+        from b3sdk import B3Client
+        
+        # Создаем клиента с mock auth_provider и transport
+        mock_auth_provider = Mock()
+        mock_transport = Mock()
+        mock_transport.request.return_value = {'id': 1}
+        
+        client = B3Client("http://test.api", auth_provider=mock_auth_provider, transport=mock_transport)
+        
+        # Mock для dataset
+        mock_dataset = Mock()
+        mock_dataset.create.return_value = {'id': 1}
+        client.dataset = Mock(return_value=mock_dataset)
+        
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            
+            # Act - вызываем deprecated метод
+            result = client.bulk_create("territories", [{"name": "Test"}])
+            
+            # Assert - проверяем предупреждение
+            self.assertEqual(len(w), 1)
+            self.assertTrue(issubclass(w[0].category, DeprecationWarning))
+            self.assertIn("client.bulk_create() deprecated", str(w[0].message))
+            self.assertIn("используйте dataset.bulk_create()", str(w[0].message))
+            
+            # Проверяем что метод все еще работает
+            self.assertIsInstance(result, dict)
+            self.assertIn('total', result)
+    
+    @test_context(
+        purpose="Проверка что simple_filter() выдает предупреждение",
+        covers=["DatasetRepository.simple_filter"],
+        patterns=["deprecation_warning"]
+    )
+    def test_simple_filter_shows_deprecation_warning(self):
+        """Использование simple_filter() должно выдавать DeprecationWarning."""
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            
+            # Mock для transport response
+            self.mock_transport.request.return_value = {
+                'json': {
+                    'objects': [{'id': 1, 'type': 'city'}],
+                    'count': 1
+                }
+            }
+            
+            # Act - вызываем deprecated метод
+            result = self.dataset_repo.simple_filter(type="city")
+            
+            # Assert - проверяем предупреждение
+            self.assertEqual(len(w), 1)
+            self.assertTrue(issubclass(w[0].category, DeprecationWarning))
+            self.assertIn("simple_filter() deprecated", str(w[0].message))
+            self.assertIn("используйте filter().execute()", str(w[0].message))
+            
+            # Проверяем что метод все еще работает
+            self.assertIsInstance(result, dict)
+            self.assertIn('objects', result)
+            self.assertEqual(result['count'], 1)
 
 
 if __name__ == "__main__":

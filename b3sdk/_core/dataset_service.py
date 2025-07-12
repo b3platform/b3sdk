@@ -15,7 +15,7 @@ Query Builder интеграция:
 """
 from typing import Dict, Any, List, Optional, Union, Tuple, TYPE_CHECKING, NamedTuple
 from b3sdk._transport.base import Transport
-from b3sdk._types.exceptions import ValidationError, NotFoundError, PermissionDeniedError
+from b3sdk._types.exceptions import ValidationError, ResourceNotFoundError, PermissionDeniedError
 
 if TYPE_CHECKING:
     from b3sdk._core.query_builder import QuerySet, FilterExpression
@@ -152,7 +152,7 @@ class DatasetRepository:
             Данные объекта
             
         Raises:
-            NotFoundError: Если объект не найден
+            ResourceNotFoundError: Если объект не найден
         """
         params = {}
         if only:
@@ -179,7 +179,7 @@ class DatasetRepository:
             Обновленный объект
             
         Raises:
-            NotFoundError: Если объект не найден
+            ResourceNotFoundError: Если объект не найден
             ValidationError: При ошибках валидации
             DatasetFieldValidationError: При ошибках валидации полей
         """
@@ -203,7 +203,7 @@ class DatasetRepository:
             obj_id: ID объекта
             
         Raises:
-            NotFoundError: Если объект не найден
+            ResourceNotFoundError: Если объект не найден
             PermissionDeniedError: При недостатке прав
         """
         self.transport.request(
@@ -463,6 +463,8 @@ class DatasetRepository:
     
     def simple_filter(self, **conditions) -> List[Dict[str, Any]]:
         """
+        DEPRECATED: Используйте filter().execute() вместо simple_filter().
+        
         Простая фильтрация объектов (legacy метод).
         
         Args:
@@ -471,9 +473,22 @@ class DatasetRepository:
         Returns:
             Список объектов, соответствующих условиям
             
+        Example:
+            >>> # Deprecated:
+            >>> results = dataset.simple_filter(type="city", population=1000000)
+            >>> 
+            >>> # Рекомендуется:
+            >>> results = dataset.filter(type="city", population=1000000).execute()
+            
         Note:
             Устаревший метод. Используйте filter().execute() для новых проектов.
         """
+        import warnings
+        warnings.warn(
+            "simple_filter() deprecated, используйте filter().execute()",
+            DeprecationWarning,
+            stacklevel=2
+        )
         # Формирование простых фильтров
         filter_expressions = []
         for field, value in conditions.items():

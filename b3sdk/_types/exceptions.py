@@ -26,8 +26,8 @@ class ValidationError(B3SDKException):
         self.validation_errors = validation_errors
 
 
-class NotFoundError(B3SDKException):
-    """Объект не найден."""
+class ResourceNotFoundError(B3SDKException):
+    """Запрашиваемый ресурс не найден."""
     
     def __init__(self, resource_type: str, resource_id: Any):
         message = f"{resource_type} with id {resource_id} not found"
@@ -35,6 +35,10 @@ class NotFoundError(B3SDKException):
             'resource_type': resource_type,
             'resource_id': resource_id
         })
+
+
+# Обратная совместимость
+NotFoundError = ResourceNotFoundError
 
 
 

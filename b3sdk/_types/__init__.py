@@ -3,6 +3,7 @@ from b3sdk._types.exceptions import (
     B3SDKException,
     ValidationError,
     NotFoundError,
+    ResourceNotFoundError,
     NetworkError,
     SchemaValidationError,
     PermissionDeniedError,
@@ -31,7 +32,8 @@ __all__ = [
     # Exceptions
     'B3SDKException',
     'ValidationError',
-    'NotFoundError', 
+    'NotFoundError',
+    'ResourceNotFoundError', 
     'NetworkError',
     'SchemaValidationError',
     'PermissionDeniedError',

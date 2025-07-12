@@ -191,7 +191,7 @@ class B3Client:
         
         return self._dataset_repositories[cache_key]
     
-    def discover_datasets(self) -> Dict[str, Any]:
+    def get_available_schemas(self) -> Dict[str, Any]:
         """
         Получение списка доступных схем датасетов.
         
@@ -199,7 +199,7 @@ class B3Client:
             Словарь с доступными схемами {dataset_code: DatasetSchema}
             
         Example:
-            >>> schemas = client.discover_datasets()
+            >>> schemas = client.get_available_schemas()
             >>> for code, schema in schemas.items():
             ...     print(f"{code}: {schema.dataset_name}")
         """
@@ -208,6 +208,27 @@ class B3Client:
         except Exception:
             # Если схем нет, возвращаем пустой словарь
             return {}
+    
+    def discover_datasets(self) -> Dict[str, Any]:
+        """
+        DEPRECATED: Используйте get_available_schemas() вместо discover_datasets().
+        
+        Получение списка доступных схем датасетов.
+        
+        Returns:
+            Словарь с доступными схемами {dataset_code: DatasetSchema}
+            
+        Example:
+            >>> schemas = client.discover_datasets()  # Deprecated
+            >>> schemas = client.get_available_schemas()  # Рекомендуется
+        """
+        import warnings
+        warnings.warn(
+            "discover_datasets() deprecated, используйте get_available_schemas()",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.get_available_schemas()
     
     @classmethod
     def from_token(
@@ -370,6 +391,8 @@ class B3Client:
         **kwargs
     ) -> Dict[str, Any]:
         """
+        DEPRECATED: Используйте dataset.bulk_create() вместо client.bulk_create().
+        
         Массовое создание объектов в dataset.
         
         Args:
@@ -380,11 +403,24 @@ class B3Client:
         Returns:
             Результат массовой операции
             
+        Example:
+            >>> # Deprecated:
+            >>> client.bulk_create("territories", items)
+            >>> 
+            >>> # Рекомендуется:
+            >>> dataset = client.dataset("territories")
+            >>> dataset.bulk_create(items)
+            
         Note:
             Упрощенная реализация для MVP.
             Полная реализация будет в следующих итерациях.
         """
-        # TODO (2024-01): Реализовать настоящий bulk_create
+        import warnings
+        warnings.warn(
+            "client.bulk_create() deprecated, используйте dataset.bulk_create()",
+            DeprecationWarning,
+            stacklevel=2
+        )
         # Пока делаем через множественные create вызовы
         repository = self.dataset(dataset_code)
         results = []

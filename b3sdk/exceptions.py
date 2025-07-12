@@ -5,11 +5,11 @@
 Исключения организованы в логическую иерархию с базовым B3SDKException.
 
 Примеры использования:
-    from b3sdk.exceptions import ValidationError, NotFoundError, AuthenticationError
+    from b3sdk.exceptions import ValidationError, ResourceNotFoundError, AuthenticationError
     
     try:
         result = dataset.get(123)
-    except NotFoundError as e:
+    except ResourceNotFoundError as e:
         print(f"Объект не найден: {e.message}")
     except ValidationError as e:
         print(f"Ошибка валидации: {e.validation_errors}")
@@ -19,7 +19,7 @@
 Иерархия исключений:
     B3SDKException - базовое исключение
     ├── ValidationError - ошибки валидации данных
-    ├── NotFoundError - объект не найден
+    ├── ResourceNotFoundError - запрашиваемый ресурс не найден
     ├── NetworkError - сетевые ошибки
     ├── ServerError - серверные ошибки (5xx)
     ├── SchemaValidationError - ошибки валидации схемы
@@ -45,6 +45,7 @@ from b3sdk._types.exceptions import (
     # Основные ошибки
     ValidationError,
     NotFoundError,
+    ResourceNotFoundError,
     NetworkError,
     ServerError,
     SchemaValidationError,
@@ -76,6 +77,7 @@ __all__ = [
     # Основные ошибки
     'ValidationError',
     'NotFoundError',
+    'ResourceNotFoundError',
     'NetworkError',
     'ServerError',
     'SchemaValidationError',
