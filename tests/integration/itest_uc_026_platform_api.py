@@ -560,20 +560,24 @@ class TestPlatformAPI(unittest.TestCase):
         from b3sdk._core.dataset_schema import DatasetSchema
         
         unique_code = f"test_create_{int(time.time())}"
+        # Используем уникальные статусы для избежания конфликтов
+        timestamp = int(time.time())
+        unique_statuses = [
+            {"code": f"status_new_{timestamp}", "name": "Новый", "color": "info", "icon": "fas fa-plus"},
+            {"code": f"status_ready_{timestamp}", "name": "Готов", "color": "success", "icon": "fas fa-check"}
+        ]
+        
         schema_dict = {
             "model": "test_model",
             "datasets": [{
                 "code": unique_code,
                 "name": f"Временный тестовый датасет {unique_code}",
-                "default_status": "temp_new",
+                "default_status": unique_statuses[0]["code"],
                 "attributes": [
                     {"code": "name", "name": "Название", "type": "text"}
                 ]
             }],
-            "statuses": [
-                {"code": "temp_new", "name": "Новый", "color": "info", "icon": "fas fa-plus"},
-                {"code": "temp_ready", "name": "Готов", "color": "success", "icon": "fas fa-check"}
-            ]
+            "statuses": unique_statuses
         }
         temp_schema = DatasetSchema(schema_dict, unique_code)
         
