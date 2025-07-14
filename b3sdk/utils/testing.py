@@ -42,8 +42,8 @@ def expected_not_implemented(*endpoints: str) -> Callable:
                 return test_func(test_instance)
             except Exception as e:
                 # Используем duck typing вместо прямого импорта
-                # Проверяем, что это NotFoundError по имени класса
-                if e.__class__.__name__ == 'NotFoundError':
+                # Проверяем, что это ResourceNotFoundError по имени класса
+                if e.__class__.__name__ == 'ResourceNotFoundError':
                     # Проверяем как сообщение об ошибке, так и resource_id
                     error_message = str(e).lower()
                     

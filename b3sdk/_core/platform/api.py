@@ -120,7 +120,7 @@ class B3PlatformAPI:
             SchemaValidationResult с списком ошибок и предупреждений
             
         Example:
-            validation = client.datasets.PRODUCTS.platform.validate()
+            validation = client.datasets.PRODUCTS.b3platform.validate()
             if not validation.is_valid:
                 for error in validation.errors:
                     print(f"{error.field}: {error.message}")
