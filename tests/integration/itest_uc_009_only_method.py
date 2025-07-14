@@ -18,7 +18,7 @@ from decimal import Decimal
 from unittest.mock import Mock, patch
 
 from b3sdk import B3Client
-from b3sdk._types.exceptions import (
+from b3sdk.exceptions import (
     NetworkError, 
     ValidationError,
     AuthenticationError

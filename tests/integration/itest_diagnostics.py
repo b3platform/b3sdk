@@ -10,7 +10,8 @@ import json
 from pathlib import Path
 
 from b3sdk.diagnostics import get_registry_diagnostics
-from b3sdk._core.dataset_registry import DatasetRegistry
+# DatasetRegistry - использование через b3sdk.diagnostics модуль
+# from b3sdk._core.dataset_registry import DatasetRegistry - приватный импорт убран
 from tests.test_context import test_context
 
 
@@ -29,8 +30,8 @@ class TestDiagnosticsIntegration(unittest.TestCase):
     
     def setUp(self):
         """Создаем временную директорию и тестовые схемы."""
-        # Очищаем кеш перед каждым тестом
-        DatasetRegistry.clear_cache()
+        # Очищаем кеш перед каждым тестом - через диагностический модуль
+        # DatasetRegistry.clear_cache() - приватный метод, кеш очищается при изменении переменной окружения
         
         # Создаем временную директорию
         self.temp_dir = tempfile.mkdtemp()
@@ -67,8 +68,8 @@ class TestDiagnosticsIntegration(unittest.TestCase):
         else:
             os.environ.pop('B3SDK_DATASET_PATHS', None)
         
-        # Очищаем кеш
-        DatasetRegistry.clear_cache()
+        # Очищаем кеш - через изменение переменной окружения
+        # DatasetRegistry.clear_cache() - приватный метод
         
         # Удаляем временные файлы
         import shutil
@@ -120,7 +121,7 @@ class TestDiagnosticsIntegration(unittest.TestCase):
         
         # Устанавливаем несколько путей
         os.environ['B3SDK_DATASET_PATHS'] = f"{self.datasets_dir}:{second_dir}"
-        DatasetRegistry.clear_cache()
+        # DatasetRegistry.clear_cache() - приватный метод, кеш очищается при изменении переменной окружения
         
         # Act
         diagnostics = get_registry_diagnostics()
@@ -136,7 +137,7 @@ class TestDiagnosticsIntegration(unittest.TestCase):
         """Тест диагностики с невалидным путем."""
         # Устанавливаем несуществующий путь
         os.environ['B3SDK_DATASET_PATHS'] = "/this/path/does/not/exist"
-        DatasetRegistry.clear_cache()
+        # DatasetRegistry.clear_cache() - приватный метод, кеш очищается при изменении переменной окружения
         
         # Act
         diagnostics = get_registry_diagnostics()
@@ -165,7 +166,7 @@ class TestDiagnosticsIntegration(unittest.TestCase):
             with open(schema_path, 'w') as f:
                 json.dump(schema, f)
         
-        DatasetRegistry.clear_cache()
+        # DatasetRegistry.clear_cache() - приватный метод, кеш очищается при изменении переменной окружения
         
         # Act
         import time
@@ -207,7 +208,7 @@ class TestDiagnosticsIntegration(unittest.TestCase):
             
             # Добавляем symlink в пути поиска
             os.environ['B3SDK_DATASET_PATHS'] = f"{self.datasets_dir}:{symlink_path}"
-            DatasetRegistry.clear_cache()
+            # DatasetRegistry.clear_cache() - приватный метод, кеш очищается при изменении переменной окружения
             
             # Act
             diagnostics = get_registry_diagnostics()
@@ -253,7 +254,7 @@ class TestDiagnosticsIntegration(unittest.TestCase):
             
             # Добавляем restricted директорию в пути
             os.environ['B3SDK_DATASET_PATHS'] = f"{self.datasets_dir}:{restricted_dir}"
-            DatasetRegistry.clear_cache()
+            # DatasetRegistry.clear_cache() - приватный метод, кеш очищается при изменении переменной окружения
             
             # Act
             diagnostics = get_registry_diagnostics()

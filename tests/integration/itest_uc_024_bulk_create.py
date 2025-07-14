@@ -23,7 +23,7 @@ import time
 from typing import List, Dict, Any
 
 from b3sdk import B3Client
-from b3sdk._types.exceptions import ValidationError, DatasetFieldValidationError
+from b3sdk.exceptions import ValidationError, DatasetFieldValidationError
 from tests import test_context
 
 

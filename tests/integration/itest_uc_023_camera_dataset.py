@@ -25,7 +25,7 @@ from typing import Set, List, Dict, Any
 from datetime import datetime
 
 from b3sdk import B3Client
-from b3sdk._core.dataset_registry import DatasetRegistry
+from b3sdk.datasets import DatasetRegistry
 from tests import test_context
 
 

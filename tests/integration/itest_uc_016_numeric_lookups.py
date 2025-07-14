@@ -28,7 +28,7 @@ import json
 from tests import test_context
 
 from b3sdk import B3Client
-from b3sdk._types.exceptions import (
+from b3sdk.exceptions import (
     NetworkError,
     ServerError,
     B3SDKException,
@@ -41,9 +41,9 @@ from b3sdk._types.exceptions import (
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "unittest.TestCase"
@@ -239,9 +239,9 @@ class IntegrationTestBase(unittest.TestCase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "unittest.TestCase"
@@ -361,9 +361,9 @@ class TestNumericLookupsBasic(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "unittest.TestCase"
@@ -548,9 +548,9 @@ class TestNumericLookupsRanges(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "unittest.TestCase"
@@ -775,9 +775,9 @@ class TestNumericLookupsTypes(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "unittest.TestCase"
@@ -947,9 +947,9 @@ class TestNumericLookupsEdgeCases(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "unittest.TestCase"
@@ -1090,9 +1090,9 @@ class TestNumericLookupsErrors(IntegrationTestBase):
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "unittest.TestCase"

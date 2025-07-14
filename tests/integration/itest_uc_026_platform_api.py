@@ -68,7 +68,7 @@ class TestPlatformAPI(unittest.TestCase):
         
         try:
             # Сначала очищаем кеш DatasetRegistry чтобы он перечитал пути
-            from b3sdk._core.dataset_registry import DatasetRegistry
+            from b3sdk.datasets import DatasetRegistry
             DatasetRegistry.discover_datasets.cache_clear()
             
             from b3sdk import B3Client
@@ -148,8 +148,8 @@ class TestPlatformAPI(unittest.TestCase):
         # Импортируем классы
         try:
             from b3sdk import B3Client
-            from b3sdk._core.platform.api import DatasetPlatformAPI
-            from b3sdk._core.platform.types import (
+            from b3sdk.datasets import DatasetPlatformAPI
+            from b3sdk.exceptions import (
                 PlatformOperationResult, 
                 SchemaValidationResult,
                 ValidationError

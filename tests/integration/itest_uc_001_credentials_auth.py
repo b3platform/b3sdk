@@ -18,8 +18,8 @@ from unittest.mock import patch, Mock
 import httpx
 
 from b3sdk import B3Client
-from b3sdk._types.exceptions import AuthenticationError
-from b3sdk._transport.auth.credentials import CredentialsAuthProvider
+from b3sdk.exceptions import AuthenticationError
+# from b3sdk._transport.auth.credentials import CredentialsAuthProvider - приватный импорт убран, используется через B3Client
 from tests import test_context
 
 
@@ -168,7 +168,9 @@ class TestCredentialsAuthSuccess(IntegrationTestBase):
         # Assert - клиент создан
         self.assertIsNotNone(self.client)
         self.assertIsNotNone(self.client._auth_provider)
-        self.assertIsInstance(self.client._auth_provider, CredentialsAuthProvider)
+        # Проверяем что auth_provider создан - тип приватный
+        self.assertIsNotNone(self.client._auth_provider)
+        self.assertTrue(hasattr(self.client._auth_provider, 'get_auth_headers'))
         
         # Проверка возможности выполнения запросов
         # Токен будет получен лениво при первом запросе

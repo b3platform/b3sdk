@@ -28,7 +28,7 @@ import json
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
 from b3sdk import B3Client, F
-from b3sdk._types.exceptions import NetworkError, ValidationError, AuthenticationError
+from b3sdk.exceptions import NetworkError, ValidationError, AuthenticationError
 from tests import test_context
 
 
@@ -37,10 +37,10 @@ from tests import test_context
     covers=["b3sdk.client.B3Client", "b3sdk._core.field.F"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk._core.field.F",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.ValidationError",
-        "b3sdk._types.exceptions.AuthenticationError",
+        "b3sdk.datasets.F",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.ValidationError",
+        "b3sdk.exceptions.AuthenticationError",
         "unittest.TestCase"
     ],
     patterns=["integration", "query-building", "configuration"],

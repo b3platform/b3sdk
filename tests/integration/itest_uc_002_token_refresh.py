@@ -20,8 +20,8 @@ from unittest.mock import patch, Mock
 import httpx
 
 from b3sdk import B3Client
-from b3sdk._types.exceptions import AuthenticationError
-from b3sdk._transport.auth.credentials import CredentialsAuthProvider
+from b3sdk.exceptions import AuthenticationError
+# from b3sdk._transport.auth.credentials import CredentialsAuthProvider - приватный импорт убран, используется через B3Client
 from tests import test_context
 
 

@@ -25,8 +25,7 @@ from tests import test_context
     covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk._core.field.F",
-        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk.datasets.F",
         "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
     ],
     patterns=["integration", "query-building", "crud"],
@@ -209,8 +208,7 @@ class TestBasicChaining(MethodChainingTestBase):
     covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk._core.field.F",
-        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk.datasets.F",
         "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
     ],
     patterns=["integration", "query-building", "crud", "performance-testing"],
@@ -451,8 +449,7 @@ class TestComplexChaining(MethodChainingTestBase):
     covers=["b3sdk._core.query_builder.QuerySet"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk._core.field.F",
-        "b3sdk._core.query_builder.QuerySet",
+        "b3sdk.datasets.F",
         "tests.integration.itest_uc_020_1_method_chaining.MethodChainingTestBase"
     ],
     patterns=["integration", "query-building", "crud"],

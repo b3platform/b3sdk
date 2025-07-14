@@ -62,7 +62,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 
 from b3sdk import B3Client
 from b3sdk import F
-from b3sdk._types.exceptions import (
+from b3sdk.exceptions import (
     NetworkError, 
     ValidationError,
     AuthenticationError,
@@ -76,12 +76,12 @@ from b3sdk._types.exceptions import (
     covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk._core.field.F",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.ValidationError",
-        "b3sdk._types.exceptions.AuthenticationError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ResourceNotFoundError",
+        "b3sdk.datasets.F",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.ValidationError",
+        "b3sdk.exceptions.AuthenticationError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ResourceNotFoundError",
         "unittest.TestCase"
     ],
     patterns=["integration", "query-building", "performance-testing"],
@@ -255,7 +255,7 @@ class BasePaginationIntegrationTest(unittest.TestCase):
 
 @test_context(
     purpose="Тестирует граничные условия пагинации для обработки исключительных случаев",
-    covers=["b3sdk._core.query_builder.QuerySet"],
+    covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_021_pagination.BasePaginationIntegrationTest"
@@ -421,7 +421,7 @@ class TestPaginationEdgeCases(BasePaginationIntegrationTest):
 
 @test_context(
     purpose="Тестирует основную функциональность пагинации с offset/limit и методом count()",
-    covers=["b3sdk._core.query_builder.QuerySet"],
+    covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_021_pagination.BasePaginationIntegrationTest"
@@ -537,7 +537,7 @@ class TestBasicPagination(BasePaginationIntegrationTest):
 
 @test_context(
     purpose="Тестирует пагинацию в комбинации с фильтрацией и сортировкой для сложных запросов",
-    covers=["b3sdk._core.query_builder.QuerySet"],
+    covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_021_pagination.BasePaginationIntegrationTest"
@@ -686,7 +686,7 @@ class TestPaginationWithFilters(BasePaginationIntegrationTest):
 
 @test_context(
     purpose="Тестирует вспомогательные классы и оптимизации для работы с пагинацией",
-    covers=["b3sdk._core.query_builder.QuerySet"],
+    covers=["b3sdk.client.B3Client"],
     depends_on=[
         "b3sdk._core.query_builder.QuerySet",
         "tests.integration.itest_uc_021_pagination.BasePaginationIntegrationTest"

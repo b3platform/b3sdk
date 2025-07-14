@@ -25,7 +25,7 @@ from typing import Dict, Any, List, Callable
 import json
 
 from b3sdk import B3Client, F
-from b3sdk._types.exceptions import (
+from b3sdk.exceptions import (
     NetworkError,
     B3SDKException,
     ValidationError
@@ -39,9 +39,9 @@ from tests import test_context
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.field.F",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "unittest.TestCase"
     ],
     patterns=["integration", "configuration"],
@@ -142,9 +142,9 @@ class IntegrationTestBase(unittest.TestCase):
     depends_on=[
         "b3sdk._core.field.F",
         "b3sdk.client.B3Client",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "tests.integration.itest_uc_014_f_expressions.IntegrationTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -288,9 +288,9 @@ class TestFExpressionsBasicOperators(IntegrationTestBase):
     depends_on=[
         "b3sdk._core.field.F",
         "b3sdk.client.B3Client",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "tests.integration.itest_uc_014_f_expressions.IntegrationTestBase"
     ],
     patterns=["integration", "query-building", "validation"],
@@ -456,9 +456,9 @@ class TestFExpressionsLookups(IntegrationTestBase):
         "b3sdk._core.field.F",
         "b3sdk._core.query_builder.QuerySet",
         "b3sdk.client.B3Client",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "tests.integration.itest_uc_014_f_expressions.IntegrationTestBase"
     ],
     patterns=["integration", "query-building"],
@@ -581,9 +581,9 @@ class TestFExpressionsCombinations(IntegrationTestBase):
     depends_on=[
         "b3sdk._core.field.F",
         "b3sdk.client.B3Client",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "tests.integration.itest_uc_014_f_expressions.IntegrationTestBase"
     ],
     patterns=["integration", "query-building", "error-handling"],
@@ -672,9 +672,9 @@ class TestFExpressionsEdgeCases(IntegrationTestBase):
     depends_on=[
         "b3sdk._core.field.F",
         "b3sdk.client.B3Client",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "unittest.mock.patch",
         "unittest.mock.Mock",
         "tests.integration.itest_uc_014_f_expressions.IntegrationTestBase"
@@ -751,9 +751,9 @@ class TestFExpressionsErrors(IntegrationTestBase):
     depends_on=[
         "b3sdk._core.field.F",
         "b3sdk.client.B3Client",
-        "b3sdk._types.exceptions.NetworkError",
-        "b3sdk._types.exceptions.B3SDKException",
-        "b3sdk._types.exceptions.ValidationError",
+        "b3sdk.exceptions.NetworkError",
+        "b3sdk.exceptions.B3SDKException",
+        "b3sdk.exceptions.ValidationError",
         "tests.integration.itest_uc_014_f_expressions.IntegrationTestBase"
     ],
     patterns=["integration", "query-building", "performance-testing"],

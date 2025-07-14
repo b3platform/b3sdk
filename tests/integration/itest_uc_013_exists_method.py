@@ -26,7 +26,7 @@ import threading
 
 from tests import test_context
 from b3sdk import B3Client
-from b3sdk._types.exceptions import (
+from b3sdk.exceptions import (
     NetworkError,
     B3SDKException,
     ResourceNotFoundError

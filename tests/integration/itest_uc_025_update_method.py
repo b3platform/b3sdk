@@ -27,7 +27,7 @@ from typing import List, Dict, Any
 from decimal import Decimal
 
 from b3sdk import B3Client
-from b3sdk._types.exceptions import ValidationError
+from b3sdk.exceptions import ValidationError
 from tests import test_context
 
 

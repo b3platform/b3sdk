@@ -57,7 +57,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 
 from b3sdk import B3Client
 from b3sdk import F
-from b3sdk._types.exceptions import (
+from b3sdk.exceptions import (
     NetworkError, 
     ValidationError,
     AuthenticationError,
