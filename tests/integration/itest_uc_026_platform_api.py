@@ -68,8 +68,8 @@ class TestPlatformAPI(unittest.TestCase):
         
         try:
             # Сначала очищаем кеш DatasetRegistry чтобы он перечитал пути
-            from b3sdk.datasets import DatasetRegistry
-            DatasetRegistry.discover_datasets.cache_clear()
+            from b3sdk._core.dataset_registry import DatasetRegistry
+            DatasetRegistry.clear_cache()
             
             from b3sdk import B3Client
             
@@ -148,11 +148,12 @@ class TestPlatformAPI(unittest.TestCase):
         # Импортируем классы
         try:
             from b3sdk import B3Client
-            from b3sdk.datasets import DatasetPlatformAPI
-            from b3sdk.exceptions import (
+            # В тестах можно использовать приватные классы
+            from b3sdk._core.platform import (
+                B3PlatformAPI,
                 PlatformOperationResult, 
                 SchemaValidationResult,
-                ValidationError
+                ValidationError as PlatformValidationError
             )
             
             # Создаем клиент с реальным подключением
@@ -164,10 +165,10 @@ class TestPlatformAPI(unittest.TestCase):
             )
             
             # Сохраняем классы для использования в тестах
-            self.DatasetPlatformAPI = DatasetPlatformAPI
+            self.B3PlatformAPI = B3PlatformAPI
             self.PlatformOperationResult = PlatformOperationResult
             self.ValidationResult = SchemaValidationResult
-            self.ValidationError = ValidationError
+            self.ValidationError = PlatformValidationError
             
             # Генерируем уникальные имена датасетов для тестов
             self.test_dataset_code = f"test_b3sdk_{int(time.time())}"

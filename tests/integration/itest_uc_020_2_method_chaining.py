@@ -425,7 +425,12 @@ class TestComplexChaining(MethodChainingTestBase):
 
         # 5. Выбираем конкретные поля
         if hasattr(query, 'only') and len(self.available_fields) >= 3:
-            query = query.only("id", self.available_fields[0], self.available_fields[1])
+            # Избегаем дублирования поля id
+            only_fields = ["id"]
+            for field in self.available_fields[:2]:
+                if field != "id" and field not in only_fields:
+                    only_fields.append(field)
+            query = query.only(*only_fields)
 
         # 6. Применяем ограничение
         query = query.limit(15)

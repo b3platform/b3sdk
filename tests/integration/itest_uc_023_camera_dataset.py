@@ -25,7 +25,6 @@ from typing import Set, List, Dict, Any
 from datetime import datetime
 
 from b3sdk import B3Client
-from b3sdk.datasets import DatasetRegistry
 from tests import test_context
 
 
@@ -34,7 +33,6 @@ from tests import test_context
     covers=["b3sdk.api.datasets.DatasetRepository"],
     depends_on=[
         "b3sdk.client.B3Client",
-        "b3sdk._core.dataset_registry.DatasetRegistry",
         "unittest.TestCase"
     ],
     patterns=["integration", "dataset-discovery"],
@@ -76,8 +74,11 @@ class CameraDatasetTestBase(unittest.TestCase):
         # Название датасета
         cls.dataset_name = "camera"
         
-        # Загружаем схему локально для сравнения
-        cls._load_local_schema()
+        # Определяем ключевые поля для проверки
+        cls.key_fields = {
+            "id", "matrix", "kit", "release_datetime", 
+            "viewfinder_enum_attr", "test_photo_matrix_size"
+        }
     
     @classmethod
     def _check_server_availability(cls):
@@ -93,32 +94,6 @@ class CameraDatasetTestBase(unittest.TestCase):
             raise unittest.SkipTest(
                 f"Не удалось подключиться к серверу {cls.base_url}: {e}"
             )
-    
-    @classmethod
-    def _load_local_schema(cls):
-        """Загружает локальную схему camera для сравнения."""
-        # Настраиваем путь к локальным схемам
-        import pathlib
-        schema_path = pathlib.Path(__file__).parent.parent / "datasets"
-        os.environ["B3SDK_DATASET_PATHS"] = str(schema_path)
-        
-        # Очищаем кеш и загружаем схему
-        DatasetRegistry.clear_cache()
-        cls.local_schema = DatasetRegistry.get_schema("camera")
-        
-        if not cls.local_schema:
-            raise unittest.SkipTest(
-                "Локальная схема camera не найдена в tests/datasets/"
-            )
-        
-        # Получаем ожидаемые поля
-        cls.expected_fields = set(cls.local_schema.get_fields_names())
-        
-        # Ключевые поля для проверки
-        cls.key_fields = {
-            "id", "matrix", "kit", "release_datetime", 
-            "viewfinder_enum_attr", "test_photo_matrix_size"
-        }
     
     def setUp(self):
         """Подготовка для каждого теста."""

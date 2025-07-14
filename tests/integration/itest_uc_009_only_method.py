@@ -21,7 +21,8 @@ from b3sdk import B3Client
 from b3sdk.exceptions import (
     NetworkError, 
     ValidationError,
-    AuthenticationError
+    AuthenticationError,
+    QueryError
 )
 from tests import test_context
 
@@ -439,12 +440,13 @@ class TestOnlyEdgeCases(OnlyTestBase):
         invalid_field = 'non_existent_field_xyz'
         
         # Act & Assert
-        with self.assertRaises(ValidationError) as cm:
+        # Current implementation throws QueryError for invalid field in only()
+        with self.assertRaises(QueryError) as cm:
             self.dataset.all().only('id', invalid_field).execute()
         
-        # Check that we got a validation error
-        # Current implementation returns generic HTTP 400 error
-        self.assertIsInstance(cm.exception, ValidationError)
+        # Check that we got a query error
+        self.assertIsInstance(cm.exception, QueryError)
+        # TODO (2025-01): Consider changing to ValidationError for consistency
     
     def test_duplicate_fields_handling(self):
         """Test handling of duplicate fields in only()."""

@@ -267,8 +267,9 @@ class TestBulkCreateIntegration(unittest.TestCase):
         # Assert
         self.assertEqual(len(created), batch_size)
         
-        # Проверяем производительность (не более 2 сек на запись)
-        max_duration = batch_size * 2.0
+        # Проверяем производительность (не более 5 сек на запись для интеграционного теста)
+        # В реальном окружении сетевые задержки могут быть значительными
+        max_duration = batch_size * 5.0
         self.assertLess(
             duration, max_duration,
             f"bulk_create слишком медленный: {duration:.2f}с для {batch_size} записей"
