@@ -9,7 +9,7 @@ authors = [
     { name = "BIG3", email = "info@big3.ru" },
     { name = "Нестеренко Михаил Васильевич", email = "m.nesterenko@big3.ru" }
 ]
-description = "SDK для интеграции с платформой B3 - API клиент с Query Builder и event-driven архитектурой"
+description = "SDK для интеграции с платформой B3"
 readme = "README.md"
 requires-python = ">=3.11.0"
 dependencies = [
@@ -21,6 +21,3 @@ dependencies = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["b3sdk/"]
-
-[tool.hatch.version]
-path = "b3sdk/__init__.py"
