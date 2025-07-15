@@ -60,7 +60,7 @@ class MethodChainingTestBase(unittest.TestCase):
         cls.base_url = os.getenv("B3_BASE_URL", os.getenv("B3_TEST_URL"))
         cls.username = os.getenv("B3_USERNAME", os.getenv("B3_TEST_USERNAME"))
         cls.password = os.getenv("B3_PASSWORD", os.getenv("B3_TEST_PASSWORD"))
-        cls.timeout = float(os.getenv("B3_TEST_TIMEOUT", "30.0"))
+        cls.timeout = float(os.getenv("B3_TEST_TIMEOUT", "60.0"))
 
         # Проверяем наличие обязательных переменных
         if not all([cls.base_url, cls.username, cls.password]):

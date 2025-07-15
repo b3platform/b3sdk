@@ -214,6 +214,17 @@ class HttpTransport:
             # Адаптер сам решит как обработать ошибки
             return result
             
+        except requests.exceptions.ReadTimeout as e:
+            # Специальная обработка таймаута чтения
+            history_entry["error"] = f"Read timeout after {self.timeout}s"
+            history_entry["response_time_ms"] = (time.time() - start_time) * 1000
+            self._request_history.append(history_entry)
+            
+            # Более информативное сообщение об ошибке
+            error_msg = (f"Запрос превысил таймаут {self.timeout}с. "
+                        f"URL: {url}, метод: {method}, параметры: {params}")
+            raise NetworkError(0, error_msg)
+            
         except requests.exceptions.RequestException as e:
             # Сохраняем ошибку в историю
             history_entry["error"] = str(e)
