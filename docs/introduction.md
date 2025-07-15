@@ -51,12 +51,12 @@ cities_and_towns = territories.filter(type__in=["city", "town"]).execute()
 territories = client.dataset("territories")
 
 # Проверка и создание набора данных
-if not territories.platform.exists():
-    result = territories.platform.create()
+if not territories.b3platform.exists():
+    result = territories.b3platform.push()
     print(result.message)
 
 # Валидация схемы перед работой
-validation = territories.platform.validate()
+validation = territories.b3platform.validate()
 if validation.is_valid:
     print("Схема валидна и готова к использованию")
 ```
@@ -96,7 +96,7 @@ city = territories.create({"name": "Москва", "type": "city", "population":
 ### Django lookups
 Поддержка 19 стандартных lookups для фильтрации:
 - `__exact`, `__icontains`, `__gte`, `__lte`, `__in` и другие
-- Для OR логики используйте `__in` (Q объекты в разработке)
+- Для OR логики используйте `__in`
 
 ## Следующие шаги
 

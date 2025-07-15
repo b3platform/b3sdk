@@ -180,8 +180,7 @@ client = B3Client.from_jwt(
 ```python
 def dataset(
     self,
-    dataset_code: str,
-    model_name: Optional[str] = None
+    dataset_code: str
 ) -> DatasetRepository
 ```
 
@@ -190,7 +189,6 @@ def dataset(
 | Параметр | Тип | Описание | По умолчанию |
 |----------|-----|----------|--------------|
 | `dataset_code` | `str` | Код dataset без префикса wf__ | Обязательный |
-| `model_name` | `Optional[str]` | Игнорируется (используется схема) | `None` |
 
 #### Возвращает
 
@@ -302,7 +300,7 @@ from b3sdk import B3Client
 from b3sdk.exceptions import (
     DatasetFieldValidationError,
     SchemaNotFoundError,
-    NotFoundError
+    ResourceNotFoundError
 )
 
 # Инициализация клиента
@@ -346,7 +344,7 @@ with B3Client.from_credentials(
         print("Создайте файл datasets/territories_dataset.json")
     except DatasetFieldValidationError as e:
         print(f"Ошибка в поле '{e.field_name}': {e.message}")
-    except NotFoundError as e:
+    except ResourceNotFoundError as e:
         print(f"Запись не найдена: {e}")
 ```
 

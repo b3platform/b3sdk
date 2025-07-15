@@ -232,7 +232,7 @@ results = dataset.filter().execute()
 ```python
 from b3sdk.exceptions import (
     ValidationError,
-    NotFoundError,
+    ResourceNotFoundError,
     DatasetFieldValidationError,
     SchemaNotFoundError,
     AuthenticationError,
@@ -254,7 +254,7 @@ except DatasetFieldValidationError as e:
 # Pattern 2: Record not found
 try:
     record = dataset.get(99999)
-except NotFoundError as e:
+except ResourceNotFoundError as e:
     print(f"Record not found: {e.message}")
     # Handle missing record
 
@@ -358,7 +358,7 @@ results = dataset.filter(anything="works").execute()
 
 ```python
 from b3sdk import B3Client, F
-from b3sdk.exceptions import ValidationError, NotFoundError
+from b3sdk.exceptions import ValidationError, ResourceNotFoundError
 import os
 from dotenv import load_dotenv
 

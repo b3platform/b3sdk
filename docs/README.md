@@ -39,8 +39,8 @@ client = B3Client.from_token("https://api.example.com", "your-token")
 territories = client.dataset("territories")
 
 # Убедиться, что набор данных существует в Платформе Б3
-if not territories.platform.exists():
-    result = territories.platform.create()
+if not territories.b3platform.exists():
+    result = territories.b3platform.push()
     print(result.message)
 
 # Создать объект

@@ -86,9 +86,9 @@ print("Найденные схемы:", list(diagnostics['discovered_schemas'].k
 territories = client.dataset("territories")
 
 # Проверить существование
-if not territories.platform.exists():
-    # Создать набор данных
-    result = territories.platform.create()
+if not territories.b3platform.exists():
+    # Создать набор данных  
+    result = territories.b3platform.push()
     print(result.message)
 ```
 
@@ -259,7 +259,7 @@ big_search_results = territories.search("Санкт").filter(
 ```python
 from b3sdk.exceptions import (
     ValidationError,
-    NotFoundError,
+    ResourceNotFoundError,
     DatasetFieldValidationError,
     SchemaNotFoundError
 )
@@ -273,7 +273,7 @@ except ValidationError as e:
 
 try:
     territories.get(999999)
-except NotFoundError as e:
+except ResourceNotFoundError as e:
     print(f"Запись не найдена: {e.message}")
 
 try:

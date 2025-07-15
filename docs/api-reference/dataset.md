@@ -39,7 +39,6 @@ def create(self, data: Dict[str, Any]) -> Dict[str, Any]
 |------------|-----------------|
 | `DatasetFieldValidationError` | При невалидных данных согласно схеме |
 | `ValidationError` | При ошибках валидации на сервере |
-| `PermissionError` | При недостатке прав доступа |
 
 #### Пример
 
@@ -82,7 +81,7 @@ def get(
 
 | Исключение | Когда возникает |
 |------------|-----------------|
-| `NotFoundError` | Если объект не найден |
+| `ResourceNotFoundError` | Если объект не найден |
 
 #### Примеры
 
@@ -122,7 +121,7 @@ def update(
 
 | Исключение | Когда возникает |
 |------------|-----------------|
-| `NotFoundError` | Если объект не найден |
+| `ResourceNotFoundError` | Если объект не найден |
 | `DatasetFieldValidationError` | При невалидных данных согласно схеме |
 | `ValidationError` | При ошибках валидации на сервере |
 
@@ -154,8 +153,7 @@ def delete(self, obj_id: Union[int, str]) -> None
 
 | Исключение | Когда возникает |
 |------------|-----------------|
-| `NotFoundError` | Если объект не найден |
-| `PermissionError` | При недостатке прав доступа |
+| `ResourceNotFoundError` | Если объект не найден |
 
 #### Пример
 
@@ -349,9 +347,9 @@ for field in fields:
         print(f"Поле {field.name} может принимать значения: {values}")
 ```
 
-## Platform Dataset API
+## B3Platform API
 
-`DatasetRepository` предоставляет Platform Dataset API через свойство `platform`. Этот API позволяет управлять наборами данных в Платформе Б3 — создавать их, проверять существование и валидировать структуру.
+`DatasetRepository` предоставляет B3Platform API через свойство `b3platform`. Этот API позволяет управлять наборами данных в Платформе Б3 — создавать их, проверять существование и валидировать структуру.
 
 ### Работа с наборами данных в платформе
 
@@ -361,7 +359,7 @@ for field in fields:
 
 1. **Подготовка схемы** — создайте JSON-файл с описанием структуры данных
 2. **Размещение схемы** — поместите файл в директорию из `B3SDK_DATASET_PATHS`
-3. **Создание набора данных** — используйте `dataset.platform.create()`
+3. **Создание набора данных** — используйте `dataset.b3platform.push()`
 4. **Работа с данными** — после успешного создания доступны все CRUD операции
 
 Этот подход обеспечивает:
@@ -371,7 +369,7 @@ for field in fields:
 
 ### Основные понятия
 
-Для работы с Platform Dataset API важно понимать разницу между двумя ключевыми концепциями:
+Для работы с B3Platform API важно понимать разницу между двумя ключевыми концепциями:
 
 #### Схема набора данных
 
@@ -407,7 +405,7 @@ for field in fields:
 
 **Набор данных** — это реальная структура хранения в базе данных платформы, созданная на основе схемы. Если схема — это чертеж дома, то набор данных — это построенный дом.
 
-После выполнения `dataset.platform.create()`:
+После выполнения `dataset.b3platform.push()`:
 - В платформе создается структура для хранения данных
 - Настраиваются индексы и оптимизации
 - Становятся доступны CRUD операции
@@ -416,33 +414,33 @@ for field in fields:
 
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐     ┌──────────────┐
-│   JSON-схема    │ --> │ platform.create()│ --> │ Набор данных    │ --> │ CRUD операции│
+│   JSON-схема    │ --> │ b3platform.push()│ --> │ Набор данных    │ --> │ CRUD операции│
 │   (чертеж)      │     │                  │     │   в БД          │     │              │
 └─────────────────┘     └──────────────────┘     └─────────────────┘     └──────────────┘
 ```
 
 Без создания набора данных в платформе невозможно выполнять операции с данными, даже если схема существует локально.
 
-### platform
+### b3platform
 
-Свойство для доступа к Platform Dataset API.
+Свойство для доступа к B3Platform API.
 
 ```python
 @property
-def platform(self) -> DatasetPlatformAPI
+def b3platform(self) -> B3PlatformAPI
 ```
 
 #### Возвращает
 
-`DatasetPlatformAPI` — объект для выполнения операций с наборами данных в Платформе Б3.
+`B3PlatformAPI` — объект для выполнения операций с наборами данных в Платформе Б3.
 
 #### Доступные методы
 
 - `exists()` — проверка существования набора данных в Платформе Б3
-- `create()` — создание набора данных в Платформе Б3 (идемпотентная операция)
+- `push()` — создание набора данных в Платформе Б3 (идемпотентная операция)
 - `validate()` — валидация схемы без создания набора данных
 
-### platform.exists
+### b3platform.exists
 
 Проверить существование набора данных в Платформе Б3.
 
@@ -468,16 +466,16 @@ def exists(self) -> bool
 territories = client.dataset("territories")
 
 # Простая проверка существования
-if territories.platform.exists():
+if territories.b3platform.exists():
     print("Набор данных уже существует в Платформе Б3")
 else:
     print("Набор данных отсутствует, можно создавать")
     
 # Условное создание с обработкой исключений
 try:
-    if not territories.platform.exists():
+    if not territories.b3platform.exists():
         # Набор данных не существует, создаём его
-        result = territories.platform.create()
+        result = territories.b3platform.push()
         print(f"Результат создания: {result.message}")
 except ValueError as e:
     # Схема не найдена в локальном реестре
@@ -489,12 +487,12 @@ except RuntimeError as e:
     print("Проверьте подключение к Платформе Б3 и права доступа")
 ```
 
-### platform.create
+### b3platform.push
 
 Создать набор данных в Платформе Б3. Операция идемпотентна — безопасна для повторного вызова.
 
 ```python
-def create(self) -> PlatformOperationResult
+def push(self) -> PlatformOperationResult
 ```
 
 #### Возвращает
@@ -518,7 +516,7 @@ def create(self) -> PlatformOperationResult
 ```python
 # Базовое создание набора данных
 territories = client.dataset("territories")
-result = territories.platform.create()
+result = territories.b3platform.push()
 
 if result.success:
     print(f"✓ {result.message}")
@@ -526,8 +524,8 @@ else:
     print(f"✗ Ошибка: {result.message}")
 
 # Идемпотентность операции - безопасно вызывать повторно
-result1 = territories.platform.create()  # Создаст набор данных, если его нет
-result2 = territories.platform.create()  # Обновит схему, если набор существует
+result1 = territories.b3platform.push()  # Создаст набор данных, если его нет
+result2 = territories.b3platform.push()  # Обновит схему, если набор существует
 # Оба вызова вернут success=True при успешном выполнении
 
 # Полная обработка с проверкой схемы
@@ -535,7 +533,7 @@ products = client.dataset("products")
 
 try:
     # Пытаемся создать набор данных
-    result = products.platform.create()
+    result = products.b3platform.push()
     
     if result.success:
         # Анализируем тип выполненной операции
@@ -566,7 +564,7 @@ except ValueError as e:
     print("Убедитесь, что файл products_dataset.json существует")
 ```
 
-### platform.validate
+### b3platform.validate
 
 Валидировать схему набора данных без создания в Платформе Б3. Полезно для проверки корректности схемы перед попыткой создания.
 
@@ -599,7 +597,7 @@ def validate(self) -> ValidationResult
 ```python
 # Простая валидация схемы
 territories = client.dataset("territories")
-validation = territories.platform.validate()
+validation = territories.b3platform.validate()
 
 if validation.is_valid:
     print("✓ Схема валидна, можно создавать набор данных")
@@ -613,13 +611,13 @@ products = client.dataset("products")
 
 try:
     # Сначала валидируем схему
-    validation = products.platform.validate()
+    validation = products.b3platform.validate()
     
     if validation.is_valid:
         print("✓ Схема прошла валидацию")
         
         # Схема валидна, можно создавать набор данных
-        result = products.platform.create()
+        result = products.b3platform.push()
         if result.success:
             print(f"✓ {result.message}")
         else:
@@ -659,11 +657,11 @@ except ValueError as e:
     print("3. Корректность JSON в файле схемы")
 ```
 
-### Полный пример работы с Platform Dataset API
+### Полный пример работы с B3Platform API
 
 ```python
 from b3sdk import B3Client
-from b3sdk.exceptions import ValidationError, NotFoundError
+from b3sdk.exceptions import ValidationError, ResourceNotFoundError
 
 # Инициализация клиента с обработкой ошибок авторизации
 try:
@@ -678,14 +676,14 @@ products = client.dataset("products")
 try:
     # 1. Проверка существования набора данных
     print("1. Проверяем существование набора данных...")
-    if products.platform.exists():
+    if products.b3platform.exists():
         print("   ✓ Набор данных уже существует на платформе")
     else:
         print("   ⚠ Набор данных не найден, требуется создание")
 
     # 2. Валидация схемы перед созданием
     print("\n2. Валидируем схему набора данных...")
-    validation = products.platform.validate()
+    validation = products.b3platform.validate()
 
     if not validation.is_valid:
         print(f"   ✗ Схема содержит ошибки: {validation.get_error_summary()}")
@@ -699,7 +697,7 @@ try:
 
     # 3. Создание/обновление набора данных на платформе
     print("\n3. Создаём/обновляем набор данных на платформе...")
-    result = products.platform.create()
+    result = products.b3platform.push()
 
     if result.success:
         print(f"   ✓ {result.message}")
@@ -761,7 +759,7 @@ def ensure_dataset_exists(dataset_repo, verbose=True):
 
     try:
         # Проверяем существование
-        if dataset_repo.platform.exists():
+        if dataset_repo.b3platform.exists():
             if verbose:
                 print(f"✓ {dataset_code}: уже существует")
             return True
@@ -770,7 +768,7 @@ def ensure_dataset_exists(dataset_repo, verbose=True):
         if verbose:
             print(f"⚠ {dataset_code}: создаём...")
 
-        result = dataset_repo.platform.create()
+        result = dataset_repo.b3platform.push()
         if result.success:
             if verbose:
                 print(f"✓ {dataset_code}: {result.message}")
@@ -802,7 +800,7 @@ for dataset_code in datasets_to_prepare:
 print("\nПодготовка завершена!")
 ```
 
-### Типы данных Platform Dataset API
+### Типы данных B3Platform API
 
 #### PlatformOperationResult
 
@@ -813,13 +811,13 @@ print("\nПодготовка завершена!")
 class PlatformOperationResult:
     success: bool        # Успешность операции
     message: str        # Человекочитаемое сообщение о результате
-    operation: str      # Тип операции (всегда "create")
+    operation: str      # Тип операции (всегда "push")
     dataset_code: str   # Код набора данных
 ```
 
 **Пример использования:**
 ```python
-result = territories.platform.create()
+result = territories.b3platform.push()
 if result.success:
     print(f"✓ Операция '{result.operation}' для '{result.dataset_code}' выполнена")
     print(f"Сообщение: {result.message}")
@@ -847,7 +845,7 @@ class ValidationResult:
 
 **Пример использования:**
 ```python
-validation = products.platform.validate()
+validation = products.b3platform.validate()
 if not validation.is_valid:
     # Краткая сводка
     print(f"Ошибки: {validation.get_error_summary()}")
@@ -875,19 +873,19 @@ class ValidationError:
 - `invalid_value` — недопустимое значение
 - `duplicate_field` — дублирование поля
 
-### Идемпотентность операции create()
+### Идемпотентность операции push()
 
 **Идемпотентность** означает, что повторный вызов операции с теми же параметрами безопасен и не приводит к ошибкам.
 
-Для `platform.create()` это значит:
+Для `b3platform.push()` это значит:
 - **Первый вызов** — создает набор данных в платформе
 - **Повторные вызовы** — обновляют схему, если она изменилась, или возвращают успех без изменений
 
 ```python
 # Безопасно вызывать многократно
-result1 = territories.platform.create()  # Создает набор данных
-result2 = territories.platform.create()  # Обновляет или возвращает успех
-result3 = territories.platform.create()  # Обновляет или возвращает успех
+result1 = territories.b3platform.push()  # Создает набор данных
+result2 = territories.b3platform.push()  # Обновляет или возвращает успех
+result3 = territories.b3platform.push()  # Обновляет или возвращает успех
 
 # Все вызовы вернут success=True при отсутствии ошибок
 ```
@@ -906,7 +904,7 @@ result3 = territories.platform.create()  # Обновляет или возвр�
 
 #### Что происходит при изменении схемы?
 
-При изменении локальной схемы и повторном вызове `platform.create()`:
+При изменении локальной схемы и повторном вызове `b3platform.push()`:
 1. Платформа проверяет совместимость изменений
 2. Обновляет структуру набора данных, если это возможно
 3. Возвращает ошибку, если изменения несовместимы (например, изменение типа поля)
@@ -947,8 +945,8 @@ client = B3Client.from_token(config["url"], config["token"])
 
 # Схема одна, но наборы данных создаются в разных средах
 territories = client.dataset("territories")
-if not territories.platform.exists():
-    territories.platform.create()
+if not territories.b3platform.exists():
+    territories.b3platform.push()
 ```
 
 #### Что делать при ошибке "Схема не найдена"?
@@ -979,7 +977,7 @@ if not territories.platform.exists():
    python -m json.tool territories_dataset.json
    ```
 
-#### Как отладить проблемы с Platform Dataset API?
+#### Как отладить проблемы с B3Platform API?
 
 Включите логирование для детальной информации:
 
@@ -993,7 +991,7 @@ logger.setLevel(logging.DEBUG)
 
 # Теперь будут видны детали запросов
 territories = client.dataset("territories")
-result = territories.platform.create()
+result = territories.b3platform.push()
 ```
 
 ## Query методы
@@ -1106,7 +1104,7 @@ big_moscow = territories.search("Москва").filter(
 
 ```python
 from b3sdk import B3Client, F
-from b3sdk.exceptions import ValidationError, NotFoundError
+from b3sdk.exceptions import ValidationError, ResourceNotFoundError
 
 client = B3Client.from_token("https://api.example.com", "token")
 territories = client.dataset("territories")
@@ -1147,7 +1145,7 @@ try:
 
 except ValidationError as e:
     print(f"Ошибка валидации: {e.validation_errors}")
-except NotFoundError as e:
+except ResourceNotFoundError as e:
     print(f"Объект не найден: {e}")
 
 # Сложные запросы - сначала мегаполисы по населению
