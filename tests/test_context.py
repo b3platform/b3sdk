@@ -139,7 +139,7 @@ class test_context:
         project_root = current_path.parent.parent  # tests/../
         
         # Построить путь относительно корня проекта
-        registry_path = project_root / "wd" / "ai-context" / "testing" / ".generated" / "test_registry.json"
+        registry_path = project_root / "tests" / ".generated" / "test_registry.json"
         
         # Ensure directory exists
         registry_path.parent.mkdir(parents=True, exist_ok=True)

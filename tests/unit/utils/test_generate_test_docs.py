@@ -45,7 +45,7 @@ class TestGeneratorBase(unittest.TestCase):
         
         # Базовые пути
         self.project_root = Path("/test/project")
-        self.registry_path = self.project_root / "wd" / "ai-context" / "testing" / ".generated" / "test_registry.json"
+        self.registry_path = self.project_root / "tests" / ".generated" / "test_registry.json"
         
         # Примеры данных для тестов
         self.sample_registry = {
@@ -96,7 +96,7 @@ class TestInitialization(TestGeneratorBase):
         self.assertEqual(generator.project_root, Path("/current/dir"))
         self.assertEqual(
             generator.registry_path, 
-            Path("/current/dir/wd/ai-context/testing/.generated/test_registry.json")
+            Path("/current/dir/tests/.generated/test_registry.json")
         )
         self.assertEqual(generator.logger.level, logging.INFO)
         
@@ -110,7 +110,7 @@ class TestInitialization(TestGeneratorBase):
         self.assertEqual(generator.project_root, custom_root)
         self.assertEqual(
             generator.registry_path,
-            custom_root / "wd" / "ai-context" / "testing" / ".generated" / "test_registry.json"
+            custom_root / "tests" / ".generated" / "test_registry.json"
         )
         
     def test_init_with_verbose_mode(self):

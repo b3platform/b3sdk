@@ -69,8 +69,8 @@ class TestDocumentationGenerator:
         else:
             self.project_root = project_root
             
-        self.registry_path = self.project_root / "wd" / "ai-context" / "testing" / ".generated" / "test_registry.json"
-        self.output_dir = self.project_root / "wd" / "ai-context" / "testing"
+        self.registry_path = self.project_root / "tests" / ".generated" / "test_registry.json"
+        self.output_dir = self.project_root / "tests"
         self.generated_dir = self.output_dir / ".generated"
     
     def _find_project_root(self) -> Path:

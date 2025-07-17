@@ -1,18 +1,5 @@
 # 🧪 Тесты B3SDK
 
-## 📍 Документация перемещена
-
-Вся документация по тестированию теперь находится в:
-
-→ **[wd/ai-context/testing/](../wd/ai-context/testing/)**
-
-## ⚡ Быстрые ссылки
-
-- **[Контекст для ИИ](../wd/ai-context/testing/README.md)** - оптимизированный контекст (< 50 строк)
-- **[Полная документация](../wd/ai-context/testing/README-full.md)** - расширенная версия
-- **[Техническое руководство](../wd/ai-context/testing/technical-guide.md)** - команды и отладка
-- **[B3SDK паттерны](../wd/ai-context/testing/patterns.md)** - специфичные паттерны
-
 ## 📊 Структура тестов
 
 ```
@@ -36,7 +23,3 @@ tests/
 # Запуск конкретного интеграционного теста
 /big3envs/b3sdk_env/bin/python -m dotenv -f .env run /big3envs/b3sdk_env/bin/python -m unittest tests.integration.itest_uc_001_credentials_auth -v
 ```
-
----
-
-📚 **Полная документация**: [wd/ai-context/testing/](../wd/ai-context/testing/)

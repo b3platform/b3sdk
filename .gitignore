@@ -5,9 +5,7 @@ __pycache__/
 .claude/
 .junie/
 .env
-b3platform/
-stripe_sdk/
-yandex_sdk/
+.generated/
 CLAUDE.md
 settings.json
 

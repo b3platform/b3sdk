@@ -79,7 +79,7 @@ def debug_duplication_logic():
 
 def analyze_real_registry():
     """Анализ реального реестра тестов."""
-    registry_path = Path("/mnt/d/big3/b3sdk/wd/ai-context/testing/.generated/test_registry.json")
+    registry_path = Path("/mnt/d/big3/b3sdk/tests/.generated/test_registry.json")
     
     if not registry_path.exists():
         print("Реестр не найден!")

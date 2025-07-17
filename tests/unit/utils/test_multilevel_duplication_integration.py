@@ -28,7 +28,7 @@ class TestMultilevelDuplicationIntegration(unittest.TestCase):
     def test_real_registry_analysis(self):
         """Тест анализа реального реестра тестов."""
         # Загружаем реальный реестр
-        registry_path = self.project_root / "wd" / "ai-context" / "testing" / ".generated" / "test_registry.json"
+        registry_path = self.project_root / "tests" / ".generated" / "test_registry.json"
         
         if not registry_path.exists():
             self.skipTest("Test registry not found. Run annotated tests first.")
@@ -100,7 +100,7 @@ class TestMultilevelDuplicationIntegration(unittest.TestCase):
         )
         
         # Загружаем реестр
-        registry_path = self.project_root / "wd" / "ai-context" / "testing" / ".generated" / "test_registry.json"
+        registry_path = self.project_root / "tests" / ".generated" / "test_registry.json"
         
         if not registry_path.exists():
             self.skipTest("Test registry not found")
