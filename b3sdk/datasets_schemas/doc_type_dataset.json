@@ -1,0 +1,200 @@
+{
+  "model": "doc_type",
+  "datasets": [
+    {
+      "code": "doc_types",
+      "name": "Наборы данных",
+      "attributes": [
+        {
+          "name": "Наименование",
+          "code": "name",
+          "type": "text"
+        },
+        {
+          "name": "Код",
+          "code": "code",
+          "type": "text"
+        },
+        {
+          "name": "Заголовок",
+          "code": "title",
+          "type": "text"
+        },
+        {
+          "name": "Наименование (мн. число)",
+          "code": "name_plural",
+          "type": "text"
+        },
+        {
+          "name": "Группа",
+          "code": "group",
+          "type": "object",
+          "ref": "doc_type_groups"
+        },
+        {
+          "name": "Активен",
+          "code": "is_active",
+          "type": "bool"
+        },
+        {
+          "name": "Хранить историю",
+          "code": "in_history",
+          "type": "bool"
+        },
+        {
+          "name": "Показывать печатные формы",
+          "code": "show_doc_templates",
+          "type": "bool"
+        },
+        {
+          "name": "Разрешить обсуждение",
+          "code": "has_chat",
+          "type": "bool"
+        },
+        {
+          "name": "Передавать данные на шину",
+          "code": "pass_data_to_bus",
+          "type": "bool"
+        },
+        {
+          "name": "Получать данные с шины",
+          "code": "receive_data_from_bus",
+          "type": "bool"
+        },
+        {
+          "name": "Запретить удаление",
+          "code": "disable_delete",
+          "type": "bool"
+        },
+        {
+          "name": "Запретить изменение",
+          "code": "disable_update",
+          "type": "bool"
+        },
+        {
+          "name": "Статус по-умолчанию",
+          "code": "default_status",
+          "type": "object",
+          "ref": "doc_statuses"
+        },
+        {
+          "name": "Доступные статусы",
+          "code": "statuses",
+          "type": "json"
+        },
+        {
+          "name": "Форма экспорта",
+          "code": "export_form",
+          "type": "object",
+          "ref": "forms"
+        },
+        {
+          "name": "Список полей для проверки уникальности",
+          "code": "unique_fields",
+          "type": "text"
+        },
+        {
+          "name": "Родительский набор данных",
+          "code": "parent",
+          "type": "object",
+          "ref": "doc_types"
+        },
+        {
+          "name": "Таблица",
+          "code": "table",
+          "type": "object",
+          "ref": "content_types"
+        },
+        {
+          "name": "Таблица clickhouse",
+          "code": "table_ch",
+          "type": "text"
+        },
+        {
+          "name": "Тип таблицы",
+          "code": "table_type",
+          "type": "int"
+        },
+        {
+          "name": "SQL запрос",
+          "code": "table_raw_sql",
+          "type": "text"
+        },
+        {
+          "name": "Версионирование",
+          "code": "versioning_model",
+          "type": "int"
+        },
+        {
+          "name": "Хранить значения атрибутов в JSON поле",
+          "code": "save_add_fields_to_json_attr",
+          "type": "bool"
+        },
+        {
+          "name": "Поле для сохранения JSON атрибутов",
+          "code": "field_to_save_json_attr",
+          "type": "text"
+        },
+        {
+          "name": "Поля поиска",
+          "code": "search_fields",
+          "type": "text"
+        },
+        {
+          "name": "Сохранять внешние ключи в JSON",
+          "code": "save_fk_fields_to_json_attr",
+          "type": "bool"
+        },
+        {
+          "name": "Правила атрибутов",
+          "code": "attr_rules",
+          "type": "json"
+        },
+        {
+          "name": "Системный объект",
+          "code": "system_object",
+          "type": "bool"
+        },
+        {
+          "name": "Автор",
+          "code": "author",
+          "type": "object",
+          "ref": "users"
+        },
+        {
+          "name": "Время добавления",
+          "code": "datetime_create",
+          "type": "date_time"
+        },
+        {
+          "name": "Время обновления",
+          "code": "datetime_update",
+          "type": "date_time"
+        }
+      ],
+      "default_status": "active"
+    }
+  ],
+  "personal_offices": [
+    {
+      "code": "doctype_manager",
+      "name": "Управление наборами данных",
+      "menu": [
+        {
+          "code": "doc_types",
+          "name": "Наборы данных",
+          "icon": "fas fa-database",
+          "form_list_code": "doc_type_list",
+          "sort_index": 10
+        },
+        {
+          "code": "doc_type_groups",
+          "name": "Группы наборов данных",
+          "icon": "fas fa-folder",
+          "form_list_code": "doc_type_group_list",
+          "sort_index": 20
+        }
+      ]
+    }
+  ]
+}
