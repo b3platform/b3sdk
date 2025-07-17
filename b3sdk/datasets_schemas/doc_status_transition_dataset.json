@@ -1,0 +1,111 @@
+{
+  "model": "doc_status_transition",
+  "datasets": [
+    {
+      "code": "status_transitions",
+      "name": "Переходы между статусами",
+      "attributes": [
+        {
+          "name": "Наименование",
+          "code": "name",
+          "type": "text"
+        },
+        {
+          "name": "Код",
+          "code": "code",
+          "type": "text"
+        },
+        {
+          "name": "Из статуса",
+          "code": "status_from",
+          "type": "object",
+          "ref": "doc_statuses"
+        },
+        {
+          "name": "В статус",
+          "code": "status_to",
+          "type": "object",
+          "ref": "doc_statuses"
+        },
+        {
+          "name": "Набор данных",
+          "code": "service_doc_type",
+          "type": "object",
+          "ref": "doc_types"
+        },
+        {
+          "name": "Форма перехода",
+          "code": "form",
+          "type": "object",
+          "ref": "forms"
+        },
+        {
+          "name": "Цвет темы",
+          "code": "color_theme",
+          "type": "text"
+        },
+        {
+          "name": "Операция перед переходом",
+          "code": "pre_transition",
+          "type": "text"
+        },
+        {
+          "name": "Операция после перехода",
+          "code": "post_transition",
+          "type": "text"
+        },
+        {
+          "name": "Создать новую версию",
+          "code": "make_new_version",
+          "type": "bool"
+        },
+        {
+          "name": "Отменить предыдущую версию",
+          "code": "cancel_prev_version",
+          "type": "bool"
+        },
+        {
+          "name": "Передвинуть наследников предыдущей версии",
+          "code": "replace_previous_version",
+          "type": "bool"
+        },
+        {
+          "name": "Сервисный переход",
+          "code": "is_service",
+          "type": "bool"
+        },
+        {
+          "name": "Индекс сортировки",
+          "code": "sort_index",
+          "type": "int"
+        },
+        {
+          "name": "Создание на основании",
+          "code": "creation_based",
+          "type": "json"
+        },
+        {
+          "name": "Правила атрибутов",
+          "code": "attr_rules",
+          "type": "json"
+        }
+      ],
+      "default_status": "active"
+    }
+  ],
+  "personal_offices": [
+    {
+      "code": "workflow_manager",
+      "name": "Управление переходами",
+      "menu": [
+        {
+          "code": "transitions",
+          "name": "Переходы статусов",
+          "icon": "fas fa-exchange-alt",
+          "form_list_code": "status_transition_list",
+          "sort_index": 10
+        }
+      ]
+    }
+  ]
+}

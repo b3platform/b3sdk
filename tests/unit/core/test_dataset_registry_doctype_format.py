@@ -183,7 +183,7 @@ class TestDocTypeSchemaDiscovery(BaseDatasetRegistryTest):
         
         schemas = DatasetRegistry.discover_datasets()
         
-        self.assertEqual(len(schemas), 1)
+        # Проверяем что наша схема найдена (всего схем больше из-за datasets_schemas)
         self.assertIn("camera", schemas)
         
         # Проверяем DatasetSchema
@@ -220,8 +220,7 @@ class TestDocTypeSchemaDiscovery(BaseDatasetRegistryTest):
         
         schemas = DatasetRegistry.discover_datasets()
         
-        # Должны загрузиться оба
-        self.assertEqual(len(schemas), 2)
+        # Должны загрузиться оба наших датасета
         self.assertIn("camera", schemas)
         self.assertIn("participants", schemas)
         
@@ -236,7 +235,7 @@ class TestDocTypeSchemaDiscovery(BaseDatasetRegistryTest):
         
         schemas = DatasetRegistry.discover_datasets()
         
-        self.assertEqual(len(schemas), 2)
+        # Проверяем что обе наши схемы найдены
         self.assertIn("camera", schemas)
         self.assertIn("printer", schemas)
         
@@ -271,8 +270,12 @@ class TestDocTypeSchemaValidation(BaseDatasetRegistryTest):
         self.create_schema_file("invalid_dataset.json", invalid_doctype)
         
         # Схема должна быть пропущена при загрузке
-        with self.assertRaises(SchemaDiscoveryError):
-            DatasetRegistry.discover_datasets()
+        schemas = DatasetRegistry.discover_datasets()
+        
+        # Проверяем что невалидная схема не загрузилась
+        # (но другие схемы из datasets_schemas могут присутствовать)
+        self.assertNotIn("invalid", schemas)
+        self.assertNotIn("Без кода", [s.dataset_name for s in schemas.values()])
     
     def test_doctype_schema_without_attributes_accepted(self):
         """Doc_type схема без attributes должна приниматься (пустой список)."""
@@ -286,7 +289,7 @@ class TestDocTypeSchemaValidation(BaseDatasetRegistryTest):
         
         schemas = DatasetRegistry.discover_datasets()
         
-        self.assertEqual(len(schemas), 1)
+        # Проверяем что наша минимальная схема найдена
         self.assertIn("minimal", schemas)
         
         # Проверяем что attributes стал пустым списком
@@ -308,8 +311,10 @@ class TestDocTypeSchemaValidation(BaseDatasetRegistryTest):
         self.create_schema_file("empty_dataset.json", {})
         
         # Не должно быть исключений, схема просто пропускается
-        with self.assertRaises(SchemaDiscoveryError):
-            DatasetRegistry.discover_datasets()
+        schemas = DatasetRegistry.discover_datasets()
+        
+        # Проверяем что пустой файл не создал схему
+        self.assertNotIn("empty", schemas)
 
 
 @test_context(

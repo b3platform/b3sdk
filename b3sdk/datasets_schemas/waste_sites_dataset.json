@@ -182,56 +182,9 @@
                     "type": "text"
                 }
             ]
-        },
-        {
-            "code": "doc_statuses",
-            "name": "Статусы документооборота",
-            "attributes": [
-                {
-                    "code": "name",
-                    "name": "Название",
-                    "type": "text"
-                }
-            ]
-        },
-        {
-            "code": "users",
-            "attributes": [
-                {
-                    "code": "waste_sites",
-                    "name": "МНО",
-                    "type": "object",
-                    "ref": "waste_site",
-                    "is_multiple": true
-                }
-            ]
         }
     ],
     "statuses": [
-        {
-            "code": "draft",
-            "name": "Черновик",
-            "color": "warning",
-            "icon": "fas fa-edit"
-        },
-        {
-            "code": "active",
-            "name": "Активный",
-            "color": "success",
-            "icon": "fas fa-check"
-        },
-        {
-            "code": "inactive",
-            "name": "Неактивный",
-            "color": "neutral",
-            "icon": "fas fa-pause"
-        },
-        {
-            "code": "archive",
-            "name": "Архивный",
-            "color": "secondary",
-            "icon": "fas fa-archive"
-        }
     ],
     "personal_offices": [
         {

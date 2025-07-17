@@ -1,0 +1,72 @@
+{
+  "model": "doc_status",
+  "datasets": [
+    {
+      "code": "doc_statuses",
+      "name": "Статусы документов",
+      "attributes": [
+        {
+          "name": "Наименование",
+          "code": "name",
+          "type": "text"
+        },
+        {
+          "name": "Код",
+          "code": "code",
+          "type": "text"
+        },
+        {
+          "name": "Категория",
+          "code": "category",
+          "type": "text"
+        },
+        {
+          "name": "Цвет",
+          "code": "color",
+          "type": "text"
+        },
+        {
+          "name": "Иконка",
+          "code": "icon",
+          "type": "text"
+        },
+        {
+          "name": "Активен",
+          "code": "is_active",
+          "type": "bool"
+        },
+        {
+          "name": "Порядок сортировки",
+          "code": "sort",
+          "type": "int"
+        },
+        {
+          "name": "Считать объекты с этим статусом удаленными",
+          "code": "mean_deleted",
+          "type": "bool"
+        },
+        {
+          "name": "Системный объект",
+          "code": "system_object",
+          "type": "bool"
+        }
+      ],
+      "default_status": "active"
+    }
+  ],
+  "personal_offices": [
+    {
+      "code": "status_manager",
+      "name": "Управление статусами",
+      "menu": [
+        {
+          "code": "statuses",
+          "name": "Статусы",
+          "icon": "fas fa-flag",
+          "form_list_code": "doc_status_list",
+          "sort_index": 10
+        }
+      ]
+    }
+  ]
+}

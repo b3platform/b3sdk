@@ -1,0 +1,72 @@
+{
+  "model": "user",
+  "datasets": [
+    {
+      "code": "users",
+      "name": "Пользователи",
+      "attributes": [
+        {
+          "name": "Имя пользователя",
+          "code": "username",
+          "type": "text"
+        },
+        {
+          "name": "Имя",
+          "code": "first_name",
+          "type": "text"
+        },
+        {
+          "name": "Фамилия",
+          "code": "last_name",
+          "type": "text"
+        },
+        {
+          "name": "Email",
+          "code": "email",
+          "type": "text"
+        },
+        {
+          "name": "Активен",
+          "code": "is_active",
+          "type": "bool"
+        },
+        {
+          "name": "Суперпользователь",
+          "code": "is_superuser",
+          "type": "bool"
+        },
+        {
+          "name": "Сотрудник",
+          "code": "is_staff",
+          "type": "bool"
+        },
+        {
+          "name": "Дата регистрации",
+          "code": "date_joined",
+          "type": "date_time"
+        },
+        {
+          "name": "Последний вход",
+          "code": "last_login",
+          "type": "date_time"
+        }
+      ],
+      "default_status": "active"
+    }
+  ],
+  "personal_offices": [
+    {
+      "code": "user_management",
+      "name": "Управление пользователями",
+      "menu": [
+        {
+          "code": "users",
+          "name": "Пользователи",
+          "icon": "fas fa-users",
+          "form_list_code": "user_list",
+          "sort_index": 10
+        }
+      ]
+    }
+  ]
+}

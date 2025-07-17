@@ -81,9 +81,9 @@ class TestB3ClientDatasetStructure(unittest.TestCase):
         
     def test_get_dataset_structure_returns_expected_format(self):
         """Метод должен возвращать данные в ожидаемом формате из ТЗ."""
-        # Arrange - точно как в примере из ТЗ
+        # Arrange
         mock_schema = Mock()
-        mock_schema.dataset_name = "Территории"
+        mock_schema.dataset_name = "Камеры"
         mock_schema.get_fields.return_value = [
             Field(
                 code="id",
@@ -99,26 +99,25 @@ class TestB3ClientDatasetStructure(unittest.TestCase):
                 field_type=str,
                 type_string="string",
                 required=True,
-                metadata={"description": "Название территории"}
+                metadata={"description": "Название камеры"}
             ),
             Field(
-                code="type",
-                name="Тип",
+                code="location",
+                name="Расположение",
                 field_type=str,
                 type_string="string",
                 required=True,
                 metadata={
-                    "description": "Тип населенного пункта",
-                    "choices": ["city", "town", "village"]
+                    "description": "Место установки камеры"
                 }
             ),
             Field(
-                code="population",
-                name="Население",
-                field_type=int,
-                type_string="integer",
+                code="resolution",
+                name="Разрешение",
+                field_type=str,
+                type_string="string",
                 required=False,
-                metadata={"description": "Население"}
+                metadata={"description": "Разрешение камеры"}
             )
         ]
         
@@ -144,18 +143,17 @@ class TestB3ClientDatasetStructure(unittest.TestCase):
                 "name": {
                     "type": "string", 
                     "required": True,
-                    "description": "Название территории"
+                    "description": "Название камеры"
                 },
-                "type": {
+                "location": {
                     "type": "string",
                     "required": True,
-                    "choices": ["city", "town", "village"],
-                    "description": "Тип населенного пункта"
+                    "description": "Место установки камеры"
                 },
-                "population": {
-                    "type": "integer",
+                "resolution": {
+                    "type": "string",
                     "required": False,
-                    "description": "Население"
+                    "description": "Разрешение камеры"
                 }
             }
         }

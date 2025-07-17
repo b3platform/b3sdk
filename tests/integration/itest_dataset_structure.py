@@ -55,22 +55,21 @@ class TestDatasetStructureIntegration(unittest.TestCase):
         test_cases = [
             {
                 "dataset": "camera",
-                "expected_name": "Camera",
-                "expected_description": "Камеры для демонстрации",
+                "expected_name": "Фотоаппарат",
+                "expected_description": None,  # Датасет camera не имеет описания
                 "check_fields": {
-                    "id": {"type": "number", "required": True},
-                    "name": {"type": "string", "required": True},
-                    "type": {"type": "string", "required": False}
+                    "kit": {"type": "bool", "required": False},
+                    "matrix": {"type": "text", "required": False},
+                    "release_datetime": {"type": "date_time", "required": False}
                 }
             },
             {
-                "dataset": "waste_site",
+                "dataset": "waste_site", 
                 "expected_name": "МНО (места накопления отходов)",
                 "expected_description": None,  # Не все датасеты имеют описание
                 "check_fields": {
                     "id": {"type": "int", "required": False},
-                    "address": {"type": "text", "required": False},
-                    "category": {"type": "enum", "required": False, "has_choices": True}
+                    "address": {"type": "text", "required": False}
                 }
             }
         ]

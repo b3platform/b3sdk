@@ -147,11 +147,13 @@ class TestPortalBuilderAdapter(unittest.TestCase):
             method="POST",
             path="/api/portal-builder/check_existence/",
             json={
-                "datasets": [{
-                    "code": "test_dataset",
-                    "name": "Check",
-                    "attributes": []
-                }]
+                "schema": {
+                    "datasets": [{
+                        "code": "test_dataset",
+                        "name": "Check",
+                        "attributes": []
+                    }]
+                }
             }
         )
         
@@ -244,8 +246,8 @@ class TestPortalBuilderAdapter(unittest.TestCase):
             
             # Mock успешной регистрации
             self.mock_transport.request.return_value = {
-                "created": {"views": 3, "forms": 2},
-                "updated": {}
+                "action": "import",
+                "imported": {"datasets": 1, "attributes": 2, "views": 3, "forms": 2}
             }
             
             # Act
@@ -254,8 +256,8 @@ class TestPortalBuilderAdapter(unittest.TestCase):
             # Assert
             self.assertIsInstance(result, PlatformOperationResult)
             self.assertTrue(result.success)
-            self.assertIn("created successfully", result.message)
-            self.assertIn("3 views, 2 forms", result.message)
+            self.assertIn("imported successfully", result.message)
+            self.assertIn("Test Dataset", result.message)
             
     def test_register_schema_validation_failed(self):
         """_register_schema возвращает ошибку при неудачной валидации."""
@@ -378,23 +380,23 @@ class TestPortalBuilderAdapter(unittest.TestCase):
     def test_extract_entities_info_with_data(self):
         """_extract_entities_info извлекает информацию о созданных сущностях."""
         response_data = {
-            "created": {"views": 3, "forms": 2},
-            "updated": {"permissions": 5}
+            "action": "import",
+            "imported": {"datasets": 3, "attributes": 15, "statuses": 2}
         }
         result = self.adapter._extract_entities_info(response_data)
-        self.assertIn("3 views", result)
-        self.assertIn("2 forms", result)
-        self.assertIn("5 permissions updated", result)
+        self.assertIn("3 datasets", result)
+        self.assertIn("15 attributes", result)
+        self.assertIn("2 statuses", result)
         
     def test_extract_entities_info_empty(self):
         """_extract_entities_info обрабатывает пустой ответ."""
         result = self.adapter._extract_entities_info({})
-        self.assertEqual(result, "dataset registered")
+        self.assertEqual(result, "operation completed")
         
     def test_extract_entities_info_invalid_format(self):
         """_extract_entities_info обрабатывает неверный формат."""
         result = self.adapter._extract_entities_info("not a dict")
-        self.assertEqual(result, "entities created")
+        self.assertEqual(result, "entities processed")
         
     # ========== Тесты _make_request ==========
     

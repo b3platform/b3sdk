@@ -194,6 +194,23 @@ class DatasetRegistry:
                 # Для тестов и совместимости возвращаем путь даже если он не существует
                 valid_paths = [default_path]
             
+            # Добавляем путь к b3sdk/datasets_schemas
+            # Определяем путь относительно текущего модуля
+            try:
+                current_file = Path(__file__)
+                # Поднимаемся на два уровня вверх: _core/dataset_registry.py -> b3sdk
+                package_root = current_file.parent.parent
+                datasets_schemas_path = (package_root / 'datasets_schemas').resolve()
+                
+                # Добавляем только если путь существует и еще не в списке
+                if datasets_schemas_path.exists() and datasets_schemas_path.is_dir():
+                    # Проверяем что этого пути еще нет в списке
+                    if datasets_schemas_path not in valid_paths:
+                        valid_paths.append(datasets_schemas_path)
+                        cls._logger.info(f"Added package datasets_schemas path: {datasets_schemas_path}")
+            except Exception as e:
+                cls._logger.warning(f"Failed to add datasets_schemas path: {e}")
+            
             cls._valid_paths = valid_paths
             cls._load_time_ms = (time.time() - start_time) * 1000
             
