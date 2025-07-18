@@ -4,13 +4,18 @@ B3SDK - Python SDK для интеграций с Big3 Platform.
 Основные компоненты:
 - B3Client: Главный клиент для работы с API
 - F(): Функция для построения сложных запросов
-- Исключения: Иерархия ошибок для отладки
 
 Basic Example:
     from b3sdk import B3Client
+    from b3sdk.exceptions import ResourceNotFoundError
     
     client = B3Client("https://api.big3.ru", "your_token")
     territories = client.dataset("territories")
+    
+    try:
+        territory = territories.get(123)
+    except ResourceNotFoundError:
+        print("Territory not found")
     
 Query Builder Example:
     from b3sdk import B3Client, F
@@ -33,17 +38,8 @@ from b3sdk.client import B3Client
 # Query Builder - импорт из публичного модуля datasets
 from b3sdk.datasets import F
 
-# Исключения - импорт только самых ходовых из публичного модуля exceptions
-from b3sdk.exceptions import (
-    B3SDKException,
-    ValidationError,
-    ResourceNotFoundError,
-    NetworkError,
-    AuthenticationError,
-)
-
-# Остальные исключения импортируются по необходимости:
-# from b3sdk.exceptions import FieldError, QueryError, ...
+# Исключения импортируются только из b3sdk.exceptions
+# from b3sdk.exceptions import ValidationError, ResourceNotFoundError, ...
 
 # Публичный API согласно ADR-028
 # Самые частые экспорты в корневом модуле
@@ -51,13 +47,6 @@ __all__ = [
     # Основные классы (90% случаев использования)
     'B3Client',
     'F',
-    
-    # Самые ходовые исключения
-    'B3SDKException',
-    'ValidationError', 
-    'ResourceNotFoundError',
-    'NetworkError',
-    'AuthenticationError',
 ]
 
 # Метаинформация
