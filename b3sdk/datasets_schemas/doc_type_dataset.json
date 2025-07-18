@@ -2,7 +2,7 @@
   "model": "doc_type",
   "datasets": [
     {
-      "code": "doc_types",
+      "code": "doctypes",
       "name": "Наборы данных",
       "attributes": [
         {
@@ -24,12 +24,6 @@
           "name": "Наименование (мн. число)",
           "code": "name_plural",
           "type": "text"
-        },
-        {
-          "name": "Группа",
-          "code": "group",
-          "type": "object",
-          "ref": "doc_type_groups"
         },
         {
           "name": "Активен",
@@ -72,32 +66,14 @@
           "type": "bool"
         },
         {
-          "name": "Статус по-умолчанию",
-          "code": "default_status",
-          "type": "object",
-          "ref": "doc_statuses"
-        },
-        {
           "name": "Доступные статусы",
           "code": "statuses",
           "type": "json"
         },
         {
-          "name": "Форма экспорта",
-          "code": "export_form",
-          "type": "object",
-          "ref": "forms"
-        },
-        {
           "name": "Список полей для проверки уникальности",
           "code": "unique_fields",
           "type": "text"
-        },
-        {
-          "name": "Родительский набор данных",
-          "code": "parent",
-          "type": "object",
-          "ref": "doc_types"
         },
         {
           "name": "Таблица",
