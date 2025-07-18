@@ -33,24 +33,17 @@ from b3sdk.client import B3Client
 # Query Builder - импорт из публичного модуля datasets
 from b3sdk.datasets import F
 
-# Исключения - импорт из публичного модуля exceptions
+# Исключения - импорт только самых ходовых из публичного модуля exceptions
 from b3sdk.exceptions import (
     B3SDKException,
     ValidationError,
     ResourceNotFoundError,
     NetworkError,
-    SchemaValidationError,
-    SchemaNotFoundError,
-    PermissionDeniedError,
-    ConfigurationError,
-    InitializationError,
     AuthenticationError,
-    TokenExpiredError,
-    InvalidCredentialsError,
-    JWTError,
-    FieldError,
-    QueryError
 )
+
+# Остальные исключения импортируются по необходимости:
+# from b3sdk.exceptions import FieldError, QueryError, ...
 
 # Публичный API согласно ADR-028
 # Самые частые экспорты в корневом модуле
@@ -59,26 +52,19 @@ __all__ = [
     'B3Client',
     'F',
     
-    # Часто используемые исключения
+    # Самые ходовые исключения
     'B3SDKException',
     'ValidationError', 
     'ResourceNotFoundError',
     'NetworkError',
     'AuthenticationError',
-    'FieldError',
-    'QueryError',
-    
-    # Остальные исключения (реже используются)
-    'SchemaValidationError',
-    'SchemaNotFoundError',
-    'PermissionDeniedError',
-    'ConfigurationError',
-    'InitializationError',
-    'TokenExpiredError',
-    'InvalidCredentialsError',
-    'JWTError',
 ]
 
 # Метаинформация
 __version__ = "0.1.dev1"
 __author__ = "Нестеренко Михаил Васильевич"
+
+
+def __dir__():
+    """Возвращает список доступных атрибутов для автокомплита в IDE."""
+    return __all__
