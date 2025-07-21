@@ -20,6 +20,7 @@ from b3sdk._types.exceptions import ValidationError, ResourceNotFoundError, Perm
 if TYPE_CHECKING:
     from b3sdk._core.query_builder import QuerySet, FilterExpression
     from b3sdk._core.dataset_schema import DatasetSchema
+    from b3sdk._core.platform import B3PlatformAPI
 
 
 class DataValidationResult(NamedTuple):
