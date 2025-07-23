@@ -5,7 +5,9 @@ Immutable типы для результатов операций с платф�
 Все типы реализованы как frozen dataclasses для thread-safety.
 """
 from dataclasses import dataclass, field
-from typing import List
+from datetime import datetime
+from pathlib import Path
+from typing import List, Optional
 
 
 @dataclass(frozen=True)
@@ -86,3 +88,45 @@ class SchemaValidationResult:
             result += f" and {remaining} more error{'s' if remaining > 1 else ''}"
         
         return result
+
+
+@dataclass(frozen=True)
+class GetDatasetResult:
+    """
+    Результат операции получения датасета.
+    
+    Immutable результат для thread-safety.
+    """
+    success: bool
+    dataset_code: str
+    saved_path: Path
+    message: str
+    timestamp: datetime
+
+
+@dataclass(frozen=True)
+class DatasetInfo:
+    """
+    Информация о датасете.
+    
+    Используется для list_datasets() в будущих версиях.
+    """
+    code: str
+    name: str
+    description: Optional[str]
+    available: bool
+
+
+# Placeholder types для будущих методов
+@dataclass(frozen=True)
+class SyncResult:
+    """Результат синхронизации датасета."""
+    success: bool
+    message: str
+
+
+@dataclass(frozen=True)
+class DeleteResult:
+    """Результат удаления датасета."""
+    success: bool
+    message: str

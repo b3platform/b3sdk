@@ -443,6 +443,105 @@ class TestPortalBuilderAdapter(unittest.TestCase):
             self.adapter._make_request("GET", "test")
             
         self.assertEqual(str(context.exception), "Network error")
+    
+    # ========== Тесты _export_dataset_schema ==========
+    
+    def test_export_dataset_schema_success(self):
+        """_export_dataset_schema успешно экспортирует схему датасета."""
+        # Arrange
+        mock_response = {
+            "code": "orders",
+            "name": "Заказы",
+            "attributes": [
+                {"code": "id", "name": "ID", "type": "int"},
+                {"code": "status", "name": "Статус", "type": "string"}
+            ],
+            "forms": [],
+            "views": []
+        }
+        self.mock_transport.request.return_value = mock_response
+        
+        # Act
+        result = self.adapter._export_dataset_schema("orders")
+        
+        # Assert
+        self.assertEqual(result, mock_response)
+        self.mock_transport.request.assert_called_once_with(
+            method="GET",
+            path="/api/portal-builder/export_dataset_schema/",
+            params={"dataset_code": "orders"}
+        )
+    
+    def test_export_dataset_schema_not_found(self):
+        """_export_dataset_schema выбрасывает DatasetNotFoundError когда датасет не найден."""
+        # Arrange
+        from b3sdk._types.exceptions import DatasetNotFoundError
+        
+        self.mock_transport.request.return_value = {
+            "status_code": 404,
+            "json": {"message": "Dataset 'nonexistent' not found"}
+        }
+        
+        # Act & Assert
+        with self.assertRaises(DatasetNotFoundError) as cm:
+            self.adapter._export_dataset_schema("nonexistent")
+        
+        self.assertIn("nonexistent", str(cm.exception))
+    
+    def test_export_dataset_schema_handles_errors(self):
+        """_export_dataset_schema обрабатывает общие ошибки."""
+        # Arrange
+        self.mock_transport.request.side_effect = ConnectionError("Network error")
+        
+        # Act & Assert
+        with self.assertRaises(RuntimeError) as cm:
+            self.adapter._export_dataset_schema("orders")
+        
+        self.assertIn("Network error", str(cm.exception))
+    
+    # ========== Тесты _list_datasets ==========
+    
+    def test_list_datasets_success(self):
+        """_list_datasets возвращает список датасетов."""
+        # Arrange
+        mock_response = [
+            {"name": "orders", "label": "Заказы", "description": "Информация о заказах"},
+            {"name": "products", "label": "Товары", "description": None},
+            {"name": "customers", "label": "Клиенты"}
+        ]
+        self.mock_transport.request.return_value = mock_response
+        
+        # Act
+        result = self.adapter._list_datasets()
+        
+        # Assert
+        self.assertEqual(result, mock_response)
+        self.mock_transport.request.assert_called_once_with(
+            method="GET",
+            path="/api/portal-builder/list_datasets/"
+        )
+    
+    def test_list_datasets_empty(self):
+        """_list_datasets возвращает пустой список когда нет датасетов."""
+        # Arrange
+        self.mock_transport.request.return_value = []
+        
+        # Act
+        result = self.adapter._list_datasets()
+        
+        # Assert
+        self.assertEqual(result, [])
+    
+    def test_list_datasets_handles_errors(self):
+        """_list_datasets обрабатывает ошибки."""
+        # Arrange
+        self.mock_transport.request.side_effect = Timeout("Request timeout")
+        
+        # Act & Assert
+        with self.assertRaises(RuntimeError) as cm:
+            self.adapter._list_datasets()
+        
+        self.assertIn("Request timeout", str(cm.exception))
 
 
 if __name__ == '__main__':

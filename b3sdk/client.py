@@ -115,6 +115,7 @@ class B3Client:
         # Ленивая инициализация транспорта
         self._transport = transport
         self._dataset_repositories: Dict[str, DatasetRepository] = {}
+        self._b3platform_client = None  # ДОБАВИТЬ ЭТУ СТРОКУ
     
     @property
     def transport(self) -> Transport:
@@ -132,6 +133,36 @@ class B3Client:
             self._transport = AuthenticatedTransport(base_transport, self._auth_provider)
             
         return self._transport
+    
+    @property
+    def b3platform(self) -> 'B3PlatformClient':
+        """
+        Клиент для операций с удалённым проектом на Платформе Б3.
+        
+        Lazy initialization - создается при первом обращении.
+        
+        Returns:
+            B3PlatformClient: Клиент для platform operations
+            
+        Example:
+            >>> client = B3Client(token="...")
+            >>> result = client.b3platform.get_dataset("orders")
+            >>> print(f"Dataset saved to: {result.saved_path}")
+        """
+        if self._b3platform_client is None:
+            self._b3platform_client = self._create_platform_client()
+        return self._b3platform_client
+    
+    def _create_platform_client(self) -> 'B3PlatformClient':
+        """Фабричный метод для создания platform client."""
+        from b3sdk._core.platform.client import B3PlatformClient
+        from b3sdk._core.platform.adapter import PortalBuilderAdapter
+        
+        adapter = PortalBuilderAdapter(
+            transport=self.transport,
+            api_prefix="/api/portal-builder"
+        )
+        return B3PlatformClient(adapter)
     
     def dataset(self, dataset_code: str, model_name: Optional[str] = None) -> DatasetRepository:
         """

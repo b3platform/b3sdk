@@ -24,6 +24,7 @@ from b3sdk._core.platform.types import (
     SchemaValidationResult, 
     ValidationError
 )
+from b3sdk._types.exceptions import DatasetNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -456,4 +457,70 @@ class PortalBuilderAdapter:
             raise
         except Exception as e:
             # Преобразуем любое другое исключение в RuntimeError с санитизированным сообщением
+            raise RuntimeError(self._sanitize_error(e)) from e
+    
+    def _export_dataset_schema(self, dataset_code: str) -> dict:
+        """
+        Экспортировать схему датасета из платформы.
+        
+        Получает полную схему датасета включая атрибуты, формы, представления.
+        
+        Args:
+            dataset_code: Код датасета для экспорта
+            
+        Returns:
+            Словарь со схемой датасета
+            
+        Raises:
+            DatasetNotFoundError: Датасет не найден
+            RuntimeError: Другие ошибки платформы
+        """
+        try:
+            # Выполняем запрос
+            response = self._transport.request(
+                method="GET",
+                path=f"{self._api_prefix}/export_dataset_schema/",
+                params={"dataset_code": dataset_code}
+            )
+            
+            # Обрабатываем ответ с 404
+            if isinstance(response, dict) and response.get('status_code') == 404:
+                message = response.get('json', {}).get('message', f"Dataset '{dataset_code}' not found")
+                raise DatasetNotFoundError(message)
+            
+            return response
+            
+        except DatasetNotFoundError:
+            # Пробрасываем как есть
+            raise
+        except Exception as e:
+            # Санитизируем другие ошибки
+            raise RuntimeError(self._sanitize_error(e)) from e
+    
+    def _list_datasets(self) -> List[dict]:
+        """
+        Получить список доступных датасетов на платформе.
+        
+        Returns:
+            Список словарей с информацией о датасетах
+            
+        Raises:
+            RuntimeError: При ошибках платформы
+        """
+        try:
+            # Выполняем запрос
+            response = self._transport.request(
+                method="GET",
+                path=f"{self._api_prefix}/list_datasets/"
+            )
+            
+            # Убеждаемся что возвращаем список
+            if not isinstance(response, list):
+                logger.warning(f"Unexpected response type from list_datasets: {type(response)}")
+                return []
+                
+            return response
+            
+        except Exception as e:
+            # Санитизируем ошибки
             raise RuntimeError(self._sanitize_error(e)) from e

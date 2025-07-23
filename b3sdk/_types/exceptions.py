@@ -179,6 +179,16 @@ class DatasetFieldValidationError(B3SDKException):
         self.message = message
 
 
+class DatasetNotFoundError(B3SDKException):
+    """Датасет не найден на платформе."""
+    pass
+
+
+class DatasetExistsError(B3SDKException):
+    """Датасет или файл уже существует."""
+    pass
+
+
 # Исключения для Query API
 
 class FieldError(B3SDKException):
