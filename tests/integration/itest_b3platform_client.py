@@ -7,7 +7,7 @@
 Требования:
 - Настроенные переменные окружения (B3_TOKEN или B3_USERNAME/B3_PASSWORD)
 - Доступность Платформы Б3
-- Наличие датасета wastesite на Платформе
+- Наличие датасета users на Платформе
 
 Архитектурное решение: 
 - НЕ используем моки - работаем с реальным API
@@ -68,7 +68,7 @@ class TestB3PlatformIntegration(unittest.TestCase):
     
     Тестовые сценарии:
     1. Получение списка всех датасетов
-    2. Поиск и скачивание конкретного датасета (wastesite)
+    2. Поиск и скачивание конкретного датасета (users)
     3. Обработка ошибок (несуществующий датасет)
     4. Перезапись существующих файлов
     5. Проверка singleton паттерна для b3platform
@@ -137,8 +137,8 @@ class TestB3PlatformIntegration(unittest.TestCase):
             self.assertIsInstance(first.name, str)
             self.assertIsInstance(first.available, bool)
             
-        # Выводим информацию для отладки
-        print(f"\nНайдено {len(datasets)} датасетов на Платформе")
+        # Проверяем количество
+        self.assertGreaterEqual(len(datasets), 100, "Платформа должна содержать много датасетов")
         
         # Проверяем наличие известных системных датасетов
         dataset_codes = [ds.code for ds in datasets]
@@ -169,12 +169,10 @@ class TestB3PlatformIntegration(unittest.TestCase):
         3. Скачивает его схему для локальной работы
         """
         # Step 1: Получаем список всех датасетов
-        print("\nStep 1: Получение списка датасетов...")
         datasets = self.client.b3platform.list_datasets()
         self.assertGreater(len(datasets), 0)
         
-        # Step 2: Ищем wastesite в списке
-        print(f"Step 2: Поиск датасета '{self.TEST_DATASET_CODE}'...")
+        # Step 2: Ищем users в списке
         target_dataset = None
         for ds in datasets:
             if ds.code == self.TEST_DATASET_CODE:
@@ -188,12 +186,7 @@ class TestB3PlatformIntegration(unittest.TestCase):
         )
         self.assertTrue(target_dataset.available)
         
-        print(f"Найден: {target_dataset.code} - {target_dataset.name}")
-        if target_dataset.description:
-            print(f"Описание: {target_dataset.description}")
-        
         # Step 3: Скачиваем схему датасета
-        print(f"Step 3: Скачивание схемы датасета...")
         result = self.client.b3platform.get_dataset(
             target_dataset.code,
             save_path=self.test_dir
@@ -217,16 +210,24 @@ class TestB3PlatformIntegration(unittest.TestCase):
         # Обратите внимание: имя в списке и в схеме могут отличаться
         # API может возвращать title или name в разных форматах
         schema_name = schema.get('name', '')
-        # Проверяем что хотя бы часть имени совпадает
-        self.assertIn(
-            target_dataset.name, 
-            schema_name,
-            f"Dataset name '{target_dataset.name}' should be part of schema name '{schema_name}'"
+        
+        # Более надежная проверка: имена могут отличаться из-за форматирования
+        # но должны относиться к одному датасету (проверяем по коду)
+        self.assertEqual(
+            schema.get('code', ''), 
+            target_dataset.code,
+            f"Schema code должен соответствовать запрошенному датасету"
         )
         
-        print(f"✓ Схема успешно скачана в {result.saved_path}")
-        print(f"  Размер: {result.saved_path.stat().st_size} байт")
-        print(f"  Атрибутов: {len(schema.get('attributes', []))}")
+        # Проверяем что имя не пустое
+        self.assertTrue(
+            len(schema_name) > 0,
+            f"Schema name не должно быть пустым"
+        )
+        
+        # Проверяем размер файла и количество атрибутов
+        self.assertGreater(result.saved_path.stat().st_size, 100, "Файл схемы слишком маленький")
+        self.assertGreaterEqual(len(schema.get('attributes', [])), 1, "Датасет должен иметь атрибуты")
     
     def test_get_nonexistent_dataset_raises_error(self):
         """Попытка получить несуществующий датасет должна вызывать исключение."""
@@ -271,7 +272,6 @@ class TestB3PlatformIntegration(unittest.TestCase):
         file_path = Path(self.test_dir) / f"{dataset_code}.json"
         
         # Первое скачивание
-        print("\n1. Первое скачивание датасета...")
         result1 = self.client.b3platform.get_dataset(
             dataset_code,
             save_path=self.test_dir
@@ -283,7 +283,6 @@ class TestB3PlatformIntegration(unittest.TestCase):
         original_mtime = file_path.stat().st_mtime
         
         # Модифицируем файл
-        print("2. Модификация файла...")
         with open(file_path, 'w') as f:
             f.write('{"modified": true, "test": "overwrite"}')
         
@@ -292,7 +291,6 @@ class TestB3PlatformIntegration(unittest.TestCase):
         self.assertNotEqual(original_size, modified_size)
         
         # Второе скачивание с перезаписью
-        print("3. Повторное скачивание с overwrite=True...")
         result2 = self.client.b3platform.get_dataset(
             dataset_code,
             save_path=self.test_dir,
@@ -310,8 +308,6 @@ class TestB3PlatformIntegration(unittest.TestCase):
         # Проверяем что время модификации изменилось
         final_mtime = file_path.stat().st_mtime
         self.assertGreater(final_mtime, original_mtime)
-        
-        print("✓ Файл успешно перезаписан")
     
     def test_get_dataset_without_overwrite_raises_error(self):
         """Попытка сохранить в существующий файл без overwrite должна вызвать ошибку."""
@@ -334,13 +330,108 @@ class TestB3PlatformIntegration(unittest.TestCase):
         
         self.assertIn("already exists", str(cm.exception))
     
+    def test_get_dataset_with_invalid_code_raises_validation_error(self):
+        """Проверка валидации невалидных кодов датасетов."""
+        from b3sdk._types.exceptions import ValidationError
+        
+        # Пустой код
+        with self.assertRaises(ValidationError) as cm:
+            self.client.b3platform.get_dataset("")
+        self.assertIn("cannot be empty", str(cm.exception))
+        
+        # Код с недопустимыми символами
+        with self.assertRaises(ValidationError) as cm:
+            self.client.b3platform.get_dataset("test-dataset!")
+        self.assertIn("invalid characters", str(cm.exception))
+        
+        # Код с пробелами
+        with self.assertRaises(ValidationError) as cm:
+            self.client.b3platform.get_dataset("test dataset")
+        self.assertIn("invalid characters", str(cm.exception))
+    
+    def test_get_dataset_with_different_save_paths(self):
+        """Тест сохранения датасета в разные пути."""
+        dataset_code = self.TEST_DATASET_CODE
+        
+        # 1. Сохранение в директорию (по умолчанию)
+        result = self.client.b3platform.get_dataset(
+            dataset_code,
+            save_path=self.test_dir
+        )
+        self.assertTrue(result.success)
+        self.assertEqual(result.saved_path, Path(self.test_dir) / f"{dataset_code}.json")
+        
+        # 2. Сохранение с указанием конкретного файла
+        custom_filename = "custom_users.json"
+        custom_path = Path(self.test_dir) / custom_filename
+        result2 = self.client.b3platform.get_dataset(
+            dataset_code,
+            save_path=str(custom_path)
+        )
+        self.assertTrue(result2.success)
+        self.assertEqual(result2.saved_path, custom_path)
+        
+        # 3. Сохранение в несуществующую директорию (должна создаться)
+        new_dir = Path(self.test_dir) / "subdirectory"
+        result3 = self.client.b3platform.get_dataset(
+            dataset_code,
+            save_path=str(new_dir) + "/"  # Добавляем слеш для указания директории
+        )
+        self.assertTrue(result3.success)
+        self.assertTrue(new_dir.exists())
+        self.assertEqual(result3.saved_path, new_dir / f"{dataset_code}.json")
+    
+    def test_list_datasets_structure_validation(self):
+        """Детальная проверка структуры объектов DatasetInfo."""
+        datasets = self.client.b3platform.list_datasets()
+        
+        # Проверяем каждый датасет
+        for ds in datasets[:10]:  # Проверяем первые 10
+            # Обязательные поля
+            self.assertIsNotNone(ds.code, f"Dataset code should not be None")
+            self.assertIsNotNone(ds.name, f"Dataset name should not be None")
+            self.assertTrue(hasattr(ds, 'available'))
+            
+            # Проверка типов
+            self.assertIsInstance(ds.code, str)
+            self.assertIsInstance(ds.name, str)
+            self.assertIsInstance(ds.available, bool)
+            
+            # Проверка что code не пустой
+            self.assertTrue(len(ds.code) > 0, f"Dataset code should not be empty")
+            
+            # Проверка description (может быть None)
+            if hasattr(ds, 'description'):
+                self.assertTrue(
+                    ds.description is None or isinstance(ds.description, str),
+                    f"Description should be None or string, got {type(ds.description)}"
+                )
+    
+    def test_get_dataset_message_content(self):
+        """Проверка содержимого сообщений об успехе."""
+        # Обычное сохранение
+        result = self.client.b3platform.get_dataset(
+            self.TEST_DATASET_CODE,
+            save_path=self.test_dir
+        )
+        self.assertIn("successfully saved", result.message)
+        self.assertIn(self.TEST_DATASET_CODE, result.message)
+        
+        # Сохранение с перезаписью
+        result2 = self.client.b3platform.get_dataset(
+            self.TEST_DATASET_CODE,
+            save_path=self.test_dir,
+            overwrite=True
+        )
+        self.assertIn("successfully overwritten", result2.message)
+    
     def _assert_valid_dataset_schema(self, schema: Dict[str, Any]) -> None:
         """Проверить что схема датасета имеет правильную структуру.
         
         Ожидаемая структура (согласно документации Платформы):
         {
-            "code": "wastesite",
-            "name": "Полигоны ТКО", 
+            "code": "users",
+            "name": "Пользователи", 
             "attributes": [...],
             "forms": [...],
             "status_transitions": [...]
