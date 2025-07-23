@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Universal Corporate Portal Schema",
+  "type": "object",
+  "properties": {
+    "datasets": {
+      "type": "array",
+      "description": "Наборы данных",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Код набора данных (например, students, patients)"
+          },
+          "name": {
+            "type": "string",
+            "description": "Название набора данных"
+          },
+          "status_transitions": {
+            "type": "array",
+            "description": "Возможные переходы между статусами",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status_from": {
+                  "type": "string",
+                  "description": "Код исходного статуса"
+                },
+                "status_to": {
+                  "type": "string",
+                  "description": "Код целевого статуса"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Название кнопки для перехода"
+                },
+                "form": {
+                  "type": "string",
+                  "description": "Код формы для перехода"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Произвольный код для перехода"
+                },
+                "color_theme": {
+                  "type": "string",
+                  "enum": [
+                    null,
+                    "info",
+                    "warning",
+                    "danger",
+                    "success",
+                    "brown",
+                    "deep-orange",
+                    "yellow",
+                    "lime",
+                    "light-green",
+                    "cyan",
+                    "light-blue",
+                    "indigo",
+                    "neutral",
+                    "vinous",
+                    "purple",
+                    "teal",
+                    "dark",
+                    "white",
+                    "default",
+                    "primary",
+                    "secondary"
+                  ],
+                  "description": "Цвет перехода статуса"
+                }
+              },
+              "required": [
+                "status_from",
+                "code",
+                "name",
+                "status_to"
+              ]
+            }
+          },
+          "attributes": {
+            "type": "array",
+            "description": "Список полей в справочнике",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Название атрибута на русском языке"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Уникальный код атрибута"
+                },
+                "is_multiple": {
+                  "type": "boolean",
+                  "description": "Признак множественного значения. Только для типа fk и enum",
+                  "default": false
+                },
+                "type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "text",
+                    "bool",
+                    "int",
+                    "float",
+                    "date",
+                    "date_time",
+                    "object",
+                    "enum",
+                    "json"
+                  ],
+                  "description": "Тип данных"
+                },
+                "enum_values": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "description": "Значения перечисления, обязательно если тип enum!!",
+                  "items": {
+                    "type": "string",
+                    "description": "Значения"
+                  }
+                },
+                "ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Справочник, на который ссылается (если object)"
+                }
+              },
+              "required": [
+                "name",
+                "type"
+              ]
+            }
+          },
+          "default_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Статус по умолчанию для набора данных"
+          },
+          "forms": {
+            "type": "array",
+            "description": "Формы, связанные с набором данных",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "description": "Код формы"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Название формы"
+                },
+                "type": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    6,
+                    7
+                  ],
+                  "description": "Тип формы",
+                  "enumNames": [
+                    "Форма элемента",
+                    "Форма списка",
+                    "Форма экспорта",
+                    "Форма для операции",
+                    "Лендинг",
+                    "Форма сравнения"
+                  ]
+                }
+              },
+              "required": [
+                "code",
+                "name",
+                "type"
+              ]
+            }
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      }
+    },
+    "personal_offices": {
+      "type": "array",
+      "description": "Личные кабинеты",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Код личного кабинета"
+          },
+          "name": {
+            "type": "string",
+            "description": "Название личного кабинета"
+          },
+          "menu": {
+            "type": "array",
+            "description": "Пункты меню",
+            "items": {
+              "$ref": "#/$defs/menuItem"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "menu"
+        ]
+      }
+    },
+    "statuses": {
+      "type": "array",
+      "description": "Список всех доступных статусов в системе",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Код статуса"
+          },
+          "name": {
+            "type": "string",
+            "description": "Название статуса"
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "info",
+              "warning",
+              "danger",
+              "success",
+              "brown",
+              "deep-orange",
+              "yellow",
+              "lime",
+              "light-green",
+              "cyan",
+              "light-blue",
+              "indigo",
+              "neutral",
+              "vinous",
+              "purple",
+              "teal",
+              "dark",
+              "white",
+              "default",
+              "primary",
+              "secondary"
+            ],
+            "description": "Цвет статуса"
+          },
+          "icon": {
+            "type": "string",
+            "description": "Иконка статуса из Font Awesome Solid (fas), например, fas fa-check"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "color",
+          "icon"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "menuItem": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Код пункта меню"
+        },
+        "name": {
+          "type": "string",
+          "description": "Название пункта меню"
+        },
+        "icon": {
+          "type": "string",
+          "description": "Иконка пункта меню"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "URL личного кабинета"
+        },
+        "form_list_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Код формы списка для личного кабинета"
+        },
+        "form_landing_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Код формы лендинга для личного кабинета"
+        },
+        "sort_index": {
+          "type": "integer",
+          "description": "Порядок сортировки"
+        },
+        "children": {
+          "type": "array",
+          "description": "Подменю",
+          "items": {
+            "$ref": "#/$defs/menuItem"
+          }
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "icon",
+        "sort_index"
+      ]
+    }
+  },
+  "required": [
+  ]
+}

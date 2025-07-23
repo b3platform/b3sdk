@@ -18,6 +18,8 @@ version: 1.0.0
 | Bulk operations | `.bulk_create()` | Loop with `.create()` |
 | List platform datasets | `client.b3platform.list_datasets()` | Direct API calls |
 | Download dataset | `client.b3platform.get_dataset()` | Manual HTTP downloads |
+| Create custom dataset | JSON schema in `./datasets/` | Hardcoding dataset structure |
+| Define schema | Use `schema_template.json` | Creating schema from scratch |
 
 ## Environment Setup
 
@@ -577,6 +579,444 @@ moscow_results = [
 ]
 ```
 
+## Dataset Schema Creation
+
+B3SDK позволяет создавать пользовательские наборы данных через JSON-схемы. Схемы определяют структуру данных, типы полей, статусы и интерфейсы управления.
+
+### Schema Location
+
+SDK автоматически обнаруживает схемы в следующих директориях:
+- `./datasets/` - локальная директория проекта (по умолчанию)
+- `~/datasets/` - домашняя директория пользователя
+- Пути из переменной окружения `B3SDK_DATASET_PATHS`
+- `b3sdk/datasets_schemas/` - встроенные схемы SDK
+
+```bash
+# Настройка пользовательских путей
+export B3SDK_DATASET_PATHS="./my_schemas:./project_schemas:~/shared_schemas"
+```
+
+### Basic Schema Structure
+
+Каждая схема - это JSON файл на основе шаблона `b3sdk/datasets_schemas/schema_template.json`:
+
+```json
+{
+  "model": "model_name",           // Идентификатор модели
+  "datasets": [...],               // Наборы данных
+  "personal_offices": [...],       // Личные кабинеты (опционально)
+  "statuses": [...]               // Глобальные статусы (опционально)
+}
+```
+
+### Creating a Simple Dataset
+
+#### Step 1: Define Basic Dataset Info
+
+```json
+{
+  "model": "products",
+  "datasets": [
+    {
+      "code": "products",          // Уникальный код для client.dataset("products")
+      "name": "Товары",           // Отображаемое название
+      "default_status": "draft"    // Статус по умолчанию (опционально)
+    }
+  ]
+}
+```
+
+#### Step 2: Add Attributes (Fields)
+
+```json
+{
+  "code": "products",
+  "name": "Товары",
+  "attributes": [
+    {
+      "code": "name",
+      "name": "Название товара",
+      "type": "text"
+    },
+    {
+      "code": "price",
+      "name": "Цена",
+      "type": "float"
+    },
+    {
+      "code": "quantity",
+      "name": "Количество",
+      "type": "int"
+    },
+    {
+      "code": "is_active",
+      "name": "Активен",
+      "type": "bool"
+    },
+    {
+      "code": "created_at",
+      "name": "Дата создания",
+      "type": "date_time"
+    }
+  ]
+}
+```
+
+### Attribute Types Reference
+
+| Type | Description | Example Value |
+|------|-------------|---------------|
+| `text` | Текстовое поле | "Ноутбук Dell XPS" |
+| `bool` | Логическое значение | true/false |
+| `int` | Целое число | 42 |
+| `float` | Дробное число | 99.99 |
+| `date` | Дата | "2024-01-15" |
+| `date_time` | Дата и время | "2024-01-15T10:30:00+03:00" |
+| `json` | Произвольный JSON | {"key": "value"} |
+| `enum` | Перечисление | "small" (из enum_values) |
+| `object` | Ссылка на другой набор | ID записи |
+
+### Advanced Attribute Features
+
+#### Enum (Перечисления)
+
+```json
+{
+  "code": "size",
+  "name": "Размер",
+  "type": "enum",
+  "enum_values": ["small", "medium", "large", "xl"]
+}
+```
+
+#### Object References (Связи)
+
+```json
+{
+  "code": "category",
+  "name": "Категория",
+  "type": "object",
+  "ref": "categories"     // Ссылка на dataset с code="categories"
+}
+```
+
+#### Multiple Values
+
+```json
+{
+  "code": "tags",
+  "name": "Теги",
+  "type": "enum",
+  "is_multiple": true,    // Множественные значения
+  "enum_values": ["new", "sale", "popular", "exclusive"]
+}
+```
+
+### Status Transitions
+
+Определите возможные переходы между статусами:
+
+```json
+{
+  "code": "products",
+  "name": "Товары",
+  "attributes": [...],
+  "status_transitions": [
+    {
+      "status_from": "draft",
+      "status_to": "active",
+      "name": "Опубликовать",      // Текст кнопки
+      "code": "publish",            // Уникальный код перехода
+      "color_theme": "success"      // Цвет кнопки
+    },
+    {
+      "status_from": "active",
+      "status_to": "archived",
+      "name": "В архив",
+      "code": "archive",
+      "color_theme": "warning",
+      "form": "archive_form"        // Форма для перехода (опционально)
+    }
+  ]
+}
+```
+
+#### Available Color Themes
+`info`, `warning`, `danger`, `success`, `neutral`, `primary`, `secondary`, и другие (см. schema_template.json)
+
+### Example: Simple Categories Dataset
+
+Минимальная схема для справочника категорий:
+
+```json
+{
+  "model": "categories",
+  "datasets": [
+    {
+      "code": "categories",
+      "name": "Категории товаров",
+      "attributes": [
+        {
+          "code": "name",
+          "name": "Название",
+          "type": "text"
+        },
+        {
+          "code": "parent",
+          "name": "Родительская категория",
+          "type": "object",
+          "ref": "categories"    // Самореференция для дерева категорий
+        },
+        {
+          "code": "description",
+          "name": "Описание",
+          "type": "text"
+        },
+        {
+          "code": "is_active",
+          "name": "Активна",
+          "type": "bool"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Complete Example: Orders Dataset
+
+Создадим схему для управления заказами с полным функционалом:
+
+```json
+{
+  "model": "orders",
+  "datasets": [
+    {
+      "code": "orders",
+      "name": "Заказы",
+      "default_status": "new",
+      "attributes": [
+        {
+          "code": "order_number",
+          "name": "Номер заказа",
+          "type": "text"
+        },
+        {
+          "code": "customer",
+          "name": "Клиент",
+          "type": "object",
+          "ref": "customers"
+        },
+        {
+          "code": "items",
+          "name": "Товары",
+          "type": "json"
+        },
+        {
+          "code": "total_amount",
+          "name": "Сумма заказа",
+          "type": "float"
+        },
+        {
+          "code": "payment_method",
+          "name": "Способ оплаты",
+          "type": "enum",
+          "enum_values": ["cash", "card", "online"]
+        },
+        {
+          "code": "delivery_type",
+          "name": "Тип доставки",
+          "type": "enum",
+          "enum_values": ["pickup", "courier", "mail"]
+        },
+        {
+          "code": "delivery_address",
+          "name": "Адрес доставки",
+          "type": "text"
+        },
+        {
+          "code": "created_at",
+          "name": "Дата создания",
+          "type": "date_time"
+        },
+        {
+          "code": "delivered_at",
+          "name": "Дата доставки",
+          "type": "date_time"
+        },
+        {
+          "code": "notes",
+          "name": "Примечания",
+          "type": "text"
+        }
+      ],
+      "status_transitions": [
+        {
+          "status_from": "new",
+          "status_to": "confirmed",
+          "name": "Подтвердить",
+          "code": "confirm",
+          "color_theme": "primary"
+        },
+        {
+          "status_from": "confirmed",
+          "status_to": "paid",
+          "name": "Оплачен",
+          "code": "mark_paid",
+          "color_theme": "success"
+        },
+        {
+          "status_from": "paid",
+          "status_to": "shipping",
+          "name": "Отправить",
+          "code": "ship",
+          "color_theme": "info"
+        },
+        {
+          "status_from": "shipping",
+          "status_to": "delivered",
+          "name": "Доставлен",
+          "code": "deliver",
+          "color_theme": "success"
+        },
+        {
+          "status_from": "new",
+          "status_to": "cancelled",
+          "name": "Отменить",
+          "code": "cancel",
+          "color_theme": "danger"
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "code": "new",
+      "name": "Новый",
+      "color": "info",
+      "icon": "fas fa-inbox"
+    },
+    {
+      "code": "confirmed",
+      "name": "Подтвержден",
+      "color": "primary",
+      "icon": "fas fa-check-circle"
+    },
+    {
+      "code": "paid",
+      "name": "Оплачен",
+      "color": "success",
+      "icon": "fas fa-dollar-sign"
+    },
+    {
+      "code": "shipping",
+      "name": "В доставке",
+      "color": "warning",
+      "icon": "fas fa-truck"
+    },
+    {
+      "code": "delivered",
+      "name": "Доставлен",
+      "color": "success",
+      "icon": "fas fa-check-double"
+    },
+    {
+      "code": "cancelled",
+      "name": "Отменен",
+      "color": "danger",
+      "icon": "fas fa-times-circle"
+    }
+  ]
+}
+```
+
+### Using Custom Datasets
+
+После создания и размещения схемы в одной из директорий поиска:
+
+```python
+# 1. Убедитесь, что схема находится в правильной директории
+# Например: ./datasets/orders_dataset.json
+
+# 2. Используйте набор данных как обычно
+client = B3Client.from_token(url, token)
+orders = client.dataset("orders")
+
+# 3. Создайте новый заказ
+new_order = orders.create({
+    "order_number": "ORD-2024-001",
+    "customer": 123,  # ID клиента
+    "items": [
+        {"product_id": 1, "quantity": 2, "price": 99.99},
+        {"product_id": 5, "quantity": 1, "price": 49.99}
+    ],
+    "total_amount": 249.97,
+    "payment_method": "card",
+    "delivery_type": "courier",
+    "delivery_address": "ул. Ленина, д. 1, кв. 10"
+})
+
+# 4. Используйте переходы статусов
+orders.update(new_order["id"], {"status": "confirmed"})
+```
+
+### Schema Validation & Debugging
+
+```python
+# Проверка загруженных схем
+import os
+os.environ["B3SDK_MOCK_MODE"] = "true"
+
+# При ошибках загрузки схемы появится в логах
+import logging
+logging.basicConfig(level=logging.DEBUG)
+logging.getLogger('b3sdk').setLevel(logging.DEBUG)
+
+# Попытка использовать набор данных
+try:
+    dataset = client.dataset("my_new_dataset")
+except SchemaNotFoundError as e:
+    print(f"Схема не найдена: {e}")
+    print("Проверьте:")
+    print("1. Файл схемы находится в правильной директории")
+    print("2. Код набора данных в схеме совпадает")
+    print("3. JSON схемы валиден")
+
+# Проверка путей поиска схем
+from b3sdk._core.dataset_registry import DatasetRegistry
+print("Пути поиска схем:")
+for path in DatasetRegistry._get_search_paths():
+    print(f"  - {path}")
+
+# Список всех загруженных схем
+schemas = DatasetRegistry.discover_datasets()
+print(f"\nЗагружено схем: {len(schemas)}")
+for code in schemas:
+    print(f"  - {code}")
+```
+
+### Best Practices for Schema Design
+
+1. **Используйте понятные коды полей**
+   - ✅ `order_number`, `customer_email`
+   - ❌ `field1`, `attr_23`
+
+2. **Группируйте связанные данные**
+   - Используйте `json` тип для сложных структур
+   - Используйте `object` для связей между наборами
+
+3. **Планируйте статусы заранее**
+   - Определите полный жизненный цикл данных
+   - Создайте логичные переходы между статусами
+
+4. **Документируйте в названиях**
+   - Поле `name` должно быть понятным для пользователей
+   - Добавляйте комментарии в JSON (если нужно)
+
+5. **Тестируйте в Mock Mode**
+   - Сначала проверьте схему в mock режиме
+   - Затем используйте с реальным API
+
 ## Logging & Debug
 
 ```python
@@ -644,6 +1084,7 @@ dataset.filter(created_date__gte=week_ago.isoformat())
 - Field selection (only())
 - Count and exists operations
 - B3Platform API (list_datasets, get_dataset)
+- Custom dataset creation via JSON schemas
 
 ### ❌ Not Implemented:
 - Q objects for complex OR queries
