@@ -7,6 +7,219 @@ priority: high
 version: 1.0.0
 -->
 
+## Установка B3SDK
+
+### Требования
+- Python 3.11.0 или выше
+- pip (менеджер пакетов Python)
+- Виртуальное окружение (рекомендуется)
+
+### Установка через pip
+```bash
+# Установка последней версии
+pip install b3sdk
+
+# Или установка конкретной версии
+pip install b3sdk==0.1.0
+
+# Для разработки (с дополнительными зависимостями)
+pip install b3sdk[dev]
+```
+
+### Проверка установки
+```python
+# Проверка версии и базового импорта
+import b3sdk
+print(f"B3SDK version: {b3sdk.__version__}")
+
+# Проверка основных компонентов
+from b3sdk import B3Client, F
+from b3sdk.exceptions import ValidationError
+print("✅ Установка прошла успешно!")
+```
+
+### Базовая настройка окружения
+```bash
+# Создайте файл .env в корне проекта
+cat > .env << EOF
+B3_API_URL=https://api.b3platform.ru
+B3_API_TOKEN=your-api-token-here
+B3SDK_MOCK_MODE=false
+B3SDK_DATASET_PATHS=./datasets:./schemas
+EOF
+
+# Установите python-dotenv для работы с .env файлами
+pip install python-dotenv
+```
+
+## Быстрый старт для ИИ-ассистента
+
+### Минимальный рабочий пример
+
+Когда пользователь просит работать с B3SDK, начни с этого шаблона:
+
+```python
+# 1. Импорты и настройка окружения
+import os
+from dotenv import load_dotenv
+from b3sdk import B3Client, F
+from b3sdk.exceptions import ValidationError, ResourceNotFoundError, SchemaNotFoundError
+
+# Загрузка переменных окружения
+load_dotenv()
+
+# 2. Инициализация клиента
+client = B3Client.from_token(
+    base_url=os.getenv("B3_API_URL"),
+    token=os.getenv("B3_API_TOKEN")
+)
+
+# 3. Работа с данными
+try:
+    # Получение датасета
+    territories = client.dataset("territories")
+    
+    # Базовый запрос
+    cities = territories.filter(
+        type="city",
+        population__gt=100000
+    ).limit(10).execute()
+    
+    # Вывод результатов
+    for city in cities:
+        print(f"{city['name']}: {city['population']:,} жителей")
+        
+except SchemaNotFoundError as e:
+    print(f"❌ Датасет не найден: {e.dataset_code}")
+except ValidationError as e:
+    print(f"❌ Ошибка валидации: {e.message}")
+```
+
+### Пошаговая инструкция для ИИ
+
+**Шаг 1: Анализ задачи пользователя**
+- Определи, какой датасет нужен
+- Проверь, нужна ли фильтрация или сортировка
+- Решите, нужны ли операции создания/обновления/удаления
+
+**Шаг 2: Выбор паттерна аутентификации**
+```python
+# Для большинства случаев - токен
+client = B3Client.from_token(url, token)
+
+# Если указаны логин/пароль
+client = B3Client.from_credentials(url, username, password)
+
+# Всегда используй контекстный менеджер для автоочистки
+with B3Client.from_token(url, token) as client:
+    # операции с данными
+```
+
+**Шаг 3: Основные операции**
+
+1. **Чтение данных:**
+```python
+# Простая фильтрация
+results = dataset.filter(status="active").execute()
+
+# Сложные условия с F
+results = dataset.filter(
+    F("price") > 1000,
+    F("category") == "electronics"
+).execute()
+```
+
+2. **Создание записей:**
+```python
+# Одиночная запись
+new_record = dataset.create({"name": "Новый объект", "type": "city"})
+
+# Массовое создание (предпочтительно)
+records = [{"name": f"Объект {i}"} for i in range(10)]
+created, errors = dataset.bulk_create(records, ignore_errors=True)
+```
+
+3. **Обновление и удаление:**
+```python
+# Обновить одну запись
+dataset.update(record_id, {"status": "archived"})
+
+# Массовое обновление через фильтр
+count = dataset.filter(created_at__lt="2020-01-01").update(status="obsolete")
+
+# Удаление
+dataset.delete(record_id)
+```
+
+### Типичные первые задачи
+
+**1. Получить список доступных датасетов:**
+```python
+datasets = client.b3platform.list_datasets()
+for ds in datasets:
+    print(f"- {ds['code']}: {ds['name']}")
+```
+
+**2. Скачать датасет локально:**
+```python
+result = client.b3platform.get_dataset(
+    dataset_code="orders",
+    save_path="./datasets/"
+)
+if result.success:
+    print(f"Сохранено в: {result.absolute_path}")
+```
+
+**3. Поиск и фильтрация:**
+```python
+# Полнотекстовый поиск
+results = dataset.search("москва").filter(type="city").execute()
+
+# Фильтрация с пагинацией
+page = dataset.filter(
+    status="active"
+).order_by("-created_at").limit(20).offset(0).execute()
+```
+
+### Контрольный чек-лист для ИИ
+
+Перед выполнением кода убедись:
+- [ ] Импортированы все необходимые модули
+- [ ] Загружены переменные окружения через `load_dotenv()`
+- [ ] Используется правильный метод аутентификации
+- [ ] Обрабатываются основные исключения
+- [ ] Для массовых операций используется `bulk_create()`, а не цикл
+- [ ] Для пагинации используется `.limit()`, а не срезы `[:10]`
+- [ ] При работе с большими данными используется пагинация
+
+### Шаблон обработки ошибок
+
+Всегда оборачивай операции в try-except:
+
+```python
+from b3sdk.exceptions import (
+    ValidationError, ResourceNotFoundError, SchemaNotFoundError,
+    AuthenticationError, NetworkError, ServerError
+)
+
+try:
+    # Основная логика
+    result = dataset.filter(...).execute()
+except ValidationError as e:
+    print(f"Ошибка валидации: {e.message}")
+    if hasattr(e, 'validation_errors'):
+        for idx, error in e.validation_errors.items():
+            print(f"  Запись {idx}: {error}")
+except ResourceNotFoundError as e:
+    print(f"Ресурс не найден: {e.message}")
+except (NetworkError, ServerError) as e:
+    print(f"Ошибка сети/сервера: {e.message}")
+    # Логика повторной попытки
+except AuthenticationError as e:
+    print(f"Ошибка аутентификации: {e.message}")
+    # Переаутентификация
+```
+
 ## Quick Reference Matrix
 
 | Task | Primary Pattern | Avoid |
@@ -602,7 +815,6 @@ export B3SDK_DATASET_PATHS="./my_schemas:./project_schemas:~/shared_schemas"
 
 ```json
 {
-  "model": "model_name",           // Идентификатор модели
   "datasets": [...],               // Наборы данных
   "personal_offices": [...],       // Личные кабинеты (опционально)
   "statuses": [...]               // Глобальные статусы (опционально)
@@ -615,7 +827,6 @@ export B3SDK_DATASET_PATHS="./my_schemas:./project_schemas:~/shared_schemas"
 
 ```json
 {
-  "model": "products",
   "datasets": [
     {
       "code": "products",          // Уникальный код для client.dataset("products")
