@@ -48,7 +48,7 @@ class TestDatasetStorageService(unittest.TestCase):
         resolved = service.resolve_path("orders", None)
         
         # Assert
-        self.assertEqual(resolved, Path("./datasets/orders.json").resolve())
+        self.assertEqual(resolved, Path("./datasets/orders_dataset.json").resolve())
     
     def test_resolve_path_custom_directory(self):
         """Проверка определения пути с пользовательской директорией."""
@@ -61,7 +61,7 @@ class TestDatasetStorageService(unittest.TestCase):
         resolved = service.resolve_path("orders", "./schemas/")
         
         # Assert
-        self.assertEqual(resolved, Path("./schemas/orders.json").resolve())
+        self.assertEqual(resolved, Path("./schemas/orders_dataset.json").resolve())
     
     def test_resolve_path_custom_file(self):
         """Проверка определения пути с полным путём к файлу."""

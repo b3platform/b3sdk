@@ -21,8 +21,10 @@ Example:
     territories = client.dataset("territories")
     territory = territories.get(123)
 """
+from __future__ import annotations
+
 import time
-from typing import Optional, Dict, Any, Union, List
+from typing import Optional, Dict, Any, Union, List, TYPE_CHECKING
 from b3sdk._transport.base import Transport
 from b3sdk._transport.http import HttpTransport
 from b3sdk._transport.authenticated import AuthenticatedTransport
@@ -34,6 +36,10 @@ from b3sdk._core.dataset_service import DatasetRepository
 from b3sdk._core.dataset_registry import DatasetRegistry
 from b3sdk._types.exceptions import SchemaNotFoundError
 from b3sdk._types.history import HistoryEntry
+
+# Импорты только для type checking чтобы избежать циклических зависимостей
+if TYPE_CHECKING:
+    from b3sdk._core.platform.client import B3PlatformClient
 
 
 class B3Client:
@@ -135,7 +141,7 @@ class B3Client:
         return self._transport
     
     @property
-    def b3platform(self) -> 'B3PlatformClient':
+    def b3platform(self) -> B3PlatformClient:
         """
         Клиент для операций с удалённым проектом на Платформе Б3.
         
@@ -153,7 +159,7 @@ class B3Client:
             self._b3platform_client = self._create_platform_client()
         return self._b3platform_client
     
-    def _create_platform_client(self) -> 'B3PlatformClient':
+    def _create_platform_client(self) -> B3PlatformClient:
         """Фабричный метод для создания platform client."""
         from b3sdk._core.platform.client import B3PlatformClient
         from b3sdk._core.platform.adapter import PortalBuilderAdapter

@@ -86,10 +86,10 @@ class DatasetStorageService:
             
         Example:
             >>> resolve_path("orders", None)
-            Path("./datasets/orders.json")
+            Path("./datasets/orders_dataset.json")
             
             >>> resolve_path("orders", "./schemas/")
-            Path("./schemas/orders.json")
+            Path("./schemas/orders_dataset.json")
             
             >>> resolve_path("orders", "./data/my_orders.json")
             Path("./data/my_orders.json")
@@ -98,12 +98,12 @@ class DatasetStorageService:
             path = Path(custom_path)
             # Если это директория - добавляем имя файла
             if path.is_dir() or custom_path.endswith(('/', '\\')):
-                return (path / f"{dataset_code}.json").resolve()
+                return (path / f"{dataset_code}_dataset.json").resolve()
             # Иначе используем как есть
             return path.resolve()
         else:
             # Путь по умолчанию
-            return (Path(self.DEFAULT_DATASETS_DIR) / f"{dataset_code}.json").resolve()
+            return (Path(self.DEFAULT_DATASETS_DIR) / f"{dataset_code}_dataset.json").resolve()
     
     def _ensure_directory(self, directory: Path):
         """

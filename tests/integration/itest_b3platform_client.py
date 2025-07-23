@@ -269,7 +269,7 @@ class TestB3PlatformIntegration(unittest.TestCase):
         ВНИМАНИЕ: Этот тест делает 2 запроса к API!
         """
         dataset_code = self.TEST_DATASET_CODE
-        file_path = Path(self.test_dir) / f"{dataset_code}.json"
+        file_path = Path(self.test_dir) / f"{dataset_code}_dataset.json"
         
         # Первое скачивание
         result1 = self.client.b3platform.get_dataset(
@@ -359,7 +359,7 @@ class TestB3PlatformIntegration(unittest.TestCase):
             save_path=self.test_dir
         )
         self.assertTrue(result.success)
-        self.assertEqual(result.saved_path, Path(self.test_dir) / f"{dataset_code}.json")
+        self.assertEqual(result.saved_path, Path(self.test_dir) / f"{dataset_code}_dataset.json")
         
         # 2. Сохранение с указанием конкретного файла
         custom_filename = "custom_users.json"
@@ -379,7 +379,7 @@ class TestB3PlatformIntegration(unittest.TestCase):
         )
         self.assertTrue(result3.success)
         self.assertTrue(new_dir.exists())
-        self.assertEqual(result3.saved_path, new_dir / f"{dataset_code}.json")
+        self.assertEqual(result3.saved_path, new_dir / f"{dataset_code}_dataset.json")
     
     def test_list_datasets_structure_validation(self):
         """Детальная проверка структуры объектов DatasetInfo."""
