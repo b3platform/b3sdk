@@ -34,21 +34,19 @@ B3SDK_DATASET_PATHS=./datasets
 
 ## Задача
 
-Используя документацию B3SDK, создайте интеграцию:
+Создайте интеграцию для работы с заказами клиентов через B3SDK:
 
-1. **Изучите руководства:**
-   - [AI Assistant Guide](https://git.big3.ru/b3integrations/b3sdk/-/blob/main/docs/guides/ai-assistant-guide.md)
-   - [Project from Scratch Guide](https://git.big3.ru/b3integrations/b3sdk/-/blob/main/docs/guides/b3sdk-project-from-scratch.md)
-
-2. **Создайте проект** в директории `integration_customer_orders` со стандартной структурой:
+1. **Создайте проект** в директории `integration_customer_orders` со стандартной структурой:
    - Создайте файл `requirements.txt` с содержимым:
      ```
+     --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+     
      b3sdk
      python-dotenv>=1.0.0
      ```
    - Установите зависимости:
      ```bash
-     pip install -r requirements.txt --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+     pip install -r requirements.txt
      ```
 
 3. **Настройте окружение** с указанными учетными данными:
@@ -69,7 +67,13 @@ B3SDK_DATASET_PATHS=./datasets
 
 6. **Запустите и протестируйте** все операции
 
-Следуйте примерам из документации.
+## Документация для справки
+
+При выполнении задачи используйте следующие руководства:
+- **[AI Assistant Guide](https://git.big3.ru/b3integrations/b3sdk/-/blob/main/docs/guides/ai-assistant-guide.md)** - для понимания API и основных паттернов B3SDK
+- **[Project from Scratch Guide](https://git.big3.ru/b3integrations/b3sdk/-/blob/main/docs/guides/b3sdk-project-from-scratch.md)** - для пошаговой структуры проекта
+
+Обращайтесь к документации по мере необходимости для уточнения деталей реализации.
 
 ---
 

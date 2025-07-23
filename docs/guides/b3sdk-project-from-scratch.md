@@ -18,6 +18,12 @@
 mkdir -p my_b3_project/{datasets,src,tests,docs}
 cd my_b3_project
 
+# Создание виртуального окружения (рекомендуется)
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+# или
+venv\Scripts\activate     # Windows
+
 # Инициализация git (опционально)
 git init
 ```
@@ -99,8 +105,7 @@ B3_API_TOKEN=your-token-here
 # B3_PASSWORD=your-password
 
 # B3SDK настройки
-B3SDK_MOCK_MODE=false
-B3SDK_DATASET_PATHS=./datasets:./src/datasets
+B3SDK_DATASET_PATHS=./datasets
 
 # Окружение
 ENVIRONMENT=development
@@ -108,16 +113,13 @@ LOG_LEVEL=INFO
 EOF
 ```
 
-### 2.3 Создание виртуального окружения
+### 2.3 Обновление pip
 
 ```bash
-# Создание виртуального окружения
-python -m venv venv
-
-# Активация
-source venv/bin/activate  # Linux/Mac
-# или
-venv\Scripts\activate     # Windows
+# Убедитесь, что виртуальное окружение активировано (создано в Шаге 1)
+# Если нет, активируйте его:
+# source venv/bin/activate  # Linux/Mac
+# venv\Scripts\activate     # Windows
 
 # Обновление pip
 pip install --upgrade pip
@@ -129,6 +131,9 @@ pip install --upgrade pip
 
 ```bash
 cat > requirements.txt << 'EOF'
+# Корпоративный репозиторий Nexus
+--extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+
 # Core
 b3sdk
 python-dotenv>=1.0.0
@@ -150,13 +155,13 @@ pytz>=2023.3
 EOF
 ```
 
-### 3.2 Установка из корпоративного Nexus
+### 3.2 Установка зависимостей
 
 ```bash
-# Установка с указанием Nexus репозитория
-pip install -r requirements.txt --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+# Установка из requirements.txt (Nexus уже указан в файле)
+pip install -r requirements.txt
 
-# Или настройка pip для постоянного использования Nexus
+# Альтернатива: настройка pip глобально для всех проектов
 mkdir -p ~/.pip
 cat > ~/.pip/pip.conf << EOF
 [global]
@@ -164,9 +169,6 @@ extra-index-url = https://nexus.big3.ru/repository/pypi-group/simple
 trusted-host = nexus.big3.ru
 timeout = 60
 EOF
-
-# После настройки pip.conf
-pip install -r requirements.txt
 ```
 
 ## Шаг 4: Создание пользовательского набора данных
@@ -797,7 +799,7 @@ cat > README.md << 'EOF'
    ```
 3. Установите зависимости:
    ```bash
-   pip install -r requirements.txt --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+   pip install -r requirements.txt
    ```
 4. Настройте переменные окружения в `.env`
 
@@ -900,9 +902,9 @@ LOG_LEVEL=DEBUG python src/main.py
 # Проверьте установку
 pip list | grep b3sdk
 
-# Переустановите с указанием Nexus
+# Переустановите из requirements.txt
 pip uninstall b3sdk -y
-pip install b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+pip install -r requirements.txt
 ```
 
 ### Dataset не найден
