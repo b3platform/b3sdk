@@ -254,6 +254,7 @@ class B3Client:
         token: str, 
         *,
         use_mock: Optional[bool] = None,
+        verify_ssl: bool = True,
         **kwargs
     ) -> 'B3Client':
         """
@@ -266,6 +267,7 @@ class B3Client:
                 - None (default): автоопределение по URL (deprecated)
                 - False: всегда реальные запросы
                 - True: всегда mock режим
+            verify_ssl: Проверять SSL сертификаты (default: True)
             **kwargs: Дополнительные параметры для B3Client
             
         Returns:
@@ -273,21 +275,27 @@ class B3Client:
             
         Example:
             >>> client = B3Client.from_token("https://api.big3.ru", "abc123...")
+            >>> # Отключение SSL проверки для самоподписанных сертификатов
+            >>> client = B3Client.from_token("https://api.big3.ru", "abc123...", verify_ssl=False)
         """
         # Преобразование пользовательского параметра в системный
         force_real_requests = (use_mock is False)
         
         auth_provider = TokenAuthProvider(token)
         
-        # Создание transport с контролем режима  
+        # Создание transport с контролем режима и SSL верификации
         base_transport = HttpTransport(
             base_url=base_url,
             token="",  # Управляется через AuthProvider
             timeout=kwargs.get('timeout', 30.0),
-            force_real_requests=force_real_requests
+            force_real_requests=force_real_requests,
+            verify_ssl=verify_ssl
         )
         
         transport = AuthenticatedTransport(base_transport, auth_provider)
+        
+        # Удаляем verify_ssl из kwargs, чтобы не передавать его в конструктор B3Client
+        kwargs.pop('verify_ssl', None)
         
         return cls(base_url, auth_provider=auth_provider, transport=transport, **kwargs)
         
@@ -299,6 +307,7 @@ class B3Client:
         password: str,
         *,
         use_mock: Optional[bool] = None,
+        verify_ssl: bool = True,
         timeout: float = 30.0,
         **kwargs
     ) -> 'B3Client':
@@ -313,6 +322,7 @@ class B3Client:
                 - None (default): автоопределение по URL (deprecated)
                 - False: всегда реальные запросы
                 - True: всегда mock режим
+            verify_ssl: Проверять SSL сертификаты (default: True)
             timeout: Таймаут запросов в секундах
             **kwargs: Дополнительные параметры для B3Client
             
@@ -327,6 +337,14 @@ class B3Client:
                 "password",
                 use_mock=False  # Явно указываем использовать реальные запросы
             )
+            
+            # Отключение SSL проверки
+            client = B3Client.from_credentials(
+                "https://api.example.com",
+                "admin",
+                "password",
+                verify_ssl=False
+            )
         """
         # Преобразование пользовательского параметра в системный
         force_real_requests = (use_mock is False)
@@ -334,15 +352,19 @@ class B3Client:
         # Создание auth provider (без изменений)
         auth_provider = CredentialsAuthProvider(base_url, username, password)
         
-        # Создание transport с контролем режима
+        # Создание transport с контролем режима и SSL верификации
         base_transport = HttpTransport(
             base_url=base_url,
             token="",  # Управляется через AuthProvider
             timeout=timeout,
-            force_real_requests=force_real_requests
+            force_real_requests=force_real_requests,
+            verify_ssl=verify_ssl
         )
         
         transport = AuthenticatedTransport(base_transport, auth_provider)
+        
+        # Удаляем verify_ssl из kwargs, чтобы не передавать его в конструктор B3Client
+        kwargs.pop('verify_ssl', None)
         
         return cls(base_url, auth_provider=auth_provider, transport=transport, **kwargs)
         
@@ -354,6 +376,7 @@ class B3Client:
         private_key: Union[str, bytes],
         *,
         use_mock: Optional[bool] = None,
+        verify_ssl: bool = True,
         **kwargs
     ) -> 'B3Client':
         """
@@ -367,6 +390,7 @@ class B3Client:
                 - None (default): автоопределение по URL (deprecated)
                 - False: всегда реальные запросы
                 - True: всегда mock режим
+            verify_ssl: Проверять SSL сертификаты (default: True)
             **kwargs: Дополнительные параметры для B3Client
             
         Returns:
@@ -383,21 +407,32 @@ class B3Client:
             ...     payload, 
             ...     private_key_content
             ... )
+            >>> # Отключение SSL проверки
+            >>> client = B3Client.from_jwt(
+            ...     "https://api.big3.ru",
+            ...     payload,
+            ...     private_key_content,
+            ...     verify_ssl=False
+            ... )
         """
         # Преобразование пользовательского параметра в системный
         force_real_requests = (use_mock is False)
         
         auth_provider = JWTAuthProvider(base_url, jwt_payload, private_key)
         
-        # Создание transport с контролем режима
+        # Создание transport с контролем режима и SSL верификации
         base_transport = HttpTransport(
             base_url=base_url,
             token="",  # Управляется через AuthProvider
             timeout=kwargs.get('timeout', 30.0),
-            force_real_requests=force_real_requests
+            force_real_requests=force_real_requests,
+            verify_ssl=verify_ssl
         )
         
         transport = AuthenticatedTransport(base_transport, auth_provider)
+        
+        # Удаляем verify_ssl из kwargs, чтобы не передавать его в конструктор B3Client
+        kwargs.pop('verify_ssl', None)
         
         return cls(base_url, auth_provider=auth_provider, transport=transport, **kwargs)
     

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "b3sdk"
-version = "0.9.0"
+version = "0.9.1"
 authors = [
     { name = "BIG3", email = "info@big3.ru" },
     { name = "Нестеренко Михаил Васильевич", email = "m.nesterenko@big3.ru" }

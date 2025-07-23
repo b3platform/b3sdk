@@ -41,7 +41,8 @@ class HttpTransport:
         *,
         timeout: float = 30.0,
         api_version: str = "v1",
-        force_real_requests: bool = False
+        force_real_requests: bool = False,
+        verify_ssl: bool = True
     ):
         """
         Инициализация HTTP транспорта.
@@ -54,12 +55,16 @@ class HttpTransport:
             force_real_requests: Принудительно использовать реальные HTTP запросы
                 - False (default): автоопределение режима (deprecated behavior)
                 - True: всегда выполнять реальные запросы
+            verify_ssl: Проверять SSL сертификаты
+                - True (default): проверять SSL сертификаты (безопасно)
+                - False: отключить проверку SSL (для самоподписанных сертификатов)
         """
         self.base_url = base_url.rstrip('/')
         self.token = token
         self.timeout = timeout
         self.api_version = api_version
         self._force_real_requests = force_real_requests  # Инкапсуляция
+        self.verify_ssl = verify_ssl  # Сохраняем параметр SSL верификации
         self._session = None  # Для переиспользования соединений
         self._owns_session = False  # Флаг владения session для правильного закрытия
         
@@ -177,7 +182,8 @@ class HttpTransport:
                 params=params,
                 json=json,
                 headers=request_headers,
-                timeout=self.timeout
+                timeout=self.timeout,
+                verify=self.verify_ssl  # Передаем параметр SSL верификации
             )
 
             # Парсинг ответа
