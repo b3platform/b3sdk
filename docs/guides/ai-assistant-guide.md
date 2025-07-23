@@ -15,8 +15,52 @@ version: 1.0.0
 - Виртуальное окружение (рекомендуется)
 
 ### Установка через pip
+
+#### Из корпоративного репозитория Nexus (рекомендуется)
 ```bash
-# Установка последней версии
+# Установка последней версии из Nexus
+pip install b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+
+# Или установка конкретной версии
+pip install b3sdk==0.1.0 --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+
+# Для разработки (с дополнительными зависимостями)
+pip install b3sdk[dev] --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+
+# Установка с обновлением зависимостей
+pip install --upgrade b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+```
+
+#### Настройка pip для постоянного использования Nexus
+```bash
+# Создайте или отредактируйте файл ~/.pip/pip.conf (Linux/Mac) или %APPDATA%\pip\pip.ini (Windows)
+mkdir -p ~/.pip
+cat > ~/.pip/pip.conf << EOF
+[global]
+extra-index-url = https://nexus.big3.ru/repository/pypi-group/simple
+trusted-host = nexus.big3.ru
+EOF
+
+# После настройки можно устанавливать без указания --extra-index-url
+pip install b3sdk
+```
+
+#### Альтернативный способ через переменную окружения
+```bash
+# Установите переменную окружения для текущей сессии
+export PIP_EXTRA_INDEX_URL="https://nexus.big3.ru/repository/pypi-group/simple"
+
+# Или добавьте в ~/.bashrc для постоянного использования
+echo 'export PIP_EXTRA_INDEX_URL="https://nexus.big3.ru/repository/pypi-group/simple"' >> ~/.bashrc
+source ~/.bashrc
+
+# Теперь pip автоматически будет использовать Nexus
+pip install b3sdk
+```
+
+#### Установка из публичного PyPI (если недоступен Nexus)
+```bash
+# Установка последней версии из PyPI
 pip install b3sdk
 
 # Или установка конкретной версии
@@ -24,6 +68,34 @@ pip install b3sdk==0.1.0
 
 # Для разработки (с дополнительными зависимостями)
 pip install b3sdk[dev]
+```
+
+### Устранение проблем при установке
+
+#### SSL сертификаты и корпоративный прокси
+```bash
+# Если возникают проблемы с SSL сертификатами
+pip install b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple --trusted-host nexus.big3.ru
+
+# При использовании корпоративного прокси
+export HTTP_PROXY=http://proxy.big3.ru:8080
+export HTTPS_PROXY=http://proxy.big3.ru:8080
+pip install b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+
+# Или с указанием прокси в команде
+pip install b3sdk --proxy http://proxy.big3.ru:8080 --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+```
+
+#### Проверка доступности Nexus
+```bash
+# Проверка доступности репозитория
+curl -I https://nexus.big3.ru/repository/pypi-group/simple/
+
+# Поиск пакета в Nexus
+pip search b3sdk --index https://nexus.big3.ru/repository/pypi-group/simple
+
+# Просмотр доступных версий
+pip index versions b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
 ```
 
 ### Проверка установки
@@ -36,6 +108,10 @@ print(f"B3SDK version: {b3sdk.__version__}")
 from b3sdk import B3Client, F
 from b3sdk.exceptions import ValidationError
 print("✅ Установка прошла успешно!")
+
+# Проверка источника установки
+import b3sdk
+print(f"Установлено из: {b3sdk.__file__}")
 ```
 
 ### Базовая настройка окружения
