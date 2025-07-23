@@ -16,6 +16,8 @@ version: 1.0.0
 | Complex queries | `F()` expressions | Q objects (not implemented) |
 | Error handling | Specific exception types | Generic `except Exception` |
 | Bulk operations | `.bulk_create()` | Loop with `.create()` |
+| List platform datasets | `client.b3platform.list_datasets()` | Direct API calls |
+| Download dataset | `client.b3platform.get_dataset()` | Manual HTTP downloads |
 
 ## Environment Setup
 
@@ -351,6 +353,167 @@ dataset = client.dataset("any_dataset")
 results = dataset.filter(anything="works").execute()
 # Returns generated test data
 ```
+
+## B3Platform API
+
+### Working with Platform Datasets
+
+B3SDK provides access to platform-level operations through the `b3platform` property:
+
+### List Available Datasets
+```python
+# Get list of all available datasets on the platform
+client = B3Client.from_token(
+    base_url=os.getenv("B3_API_URL"),
+    token=os.getenv("B3_API_TOKEN")
+)
+
+# List all datasets
+datasets = client.b3platform.list_datasets()
+for dataset in datasets:
+    print(f"Code: {dataset['code']}, Name: {dataset['name']}")
+    print(f"  Description: {dataset.get('description', 'No description')}")
+    print(f"  Last updated: {dataset.get('updated_at', 'Unknown')}")
+```
+
+### Download Dataset Files
+```python
+from b3sdk import B3Client
+import os
+
+# Initialize client
+client = B3Client.from_token(
+    base_url=os.getenv("B3_API_URL"),
+    token=os.getenv("B3_API_TOKEN")
+)
+
+# Download a specific dataset
+result = client.b3platform.get_dataset(
+    dataset_code="orders",
+    save_path="./datasets/",  # Optional, defaults to current directory
+    overwrite=False  # Skip if file exists
+)
+
+# Check result
+if result.success:
+    print(f"Downloaded: {result.file_path}")
+    print(f"Size: {result.file_size} bytes")
+    print(f"Saved to: {result.absolute_path}")
+else:
+    print(f"Failed: {result.error}")
+```
+
+### Complete Example: Working with Datasets
+```python
+from b3sdk import B3Client
+import os
+
+# Initialize client
+client = B3Client.from_token(
+    base_url=os.getenv("B3_API_URL"),
+    token=os.getenv("B3_API_TOKEN")
+)
+
+# 1. Get list of available datasets
+datasets = client.b3platform.list_datasets()
+print(f"Available datasets: {len(datasets)}")
+
+# 2. Find specific dataset
+orders_dataset = next(
+    (ds for ds in datasets if ds['code'] == 'orders'),
+    None
+)
+
+if orders_dataset:
+    print(f"Found: {orders_dataset['name']}")
+    
+    # 3. Download the dataset
+    result = client.b3platform.get_dataset(
+        dataset_code="orders",
+        save_path="./data/"
+    )
+    
+    if result.success:
+        print(f"Downloaded to: {result.absolute_path}")
+        
+        # 4. Load and use the dataset
+        import json
+        with open(result.absolute_path) as f:
+            data = json.load(f)
+            print(f"Loaded {len(data)} records")
+```
+
+### Error Handling for Platform Operations
+```python
+from b3sdk.exceptions import (
+    ResourceNotFoundError,
+    AuthorizationError,
+    NetworkError
+)
+
+try:
+    # Try to download dataset
+    result = client.b3platform.get_dataset("sensitive_data")
+    
+except ResourceNotFoundError as e:
+    print(f"Dataset not found: {e.message}")
+    
+except AuthorizationError as e:
+    print(f"Access denied: {e.message}")
+    
+except NetworkError as e:
+    print(f"Network error: {e.message}")
+    # Implement retry logic
+```
+
+### Best Practices for Platform API
+
+1. **Check Available Datasets First**
+   ```python
+   # Always check what's available before downloading
+   datasets = client.b3platform.list_datasets()
+   dataset_codes = [ds['code'] for ds in datasets]
+   
+   if "orders" in dataset_codes:
+       result = client.b3platform.get_dataset("orders")
+   ```
+
+2. **Use Appropriate Save Paths**
+   ```python
+   # Good: Organized structure
+   result = client.b3platform.get_dataset(
+       "orders",
+       save_path="./data/datasets/"
+   )
+   
+   # Bad: Cluttering project root
+   result = client.b3platform.get_dataset("orders")  # Saves to current dir
+   ```
+
+3. **Handle File Conflicts**
+   ```python
+   # Option 1: Skip existing (default)
+   result = client.b3platform.get_dataset("orders", overwrite=False)
+   
+   # Option 2: Always update
+   result = client.b3platform.get_dataset("orders", overwrite=True)
+   
+   # Option 3: Check before download
+   import os
+   expected_path = "./datasets/orders_dataset.json"
+   if os.path.exists(expected_path):
+       print("Dataset already exists locally")
+   else:
+       result = client.b3platform.get_dataset("orders", save_path="./datasets/")
+   ```
+
+4. **Security Considerations**
+   ```python
+   # The platform API prevents directory traversal attacks
+   # These will be rejected:
+   # client.b3platform.get_dataset("../../../etc/passwd")  # Blocked
+   # client.b3platform.get_dataset("orders", save_path="../../../")  # Blocked
+   ```
 
 ## Complete Working Examples
 
@@ -947,6 +1110,7 @@ except Exception as e:
 - Pagination (limit/offset)
 - Field selection (only())
 - Count and exists operations
+- B3Platform API (list_datasets, get_dataset)
 
 ### ❌ Not Implemented:
 - Q objects for complex OR queries
