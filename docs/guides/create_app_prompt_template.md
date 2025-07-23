@@ -40,11 +40,20 @@ B3SDK_DATASET_PATHS=./datasets
    - [AI Assistant Guide](https://git.big3.ru/b3integrations/b3sdk/-/blob/main/docs/guides/ai-assistant-guide.md)
    - [Project from Scratch Guide](https://git.big3.ru/b3integrations/b3sdk/-/blob/main/docs/guides/b3sdk-project-from-scratch.md)
 
-2. **Создайте проект** в директории `integration_customer_orders` со стандартной структурой
+2. **Создайте проект** в директории `integration_customer_orders` со стандартной структурой:
+   - Создайте файл `requirements.txt` с содержимым:
+     ```
+     b3sdk
+     python-dotenv>=1.0.0
+     ```
+   - Установите зависимости:
+     ```bash
+     pip install -r requirements.txt --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+     ```
 
 3. **Настройте окружение** с указанными учетными данными:
-   - Создайте файл `.env` в корне проекта
-   - Добавьте переменную `B3SDK_DATASET_PATHS=./datasets` для поиска схем
+   - Создайте файл `.env` в корне проекта с содержимым из раздела выше
+   - Убедитесь, что `B3SDK_DATASET_PATHS=./datasets` для поиска схем
 
 4. **Создайте JSON схему** для dataset `customer_orders`:
    - Создайте файл `datasets/customer_orders.json`
