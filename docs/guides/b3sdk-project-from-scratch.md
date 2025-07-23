@@ -180,26 +180,26 @@ B3SDK использует JSON схемы для определения стр�
 
 ### 4.2 Создание схемы dataset
 
-Создайте файл `datasets/product_catalog.json`:
+Создайте файл `datasets/your_dataset.json` (замените `your_dataset` на нужное имя):
 
 ```json
 {
-  "model": "product_catalog",
+  "model": "your_model_name",
   "datasets": [
     {
-      "code": "products",
-      "name": "Каталог товаров",
+      "code": "your_dataset_code",
+      "name": "Название вашего набора данных",
       "default_status": "draft",
       "attributes": [
         {
-          "code": "sku",
-          "name": "Артикул",
+          "code": "unique_id",
+          "name": "Уникальный идентификатор",
           "type": "text",
           "required": true
         },
         {
-          "code": "name",
-          "name": "Название товара",
+          "code": "title",
+          "name": "Название",
           "type": "text",
           "required": true
         },
@@ -209,22 +209,20 @@ B3SDK использует JSON схемы для определения стр�
           "type": "text"
         },
         {
-          "code": "price",
-          "name": "Цена",
-          "type": "float",
-          "required": true
+          "code": "amount",
+          "name": "Сумма/Количество",
+          "type": "float"
         },
         {
-          "code": "quantity",
-          "name": "Количество на складе",
-          "type": "int",
-          "default": 0
+          "code": "date_field",
+          "name": "Дата",
+          "type": "date_time"
         },
         {
-          "code": "category",
-          "name": "Категория",
+          "code": "status",
+          "name": "Статус",
           "type": "enum",
-          "enum_values": ["electronics", "clothing", "food", "books", "other"],
+          "enum_values": ["draft", "active", "completed", "archived"],
           "required": true
         },
         {
@@ -232,24 +230,24 @@ B3SDK использует JSON схемы для определения стр�
           "name": "Теги",
           "type": "enum",
           "is_multiple": true,
-          "enum_values": ["new", "sale", "popular", "limited", "exclusive"]
+          "enum_values": ["important", "urgent", "review", "follow_up"]
         },
         {
-          "code": "specifications",
-          "name": "Характеристики",
+          "code": "metadata",
+          "name": "Дополнительные данные",
           "type": "json"
         },
         {
-          "code": "is_available",
-          "name": "Доступен для заказа",
+          "code": "is_active",
+          "name": "Активен",
           "type": "bool",
           "default": true
         },
         {
-          "code": "supplier",
-          "name": "Поставщик",
+          "code": "related_object",
+          "name": "Связанный объект",
           "type": "object",
-          "ref": "suppliers"
+          "ref": "related_dataset_code"
         },
         {
           "code": "created_at",
@@ -265,27 +263,20 @@ B3SDK использует JSON схемы для определения стр�
       "status_transitions": [
         {
           "status_from": "draft",
-          "status_to": "review",
-          "name": "На проверку",
-          "code": "submit_review",
-          "color_theme": "info"
-        },
-        {
-          "status_from": "review",
-          "status_to": "published",
-          "name": "Опубликовать",
-          "code": "publish",
+          "status_to": "active",
+          "name": "Активировать",
+          "code": "activate",
           "color_theme": "success"
         },
         {
-          "status_from": "review",
-          "status_to": "draft",
-          "name": "Вернуть на доработку",
-          "code": "reject",
-          "color_theme": "warning"
+          "status_from": "active",
+          "status_to": "completed",
+          "name": "Завершить",
+          "code": "complete",
+          "color_theme": "info"
         },
         {
-          "status_from": "published",
+          "status_from": "completed",
           "status_to": "archived",
           "name": "В архив",
           "code": "archive",
@@ -302,16 +293,16 @@ B3SDK использует JSON схемы для определения стр�
       "icon": "fas fa-pencil-alt"
     },
     {
-      "code": "review",
-      "name": "На проверке",
-      "color": "info",
-      "icon": "fas fa-search"
-    },
-    {
-      "code": "published",
-      "name": "Опубликован",
+      "code": "active",
+      "name": "Активный",
       "color": "success",
       "icon": "fas fa-check-circle"
+    },
+    {
+      "code": "completed",
+      "name": "Завершен",
+      "color": "info",
+      "icon": "fas fa-flag-checkered"
     },
     {
       "code": "archived",
@@ -323,9 +314,53 @@ B3SDK использует JSON схемы для определения стр�
 }
 ```
 
-## Шаг 5: Разработка основного приложения
+## Шаг 5: Регистрация dataset на платформе
 
-### 5.1 Создание модуля для работы с B3SDK
+После создания JSON схемы, dataset нужно зарегистрировать на платформе B3. Это можно сделать двумя способами:
+
+### Способ 1: Автоматическая регистрация при первом использовании
+
+При первом обращении к dataset через `client.dataset("products")`, B3SDK автоматически попытается зарегистрировать схему на платформе, если она найдена локально.
+
+### Способ 2: Явная регистрация (рекомендуется)
+
+```python
+from b3sdk import B3Client
+from b3sdk.exceptions import ValidationError
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Инициализация клиента
+client = B3Client.from_token(
+    base_url=os.getenv("B3_API_URL"),
+    token=os.getenv("B3_API_TOKEN")
+)
+
+# Проверка и регистрация dataset
+try:
+    # Проверяем, существует ли dataset
+    dataset_code = "your_dataset_code"  # Замените на ваш код
+    datasets = client.b3platform.list_datasets()
+    dataset_exists = any(ds['code'] == dataset_code for ds in datasets)
+    
+    if not dataset_exists:
+        print(f"Dataset '{dataset_code}' не найден на платформе. Регистрация...")
+        # Здесь будет вызов API для регистрации (когда будет реализован)
+        # client.b3platform.register_dataset(f"./datasets/{dataset_code}.json")
+    else:
+        print(f"Dataset '{dataset_code}' уже зарегистрирован на платформе")
+        
+except Exception as e:
+    print(f"Ошибка при проверке dataset: {e}")
+```
+
+**Примечание:** В текущей версии B3SDK автоматическая регистрация происходит при первом использовании dataset. В будущих версиях будет добавлен явный метод для регистрации.
+
+## Шаг 6: Разработка основного приложения
+
+### 6.1 Создание модуля для работы с B3SDK
 
 Создайте файл `src/b3_client.py`:
 
@@ -402,7 +437,7 @@ class B3Connection:
 b3_connection = B3Connection()
 ```
 
-### 5.2 Создание основного приложения
+### 6.2 Создание основного приложения
 
 Создайте файл `src/main.py`:
 
@@ -432,66 +467,62 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-class ProductCatalogManager:
-    """Менеджер для работы с каталогом товаров"""
+class DataManager:
+    """Универсальный менеджер для работы с данными"""
     
-    def __init__(self):
-        self.dataset_code = "products"
+    def __init__(self, dataset_code: str):
+        self.dataset_code = dataset_code
         
-    def create_sample_products(self) -> List[Dict[str, Any]]:
-        """Создать тестовые товары"""
+    def create_sample_records(self) -> List[Dict[str, Any]]:
+        """Создать тестовые записи"""
         return [
             {
-                "sku": "LAPTOP-001",
-                "name": "Ноутбук Dell XPS 15",
-                "description": "Высокопроизводительный ноутбук для профессионалов",
-                "price": 125000.00,
-                "quantity": 5,
-                "category": "electronics",
-                "tags": ["new", "popular"],
-                "specifications": {
-                    "cpu": "Intel Core i7-12700H",
-                    "ram": "16GB DDR5",
-                    "storage": "512GB NVMe SSD",
-                    "display": "15.6\" 4K OLED"
+                "unique_id": "REC-001",
+                "title": "Первая запись",
+                "description": "Описание первой тестовой записи",
+                "amount": 1000.00,
+                "date_field": datetime.now().isoformat(),
+                "status": "draft",
+                "tags": ["important", "review"],
+                "metadata": {
+                    "source": "b3sdk",
+                    "version": "1.0",
+                    "extra_field": "value1"
                 },
-                "is_available": True,
+                "is_active": True,
                 "created_at": datetime.now().isoformat(),
                 "updated_at": datetime.now().isoformat()
             },
             {
-                "sku": "PHONE-002",
-                "name": "Смартфон Samsung Galaxy S23",
-                "description": "Флагманский смартфон с отличной камерой",
-                "price": 89990.00,
-                "quantity": 12,
-                "category": "electronics",
-                "tags": ["popular", "sale"],
-                "specifications": {
-                    "display": "6.1\" Dynamic AMOLED 2X",
-                    "camera": "50MP + 12MP + 10MP",
-                    "battery": "3900 mAh",
-                    "5g": True
+                "unique_id": "REC-002",
+                "title": "Вторая запись",
+                "description": "Описание второй тестовой записи",
+                "amount": 2500.50,
+                "date_field": datetime.now().isoformat(),
+                "status": "active",
+                "tags": ["urgent"],
+                "metadata": {
+                    "source": "b3sdk",
+                    "priority": "high",
+                    "category": "A"
                 },
-                "is_available": True,
+                "is_active": True,
                 "created_at": datetime.now().isoformat(),
                 "updated_at": datetime.now().isoformat()
             },
             {
-                "sku": "BOOK-003",
-                "name": "Python для профессионалов",
-                "description": "Углубленное изучение Python для опытных разработчиков",
-                "price": 1200.00,
-                "quantity": 25,
-                "category": "books",
-                "tags": ["new"],
-                "specifications": {
-                    "author": "Лучано Рамальо",
-                    "pages": 768,
-                    "year": 2023,
-                    "language": "Русский"
+                "unique_id": "REC-003",
+                "title": "Третья запись",
+                "description": "Архивная запись для демонстрации",
+                "amount": 750.25,
+                "date_field": datetime.now().isoformat(),
+                "status": "archived",
+                "tags": ["follow_up"],
+                "metadata": {
+                    "archived_reason": "completed",
+                    "final_notes": "Successfully processed"
                 },
-                "is_available": True,
+                "is_active": False,
                 "created_at": datetime.now().isoformat(),
                 "updated_at": datetime.now().isoformat()
             }
@@ -501,58 +532,58 @@ class ProductCatalogManager:
         """Демонстрация CRUD операций"""
         dataset = client.dataset(self.dataset_code)
         
-        # CREATE - Создание товаров
-        logger.info("=== СОЗДАНИЕ ТОВАРОВ ===")
-        products = self.create_sample_products()
-        created, errors = dataset.bulk_create(products, ignore_errors=True)
+        # CREATE - Создание записей
+        logger.info("=== СОЗДАНИЕ ЗАПИСЕЙ ===")
+        records = self.create_sample_records()
+        created, errors = dataset.bulk_create(records, ignore_errors=True)
         
-        logger.info(f"Создано товаров: {len(created)}")
+        logger.info(f"Создано записей: {len(created)}")
         if errors:
             logger.warning(f"Ошибки при создании: {errors}")
         
         # READ - Чтение данных
         logger.info("\n=== ЧТЕНИЕ ДАННЫХ ===")
         
-        # Все товары
-        all_products = dataset.all().limit(10).execute()
-        logger.info(f"Всего товаров в каталоге: {dataset.count()}")
+        # Все записи
+        all_records = dataset.all().limit(10).execute()
+        logger.info(f"Всего записей: {dataset.count()}")
         
-        # Фильтрация по категории
-        electronics = dataset.filter(category="electronics").execute()
-        logger.info(f"Товаров в категории 'electronics': {len(electronics)}")
+        # Фильтрация по статусу
+        active_records = dataset.filter(status="active").execute()
+        logger.info(f"Активных записей: {len(active_records)}")
         
         # Использование F expressions
-        expensive_products = dataset.filter(
-            F("price") > 50000,
-            F("is_available") == True
-        ).order_by("-price").execute()
+        high_amount_records = dataset.filter(
+            F("amount") > 1000,
+            F("is_active") == True
+        ).order_by("-amount").execute()
         
-        logger.info(f"Дорогих товаров (> 50000): {len(expensive_products)}")
-        for product in expensive_products[:3]:
-            logger.info(f"  - {product['name']}: {product['price']} руб.")
+        logger.info(f"Записей с суммой > 1000: {len(high_amount_records)}")
+        for record in high_amount_records[:3]:
+            logger.info(f"  - {record['title']}: {record['amount']}")
         
         # UPDATE - Обновление данных
         logger.info("\n=== ОБНОВЛЕНИЕ ДАННЫХ ===")
         
-        # Обновить цены на книги (скидка 10%)
-        books_updated = dataset.filter(
-            category="books"
+        # Обновить статус черновиков
+        drafts_updated = dataset.filter(
+            status="draft"
         ).update(
-            tags=["sale"],
+            status="active",
             updated_at=datetime.now().isoformat()
         )
-        logger.info(f"Обновлено книг: {books_updated}")
+        logger.info(f"Активировано черновиков: {drafts_updated}")
         
         # DELETE - Удаление данных (осторожно!)
         # Обычно не удаляем, а архивируем
         logger.info("\n=== АРХИВИРОВАНИЕ ДАННЫХ ===")
         archived = dataset.filter(
-            quantity=0
+            is_active=False
         ).update(
-            is_available=False,
-            status="archived"
+            status="archived",
+            updated_at=datetime.now().isoformat()
         )
-        logger.info(f"Архивировано товаров с нулевым остатком: {archived}")
+        logger.info(f"Архивировано неактивных записей: {archived}")
     
     def demonstrate_advanced_queries(self, client):
         """Демонстрация продвинутых запросов"""
@@ -561,21 +592,20 @@ class ProductCatalogManager:
         logger.info("\n=== ПРОДВИНУТЫЕ ЗАПРОСЫ ===")
         
         # Поиск по тексту
-        search_results = dataset.search("Samsung").execute()
-        logger.info(f"Найдено по запросу 'Samsung': {len(search_results)}")
+        search_results = dataset.search("запись").execute()
+        logger.info(f"Найдено по запросу 'запись': {len(search_results)}")
         
-        # JSON поля - поиск по характеристикам
-        gaming_laptops = dataset.filter(
-            category="electronics",
-            specifications__cpu__icontains="i7"
+        # JSON поля - поиск по метаданным
+        priority_records = dataset.filter(
+            metadata__priority="high"
         ).execute()
-        logger.info(f"Ноутбуков с процессором i7: {len(gaming_laptops)}")
+        logger.info(f"Записей с высоким приоритетом: {len(priority_records)}")
         
         # Множественные теги
-        popular_on_sale = dataset.filter(
-            tags__in=["popular", "sale"]
+        important_records = dataset.filter(
+            tags__in=["important", "urgent"]
         ).execute()
-        logger.info(f"Популярных товаров или товаров со скидкой: {len(popular_on_sale)}")
+        logger.info(f"Важных или срочных записей: {len(important_records)}")
         
         # Пагинация
         page_size = 5
@@ -617,9 +647,12 @@ def main():
     """Главная функция"""
     logger.info("🚀 Запуск демонстрации B3SDK")
     
+    # Укажите код вашего dataset
+    DATASET_CODE = "your_dataset_code"  # Замените на реальный код
+    
     try:
         # Инициализация менеджера
-        manager = ProductCatalogManager()
+        manager = DataManager(DATASET_CODE)
         
         # Работа с клиентом через контекстный менеджер
         with b3_connection.client_context() as client:
@@ -664,9 +697,9 @@ if __name__ == "__main__":
     main()
 ```
 
-## Шаг 6: Создание тестов
+## Шаг 7: Создание тестов
 
-### 6.1 Настройка тестового окружения
+### 7.1 Настройка тестового окружения
 
 Создайте файл `tests/conftest.py`:
 
@@ -683,76 +716,75 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 os.environ["B3SDK_MOCK_MODE"] = "true"
 ```
 
-### 6.2 Создание unit тестов
+### 7.2 Создание unit тестов
 
 Создайте файл `tests/test_product_catalog.py`:
 
 ```python
-"""Тесты для каталога товаров"""
+"""Тесты для универсального менеджера данных"""
 import unittest
 from datetime import datetime
 
 from b3sdk import B3Client
-from src.main import ProductCatalogManager
+from src.main import DataManager
 
 
-class TestProductCatalog(unittest.TestCase):
-    """Тесты менеджера каталога товаров"""
+class TestDataManager(unittest.TestCase):
+    """Тесты менеджера данных"""
     
     def setUp(self):
         """Подготовка к тестам"""
-        self.manager = ProductCatalogManager()
+        self.manager = DataManager("test_dataset")
         self.client = B3Client.from_token(
             base_url="http://mock.api",
             token="mock-token"
         )
     
-    def test_create_sample_products(self):
-        """Тест создания примеров товаров"""
-        products = self.manager.create_sample_products()
+    def test_create_sample_records(self):
+        """Тест создания примеров записей"""
+        records = self.manager.create_sample_records()
         
-        self.assertEqual(len(products), 3)
-        self.assertEqual(products[0]["sku"], "LAPTOP-001")
-        self.assertEqual(products[0]["category"], "electronics")
-        self.assertIn("specifications", products[0])
+        self.assertEqual(len(records), 3)
+        self.assertEqual(records[0]["unique_id"], "REC-001")
+        self.assertEqual(records[0]["status"], "draft")
+        self.assertIn("metadata", records[0])
     
-    def test_product_validation(self):
-        """Тест валидации товаров"""
-        products = self.manager.create_sample_products()
+    def test_record_validation(self):
+        """Тест валидации записей"""
+        records = self.manager.create_sample_records()
         
-        for product in products:
+        for record in records:
             # Обязательные поля
-            self.assertIn("sku", product)
-            self.assertIn("name", product)
-            self.assertIn("price", product)
-            self.assertIn("category", product)
+            self.assertIn("unique_id", record)
+            self.assertIn("title", record)
+            self.assertIn("status", record)
             
             # Типы данных
-            self.assertIsInstance(product["price"], (int, float))
-            self.assertIsInstance(product["quantity"], int)
-            self.assertIsInstance(product["is_available"], bool)
+            self.assertIsInstance(record["amount"], (int, float))
+            self.assertIsInstance(record["is_active"], bool)
+            self.assertIsInstance(record["metadata"], dict)
 
 
 if __name__ == "__main__":
     unittest.main()
 ```
 
-## Шаг 7: Документация проекта
+## Шаг 8: Документация проекта
 
-### 7.1 Создание README.md
+### 8.1 Создание README.md
 
 ```bash
 cat > README.md << 'EOF'
-# My B3 Project
+# My B3 Integration Project
 
-Проект для работы с B3 Platform через B3SDK.
+Проект интеграции с B3 Platform через B3SDK.
 
 ## Возможности
 
-- ✅ Управление каталогом товаров
-- ✅ CRUD операции с данными
-- ✅ Поиск и фильтрация
-- ✅ Работа с JSON полями
+- ✅ Управление пользовательскими наборами данных
+- ✅ CRUD операции с записями
+- ✅ Поиск и фильтрация данных
+- ✅ Работа с JSON полями и метаданными
 - ✅ Интеграция с B3 Platform API
 
 ## Установка
@@ -794,9 +826,9 @@ Proprietary
 EOF
 ```
 
-## Шаг 8: Запуск и проверка
+## Шаг 9: Запуск и проверка
 
-### 8.1 Финальная проверка структуры
+### 9.1 Финальная проверка структуры
 
 ```bash
 # Проверка структуры проекта
@@ -819,7 +851,7 @@ tree -I 'venv|__pycache__|*.pyc'
 # └── requirements.txt
 ```
 
-### 8.2 Запуск проекта
+### 9.2 Запуск проекта
 
 ```bash
 # Активация виртуального окружения
@@ -835,14 +867,14 @@ python -m pdb src/main.py
 LOG_LEVEL=DEBUG python src/main.py
 ```
 
-### 8.3 Проверка работоспособности
+### 9.3 Проверка работоспособности
 
 Успешный запуск должен показать:
-- ✅ Создание товаров в каталоге
+- ✅ Создание записей в наборе данных
 - ✅ Чтение и фильтрация данных
-- ✅ Обновление записей
-- ✅ Работа с JSON полями
-- ✅ Интеграция с B3 Platform
+- ✅ Обновление статусов записей
+- ✅ Работа с JSON метаданными
+- ✅ Интеграция с B3 Platform API
 
 ## Следующие шаги
 
