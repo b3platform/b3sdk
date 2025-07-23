@@ -7,10 +7,12 @@
 
 ## Учетные данные
 
-```
-B3_API_URL: https://app.test.oc.big3.ru/
-B3_USERNAME: demo_user@example.com
-B3_PASSWORD: DemoPass2024!
+```bash
+# Содержимое файла .env
+B3_API_URL=https://app.test.oc.big3.ru/
+B3_USERNAME=demo_user@example.com
+B3_PASSWORD=DemoPass2024!
+B3SDK_DATASET_PATHS=./datasets
 ```
 
 ## Структура набора данных
@@ -40,9 +42,13 @@ B3_PASSWORD: DemoPass2024!
 
 2. **Создайте проект** в директории `integration_customer_orders` со стандартной структурой
 
-3. **Настройте окружение** с указанными учетными данными
+3. **Настройте окружение** с указанными учетными данными:
+   - Создайте файл `.env` в корне проекта
+   - Добавьте переменную `B3SDK_DATASET_PATHS=./datasets` для поиска схем
 
-4. **Создайте JSON схему** для dataset `customer_orders` с описанными полями
+4. **Создайте JSON схему** для dataset `customer_orders`:
+   - Создайте файл `datasets/customer_orders.json`
+   - Используйте структуру полей из раздела выше
 
 5. **Реализуйте функционал:**
    - Подключение к B3 Platform с указанными credentials
