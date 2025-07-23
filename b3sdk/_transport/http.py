@@ -171,7 +171,6 @@ class HttpTransport:
             # Выполнение запроса через session
             session = self._session if self._session else requests
 
-            print("Параметры запроса: ", method, url, params, json, request_headers,)
             response = session.request(
                 method=method.upper(),
                 url=url,
@@ -185,14 +184,14 @@ class HttpTransport:
             try:
                 response_json = response.json()
                 
-                # Отладочный вывод
-                if method == "GET":
-                    print(f"GET ответ от сервера {response.status_code}, Content-Length: {response.headers.get('Content-Length')}, Data: {response_json}")
-                elif isinstance(response_json, list):
-                    for i in response_json:
-                        print(i)
-                else:
-                    print("Ответ от сервера", response.status_code, response_json)
+                # Отладочный вывод закомментирован
+                # if method == "GET":
+                #     print(f"GET ответ от сервера {response.status_code}, Content-Length: {response.headers.get('Content-Length')}, Data: {response_json}")
+                # elif isinstance(response_json, list):
+                #     for i in response_json:
+                #         print(i)
+                # else:
+                #     print("Ответ от сервера", response.status_code, response_json)
                     
             except ValueError:
                 # Если тело пустое или не JSON

@@ -72,7 +72,15 @@ class PortalBuilderAdapter:
             
             # Обрабатываем ответ
             if isinstance(response, dict):
-                results = response.get("results", [])
+                # Извлекаем JSON данные из обертки транспорта
+                if 'json' in response and 'status_code' in response:
+                    # Это обертка от транспорта
+                    data = response['json']
+                else:
+                    # Это уже распакованные данные
+                    data = response
+                    
+                results = data.get("results", [])
                 found = any(item.get("code") == dataset_code for item in results)
                 
                 # Если не найдено через универсальный API, проверяем через Portal Builder
@@ -488,6 +496,17 @@ class PortalBuilderAdapter:
                 message = response.get('json', {}).get('message', f"Dataset '{dataset_code}' not found")
                 raise DatasetNotFoundError(message)
             
+            # Извлекаем данные из обертки транспорта
+            if isinstance(response, dict) and 'json' in response:
+                data = response['json']
+                # Извлекаем схему датасета из ответа API
+                if isinstance(data, dict) and 'schema' in data:
+                    schema = data['schema']
+                    # Извлекаем первый датасет из массива datasets
+                    if 'datasets' in schema and isinstance(schema['datasets'], list) and schema['datasets']:
+                        return schema['datasets'][0]
+                return data
+            
             return response
             
         except DatasetNotFoundError:
@@ -501,6 +520,9 @@ class PortalBuilderAdapter:
         """
         Получить список доступных датасетов на платформе.
         
+        Использует универсальный API для получения списка всех датасетов
+        из системного датасета doctypes.
+        
         Returns:
             Список словарей с информацией о датасетах
             
@@ -508,18 +530,62 @@ class PortalBuilderAdapter:
             RuntimeError: При ошибках платформы
         """
         try:
-            # Выполняем запрос
+            # Получаем список датасетов через универсальный API
+            # wf__doctype - это системный датасет, содержащий информацию о всех датасетах
             response = self._transport.request(
                 method="GET",
-                path=f"{self._api_prefix}/list_datasets/"
+                path="/api/wf__doctype/",
+                params={
+                    "query": "{code,name,title}",  # Запрашиваем только нужные поля
+                    "limit": 2000,  # Увеличиваем лимит чтобы точно получить все датасеты
+                    "is_active": True  # Только активные датасеты
+                }
             )
             
-            # Убеждаемся что возвращаем список
-            if not isinstance(response, list):
-                logger.warning(f"Unexpected response type from list_datasets: {type(response)}")
-                return []
+            # Обрабатываем ответ
+            if isinstance(response, dict):
+                # Извлекаем JSON данные из обертки транспорта
+                if 'json' in response and 'status_code' in response:
+                    # Это обертка от транспорта
+                    data = response['json']
+                else:
+                    # Это уже распакованные данные
+                    data = response
                 
-            return response
+                # Проверяем формат данных
+                if isinstance(data, list):
+                    # API вернул список напрямую
+                    results = data
+                elif isinstance(data, dict):
+                    # API вернул объект с results
+                    results = data.get("results", [])
+                else:
+                    results = []
+                    
+            elif isinstance(response, list):
+                # response сам является списком
+                results = response
+            else:
+                logger.warning(f"Unexpected response type: {type(response)}")
+                return []
+            
+            # Преобразуем в ожидаемый формат
+            datasets = []
+            for item in results:
+                # Пропускаем записи без кода
+                code = item.get("code", "")
+                if not code:
+                    continue
+                    
+                dataset = {
+                    "name": code,  # code используется как уникальный идентификатор
+                    "label": item.get("title") or item.get("name", ""),  # title или name как label
+                    "description": None  # В doctypes нет описания
+                }
+                datasets.append(dataset)
+            
+            logger.debug(f"Found {len(datasets)} active datasets from doctypes")
+            return datasets
             
         except Exception as e:
             # Санитизируем ошибки
