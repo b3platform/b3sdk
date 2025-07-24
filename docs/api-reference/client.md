@@ -322,6 +322,117 @@ def transport(self) -> Transport
 
 Возвращает транспорт для выполнения HTTP запросов. Создаётся лениво при первом обращении.
 
+### b3platform
+
+```python
+@property
+def b3platform(self) -> B3PlatformClient
+```
+
+Предоставляет доступ к операциям с удаленной Платформой Б3 для работы со схемами наборов данных. Создаётся лениво при первом обращении.
+
+#### Методы b3platform
+
+##### get_dataset
+
+Загружает схему набора данных из Платформы Б3 и сохраняет её локально.
+
+```python
+def get_dataset(
+    self,
+    dataset_code: str,
+    save_path: Optional[Path] = None,
+    overwrite: bool = False
+) -> GetDatasetResult
+```
+
+**Параметры:**
+
+| Параметр | Тип | Описание | По умолчанию |
+|----------|-----|----------|--------------|
+| `dataset_code` | `str` | Код набора данных для загрузки | Обязательный |
+| `save_path` | `Optional[Path]` | Путь для сохранения схемы | Авто-определение |
+| `overwrite` | `bool` | Перезаписать существующий файл | `False` |
+
+**Возвращает:**
+
+`GetDatasetResult` — объект с информацией о сохраненном файле.
+
+**Примеры:**
+
+```python
+# Загрузка схемы набора данных из платформы
+result = client.b3platform.get_dataset("orders")
+print(f"Схема сохранена в: {result.saved_path}")
+
+# С указанием пути сохранения
+result = client.b3platform.get_dataset(
+    "users",
+    save_path=Path("./schemas/users_dataset.json")
+)
+
+# Перезапись существующего файла
+result = client.b3platform.get_dataset("products", overwrite=True)
+```
+
+##### list_datasets
+
+Получает список всех доступных наборов данных в удаленном проекте Платформы Б3.
+
+```python
+def list_datasets(self) -> List[DatasetInfo]
+```
+
+**Возвращает:**
+
+`List[DatasetInfo]` — список объектов с информацией о наборах данных.
+
+**Примеры:**
+
+```python
+# Получение списка доступных наборов данных
+datasets = client.b3platform.list_datasets()
+
+for ds in datasets:
+    print(f"{ds.code}: {ds.name}")
+    # Вывод: orders: Заказы
+    #        users: Пользователи
+    #        products: Товары
+
+# Проверка доступности набора данных перед загрузкой
+available_codes = {ds.code for ds in client.b3platform.list_datasets()}
+if "orders" in available_codes:
+    client.b3platform.get_dataset("orders")
+```
+
+#### Когда использовать b3platform
+
+Свойство `b3platform` полезно в следующих случаях:
+
+- **Синхронизация схем**: Когда нужно получить актуальную схему набора данных из платформы
+- **Обнаружение наборов данных**: Для просмотра всех доступных наборов в удаленном проекте
+- **Настройка нового окружения**: При развертывании приложения в новом окружении для получения необходимых схем
+- **Интеграция с CI/CD**: Автоматическая загрузка схем в процессе сборки
+
+**Пример рабочего процесса:**
+
+```python
+# 1. Просмотр доступных наборов данных
+datasets = client.b3platform.list_datasets()
+print(f"Доступно {len(datasets)} наборов данных")
+
+# 2. Загрузка необходимых схем
+for dataset_code in ["orders", "users", "products"]:
+    try:
+        result = client.b3platform.get_dataset(dataset_code)
+        print(f"✓ {dataset_code}: загружен в {result.saved_path}")
+    except Exception as e:
+        print(f"✗ {dataset_code}: ошибка загрузки - {e}")
+
+# 3. Работа с локальными схемами
+orders = client.dataset("orders")  # Использует загруженную схему
+```
+
 ## Полный пример использования
 
 ```python

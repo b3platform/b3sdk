@@ -36,6 +36,12 @@ pip install b3sdk
 from b3sdk import B3Client
 
 client = B3Client.from_token("https://api.example.com", "your-token")
+
+# Получить список доступных наборов данных на платформе
+datasets = client.b3platform.list_datasets()
+print(f"Доступно {len(datasets)} наборов данных")
+
+# Работа с конкретным набором данных
 territories = client.dataset("territories")
 
 # Убедиться, что набор данных существует в Платформе Б3

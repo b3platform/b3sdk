@@ -178,9 +178,22 @@ except Exception as e:
 **Проблема**: Схема для датасета не найдена
 
 **Решения**:
-1. Создайте файл схемы: `datasets/{dataset_code}_dataset.json`
-2. Убедитесь в корректности JSON синтаксиса
-3. Проверьте структуру схемы:
+1. Загрузите схему из Платформы Б3 (если она там настроена):
+   ```python
+   # Проверить доступные схемы
+   datasets = client.b3platform.list_datasets()
+   available_codes = {ds.code for ds in datasets}
+   
+   if "your_dataset_code" in available_codes:
+       result = client.b3platform.get_dataset("your_dataset_code")
+       print(f"Схема загружена: {result.saved_path}")
+   ```
+
+2. Создайте файл схемы вручную: `datasets/{dataset_code}_dataset.json`
+
+3. Убедитесь в корректности JSON синтаксиса
+
+4. Проверьте структуру схемы:
    ```json
    {
      "model": "your_model",
