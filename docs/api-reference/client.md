@@ -62,6 +62,7 @@ def from_token(
 | `base_url` | `str` | Базовый URL API | Обязательный |
 | `token` | `str` | Bearer токен для авторизации | Обязательный |
 | `use_mock` | `Optional[bool]` | Режим работы транспорта:<br>- `None`: автоопределение по URL<br>- `False`: всегда реальные запросы<br>- `True`: всегда mock режим | `None` |
+| `verify_ssl` | `bool` | Проверка SSL сертификатов:<br>- `True`: проверять сертификаты (рекомендуется)<br>- `False`: отключить проверку (только для тестирования) | `True` |
 | `**kwargs` | | Дополнительные параметры для B3Client | |
 
 #### Пример
@@ -70,6 +71,14 @@ def from_token(
 client = B3Client.from_token(
     base_url="https://api.example.com",
     token="your-bearer-token-here"
+)
+
+# Для тестовых серверов с самоподписанными сертификатами
+client = B3Client.from_token(
+    base_url="https://test.example.com",
+    token="test-token",
+    use_mock=False,  # Отключить mock режим для реальных запросов
+    verify_ssl=False  # Внимание: использовать только для тестирования!
 )
 ```
 
@@ -100,6 +109,7 @@ def from_credentials(
 | `password` | `str` | Пароль | Обязательный |
 | `use_mock` | `Optional[bool]` | Режим работы транспорта | `None` |
 | `timeout` | `float` | Таймаут запросов в секундах | `30.0` |
+| `verify_ssl` | `bool` | Проверка SSL сертификатов | `True` |
 | `**kwargs` | | Дополнительные параметры для B3Client | |
 
 #### Пример
@@ -110,6 +120,15 @@ client = B3Client.from_credentials(
     username="user@example.com",
     password="secure-password",
     timeout=60.0
+)
+
+# Для локальных или тестовых серверов
+client = B3Client.from_credentials(
+    base_url="https://localhost:8443",
+    username="admin@test.com",
+    password="test-password",
+    use_mock=False,  # Отключить mock режим для реальных запросов
+    verify_ssl=False  # Отключить проверку сертификата для локальной разработки
 )
 ```
 
@@ -138,6 +157,7 @@ def from_jwt(
 | `jwt_payload` | `Dict[str, Any]` | Данные для JWT токена | Обязательный |
 | `private_key` | `Union[str, bytes]` | Приватный ключ для подписи JWT | Обязательный |
 | `use_mock` | `Optional[bool]` | Режим работы транспорта | `None` |
+| `verify_ssl` | `bool` | Проверка SSL сертификатов | `True` |
 | `**kwargs` | | Дополнительные параметры для B3Client | |
 
 #### Структура JWT payload
@@ -168,6 +188,15 @@ client = B3Client.from_jwt(
     base_url="https://api.example.com",
     jwt_payload=jwt_payload,
     private_key=private_key
+)
+
+# Для корпоративных серверов с внутренними сертификатами
+client = B3Client.from_jwt(
+    base_url="https://internal-api.company.local",
+    jwt_payload=jwt_payload,
+    private_key=private_key,
+    use_mock=False,  # Отключить mock режим для реальных запросов
+    verify_ssl=False  # Временное решение для внутренних сертификатов
 )
 ```
 

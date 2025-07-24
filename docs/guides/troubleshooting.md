@@ -92,6 +92,64 @@ import os
 os.environ['HTTPS_PROXY'] = 'http://proxy.company.com:8080'
 ```
 
+### Проблемы с SSL сертификатами
+
+**Проблема**: `SSLError` или ошибки проверки сертификата
+
+**Симптомы**:
+- `ssl.SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED]`
+- `requests.exceptions.SSLError: HTTPSConnectionPool`
+- Ошибки подключения к серверам с самоподписанными сертификатами
+- Проблемы на Windows с корневыми сертификатами
+
+**Диагностика**:
+```python
+# Проверка SSL соединения
+try:
+    client = B3Client.from_token(url, token)
+    schemas = client.discover_datasets()
+except Exception as e:
+    if "SSL" in str(e) or "certificate" in str(e).lower():
+        print("Проблема с SSL сертификатом")
+```
+
+**Решения**:
+
+1. **Временное отключение проверки SSL (только для тестирования!)**:
+   ```python
+   # ВНИМАНИЕ: Использовать только для разработки и тестирования!
+   client = B3Client.from_token(
+       base_url="https://test.example.com",
+       token="your-token",
+       use_mock=False,  # Отключить mock режим для реальных запросов
+       verify_ssl=False
+   )
+   
+   # Или для credentials
+   client = B3Client.from_credentials(
+       base_url="https://localhost:8443",
+       username="admin@test.com",
+       password="password",
+       use_mock=False,  # Отключить mock режим для реальных запросов
+       verify_ssl=False
+   )
+   ```
+
+2. **Для самоподписанных сертификатов в production**:
+   - Добавьте сертификат в доверенные на уровне системы
+   - Никогда не отключайте `verify_ssl` в production!
+
+**Когда использовать `verify_ssl=False`**:
+- ✅ Локальная разработка с `localhost`
+- ✅ Тестовые сервера с самоподписанными сертификатами
+- ✅ Первоначальная настройка и проверка подключения
+- ❌ Production окружение
+- ❌ Работа с реальными данными
+- ❌ Публичные API
+
+**Безопасная альтернатива**:
+Вместо отключения проверки, добавьте сертификат в доверенные на уровне системы.
+
 ### Таймауты подключений
 
 **Проблема**: `TimeoutError` при выполнении запросов

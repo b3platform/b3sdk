@@ -58,9 +58,34 @@ client = B3Client.from_token(
     base_url="https://api.example.com",
     token="your-token",
     timeout=60,  # Таймаут запросов в секундах
-    use_mock=False  # Использовать mock режим
+    use_mock=False,  # Использовать mock режим
+    verify_ssl=True  # Проверка SSL сертификатов (по умолчанию True)
 )
 ```
+
+### Работа с SSL сертификатами
+
+Если вы сталкиваетесь с проблемами SSL сертификатов (часто на Windows или с тестовыми серверами):
+
+```python
+# Временное отключение проверки SSL для тестирования
+client = B3Client.from_credentials(
+    base_url="https://test-server.local",
+    username="test@example.com",
+    password="password",
+    use_mock=False,  # Отключить mock режим для реальных запросов
+    verify_ssl=False  # ⚠️ Только для разработки!
+)
+
+# Для production всегда используйте verify_ssl=True (по умолчанию)
+client = B3Client.from_token(
+    base_url="https://api.production.com",
+    token="production-token"
+    # verify_ssl=True по умолчанию
+)
+```
+
+> **Безопасность**: Параметр `verify_ssl=False` отключает важную проверку безопасности. Используйте его только для локальной разработки или тестовых серверов с самоподписанными сертификатами.
 
 ## Контекстный менеджер
 

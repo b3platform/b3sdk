@@ -86,6 +86,25 @@ pip install b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/
 pip install b3sdk --proxy http://proxy.big3.ru:8080 --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
 ```
 
+#### Проблемы с SSL при подключении к API
+Если при подключении к API возникают ошибки SSL сертификатов (особенно на Windows или тестовых серверах):
+
+```python
+# Временное решение для тестирования (НЕ используй в production!)
+client = B3Client.from_credentials(
+    base_url="https://test-api.example.com",
+    username="user@example.com", 
+    password="password",
+    use_mock=False,    # Отключить mock режим для реальных запросов
+    verify_ssl=False   # Отключить проверку SSL сертификатов
+)
+
+# ⚠️ ВАЖНО: verify_ssl=False только для:
+# - Локальной разработки с localhost
+# - Тестовых серверов с самоподписанными сертификатами
+# - Первичной проверки подключения при настройке
+```
+
 #### Проверка доступности Nexus
 ```bash
 # Проверка доступности репозитория
@@ -185,6 +204,13 @@ client = B3Client.from_token(url, token)
 
 # Если указаны логин/пароль
 client = B3Client.from_credentials(url, username, password)
+
+# Для тестовых серверов с самоподписанными сертификатами
+client = B3Client.from_token(
+    url, token,
+    use_mock=False,  # Отключить mock режим
+    verify_ssl=False  # Отключить проверку SSL (только для тестирования!)
+)
 
 # Всегда используй контекстный менеджер для автоочистки
 with B3Client.from_token(url, token) as client:

@@ -340,6 +340,14 @@ client = B3Client.from_token(
     token=os.getenv("B3_API_TOKEN")
 )
 
+# Для тестовых серверов с проблемами SSL (только для разработки!)
+# client = B3Client.from_token(
+#     base_url=os.getenv("B3_API_URL"),
+#     token=os.getenv("B3_API_TOKEN"),
+#     use_mock=False,    # Отключить mock режим
+#     verify_ssl=False   # Отключить проверку SSL
+# )
+
 # Проверка и регистрация dataset
 try:
     # Проверяем, существует ли dataset
@@ -918,6 +926,24 @@ pip install -r requirements.txt
 1. Проверьте правильность токена или логина/пароля в `.env`
 2. Убедитесь, что `B3_API_URL` указывает на правильный сервер
 3. Проверьте срок действия токена
+
+### Проблемы с SSL сертификатами
+
+Если возникают ошибки типа `SSLError` или `CERTIFICATE_VERIFY_FAILED`:
+
+**Для тестовых серверов** - временно отключите проверку SSL:
+```python
+# ⚠️ ТОЛЬКО для разработки и тестирования!
+client = B3Client.from_credentials(
+    base_url="https://test-server.local",
+    username=os.getenv("B3_USERNAME"),
+    password=os.getenv("B3_PASSWORD"),
+    use_mock=False,    # Реальные запросы
+    verify_ssl=False   # Отключить проверку SSL
+)
+```
+
+**Важно**: Параметр `verify_ssl=False` использовать только для локальной разработки или тестовых серверов с самоподписанными сертификатами. Никогда не используйте в production!
 
 ---
 
