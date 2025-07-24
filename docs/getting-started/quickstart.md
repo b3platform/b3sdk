@@ -91,6 +91,21 @@ B3SDK_DATASET_PATHS=./datasets:./schemas:./tests/fixtures/datasets
 B3SDK_DATASET_PATHS=.\datasets;C:\project\schemas
 ```
 
+### Загрузка схем из Платформы Б3
+
+Если схемы наборов данных уже настроены в вашем проекте на платформе, вы можете загрузить их:
+
+```python
+# Просмотр доступных наборов
+datasets = client.b3platform.list_datasets()
+for ds in datasets:
+    print(f"- {ds.code}: {ds.name}")
+
+# Загрузка нужных схем
+result = client.b3platform.get_dataset("territories")
+print(f"Схема загружена: {result.saved_path}")
+```
+
 ### Проверка конфигурации
 
 ```python

@@ -37,25 +37,31 @@ from b3sdk import B3Client
 
 client = B3Client.from_token("https://api.example.com", "your-token")
 
-# Получить список доступных наборов данных на платформе
+# 1. Обзор доступных наборов данных (уровень клиента)
 datasets = client.b3platform.list_datasets()
 print(f"Доступно {len(datasets)} наборов данных")
 
-# Работа с конкретным набором данных
-territories = client.dataset("territories")
+# 2. Получение репозитория для работы с конкретным набором
+territories = client.dataset("territories")  # требуется локальная схема
 
-# Убедиться, что набор данных существует в Платформе Б3
+# 3. Проверка и создание структуры в БД платформы (уровень репозитория)
 if not territories.b3platform.exists():
     result = territories.b3platform.push()
     print(result.message)
 
-# Создать объект
+# 4. Работа с данными
 city = territories.create({
     "name": "Москва",
     "type": "city",
     "population": 12500000
 })
 ```
+
+> **Примечание**: b3sdk предоставляет два уровня B3Platform API:
+> - `client.b3platform` - для обзора и загрузки схем
+> - `dataset.b3platform` - для управления конкретным набором данных
+>
+> Подробнее см. [B3Client API Reference](api-reference/client.md#b3platform)
 
 ## Системные требования
 
