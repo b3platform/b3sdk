@@ -227,7 +227,7 @@ class TestB3ClientDatasets(BaseUnitTest):
     def test_dataset_with_missing_schema(self):
         """Тест обработки отсутствующей схемы dataset."""
         # Arrange
-        from b3sdk import SchemaNotFoundError
+        from b3sdk.exceptions import SchemaNotFoundError
         
         self.mock_get_schema.return_value = None
         
@@ -704,7 +704,7 @@ class TestB3SDKExceptions(BaseUnitTest):
     def test_exception_imports(self):
         """Тест импорта всех исключений."""
         # Act & Assert - импорты не должны вызывать ошибок
-        from b3sdk import (
+        from b3sdk.exceptions import (
             B3SDKException,
             ValidationError,
             ResourceNotFoundError,
@@ -719,7 +719,7 @@ class TestB3SDKExceptions(BaseUnitTest):
     def test_validation_error_creation(self):
         """Тест создания ValidationError с деталями."""
         # Arrange
-        from b3sdk import ValidationError
+        from b3sdk.exceptions import ValidationError
         
         validation_errors = {
             "name": ["Field is required"],
@@ -737,7 +737,7 @@ class TestB3SDKExceptions(BaseUnitTest):
     def test_not_found_error(self):
         """Тест ResourceNotFoundError."""
         # Arrange & Act
-        from b3sdk import ResourceNotFoundError
+        from b3sdk.exceptions import ResourceNotFoundError
         error = ResourceNotFoundError("User", "123")
         
         # Assert
@@ -750,7 +750,7 @@ class TestB3SDKExceptions(BaseUnitTest):
     def test_permission_denied_error(self):
         """Тест PermissionDeniedError."""
         # Arrange & Act
-        from b3sdk import PermissionDeniedError
+        from b3sdk.exceptions import PermissionDeniedError
         error = PermissionDeniedError("admin", "Insufficient privileges")
         
         # Assert
@@ -760,7 +760,7 @@ class TestB3SDKExceptions(BaseUnitTest):
     def test_network_error(self):
         """Тест NetworkError."""
         # Arrange & Act
-        from b3sdk import NetworkError
+        from b3sdk.exceptions import NetworkError
         error = NetworkError(404, "Not Found")
         
         # Assert
