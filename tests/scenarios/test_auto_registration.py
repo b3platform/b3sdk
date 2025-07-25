@@ -20,6 +20,7 @@ from unittest.mock import Mock, patch, MagicMock
 from b3sdk.client import B3Client
 from b3sdk._types.exceptions import ResourceNotFoundError, SchemaNotFoundError
 from b3sdk._core.dataset_registry import DatasetRegistry
+from b3sdk._core.platform import PlatformOperationResult
 
 
 class TestAutoRegistration(unittest.TestCase):
@@ -33,24 +34,7 @@ class TestAutoRegistration(unittest.TestCase):
             "datasets",
             "camera_dataset.json"
         )
-        
-        # Mock для DatasetRegistry
-        self.patcher = patch('b3sdk.client.DatasetRegistry')
-        self.mock_registry_class = self.patcher.start()
-        
-        # Настройка mock схемы
-        self.mock_schema = Mock()
-        self.mock_schema.model_code = "waste_site"
-        self.mock_schema.dataset_name = "Фотоаппарат"
-        self.mock_schema.get_fields_names.return_value = ["matrix", "kit"]
-        self.mock_schema.validate_data = Mock()
-        
-        # Возвращаем схему через registry
-        self.mock_registry_class.get_schema.return_value = self.mock_schema
     
-    def tearDown(self):
-        """Очистка после теста."""
-        self.patcher.stop()
     
     @patch('b3sdk._transport.http.HttpTransport.request')
     def test_current_behavior_404_on_unregistered_dataset(self, mock_request):
@@ -59,7 +43,7 @@ class TestAutoRegistration(unittest.TestCase):
         # Эмулируем 404 ошибку от сервера
         mock_request.side_effect = ResourceNotFoundError(
             resource_type="Dataset",
-            resource_id="wf__waste_site__camera"
+            resource_id="wf__doc_item__camera"
         )
         
         # Создаем клиент
@@ -71,7 +55,7 @@ class TestAutoRegistration(unittest.TestCase):
         with self.assertRaises(ResourceNotFoundError) as context:
             camera_dataset.all().execute()
         
-        self.assertIn("wf__waste_site__camera", str(context.exception))
+        self.assertIn("wf__doc_item__camera", str(context.exception))
     
     def test_proposed_register_method_concept(self):
         """Концепция предлагаемого метода register()."""
@@ -127,44 +111,56 @@ class TestAutoRegistration(unittest.TestCase):
         """Симуляция идеального workflow с автоматической регистрацией."""
         # Arrange
         # Настраиваем последовательность ответов
-        responses = [
-            # 1. Первый all() - 404 ошибка
-            ResourceNotFoundError("Dataset", "wf__waste_site__camera"),
-            # 2. Валидация схемы при регистрации
-            {"success": True, "status_code": 200, "json": {"valid": True}, "headers": {}},
-            # 3. Регистрация схемы
-            {"success": True, "status_code": 200, "json": {"success": True, "created": ["camera"]}, "headers": {}},
-            # 4. Второй all() - пустой список
-            {"success": True, "status_code": 200, "json": {"results": []}, "headers": {}}
-        ]
-        
-        response_iter = iter(responses)
-        def side_effect(*args, **kwargs):
-            response = next(response_iter)
-            if isinstance(response, Exception):
-                raise response
-            return response
+        def side_effect(method, path, *args, **kwargs):
+            # Определяем ответ в зависимости от запроса
+            if method == "GET" and "wf__" in path and "__camera" in path:
+                # Первый вызов all() - 404 ошибка
+                if not hasattr(side_effect, 'all_called'):
+                    side_effect.all_called = True
+                    raise ResourceNotFoundError("Dataset", "wf__doc_item__camera")
+                # Второй вызов all() - пустой список
+                else:
+                    return {"success": True, "status_code": 200, "json": {"results": []}, "headers": {}}
+            
+            elif method == "POST" and "validate_schema" in path:
+                # Валидация схемы при регистрации
+                return {"success": True, "status_code": 200, "json": {"warnings": [], "existing_objects": {"datasets": []}}, "headers": {}}
+            
+            elif method == "POST" and "import_schema" in path:
+                # Регистрация схемы
+                return {"success": True, "status_code": 200, "json": {"success": True, "created": {"datasets": ["camera"]}}, "headers": {}}
+            
+            # Для остальных запросов
+            return {"success": True, "status_code": 200, "json": {}, "headers": {}}
         
         mock_request.side_effect = side_effect
         
-        # Создаем клиент
-        client = B3Client("https://api.test.com", token="test_token")
-        camera_dataset = client.dataset("camera")
+        # Создаем клиент с переменной окружения для мокирования
+        import os as os_module
+        os_module.environ['B3SDK_MOCK_MODE'] = 'true'
         
-        # Act & Assert
-        # 1. Первый вызов all() должен дать 404
-        with self.assertRaises(ResourceNotFoundError):
-            camera_dataset.all().execute()
-        
-        # 2. Регистрируем датасет
-        # Сейчас это делается через register_schema, но должно быть register()
-        result = camera_dataset.register_schema(schema_path=self.camera_schema_path)
-        self.assertTrue(result["success"])
-        self.assertEqual(result["created"], ["camera"])
-        
-        # 3. Теперь all() должен вернуть пустой список
-        results = camera_dataset.all().execute()
-        self.assertEqual(results, [])
+        try:
+            client = B3Client("https://api.test.com", token="test_token")
+            camera_dataset = client.dataset("camera")
+            
+            # Act & Assert
+            # 1. Первый вызов all() должен дать 404
+            with self.assertRaises(ResourceNotFoundError):
+                camera_dataset.all().execute()
+            
+            # 2. Регистрируем датасет через Platform API
+            # Используем метод push() для отправки схемы на платформу
+            result = camera_dataset.b3platform.push()
+            self.assertTrue(result.success)
+            self.assertIn("Фотоаппарат", result.message)  # Проверяем по названию из схемы
+            
+            # 3. Теперь all() должен вернуть пустой список
+            results = camera_dataset.all().execute()
+            self.assertEqual(results, [])
+            
+        finally:
+            # Очищаем переменную окружения
+            os_module.environ.pop('B3SDK_MOCK_MODE', None)
     
     def test_implementation_requirements(self):
         """Требования к реализации метода register()."""

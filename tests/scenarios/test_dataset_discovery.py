@@ -163,23 +163,24 @@ class TestDeveloperFirstExperience(BaseScenarioTest, DatasetTestMixin):
         When: Разработчик пытается работать с датасетом
         Then: Получает инструкцию как добавить схему
         """
-        # Given: Очищаем схемы для теста
-        shutil.rmtree(self.schemas_dir)
-        self.schemas_dir.mkdir()
-        DatasetRegistry.clear_cache()
+        # Given: Создаем пустую директорию для теста
+        empty_dir = Path(self.temp_dir) / "empty"
+        empty_dir.mkdir()
         
-        # When: Пытается получить несуществующий датасет
-        with self.assertRaises(SchemaNotFoundError) as ctx:
-            self.client.dataset("users")
-        
-        # Then: Сообщение объясняет что делать
-        error_msg = str(ctx.exception)
-        self.assertIn("users", error_msg)
-        self.assertIn("not found", error_msg)
-        # Сообщение должно подсказывать где искались схемы
-        self.assertEqual(ctx.exception.dataset_code, "users")
-        
-        print("✅ При отсутствии схемы показывается helpful error message")
+        # Используем изолированную схему, которая ищет только в empty_dir
+        with self._isolated_schemas(empty_dir) as client:
+            # When: Пытается получить несуществующий датасет
+            with self.assertRaises(SchemaNotFoundError) as ctx:
+                client.dataset("users")
+            
+            # Then: Сообщение объясняет что делать
+            error_msg = str(ctx.exception)
+            self.assertIn("users", error_msg)
+            self.assertIn("not found", error_msg)
+            # Сообщение должно подсказывать где искались схемы
+            self.assertEqual(ctx.exception.dataset_code, "users")
+            
+            print("✅ При отсутствии схемы показывается helpful error message")
 
 
 @test_context(
