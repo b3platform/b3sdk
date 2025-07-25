@@ -370,7 +370,8 @@ class TestB3PlatformClientIntegration(unittest.TestCase):
             
             # Assert
             # Проверяем что файл действительно создан
-            expected_path = Path(temp_dir) / "orders.json"
+            # Согласно DatasetStorageService, имя файла будет orders_dataset.json
+            expected_path = Path(temp_dir) / "orders_dataset.json"
             self.assertTrue(expected_path.exists())
             
             # Проверяем содержимое файла

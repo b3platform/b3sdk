@@ -504,10 +504,11 @@ class TestPortalBuilderAdapter(unittest.TestCase):
     def test_list_datasets_success(self):
         """_list_datasets возвращает список датасетов."""
         # Arrange
+        # Мокируем ответ в формате wf__doctype API
         mock_response = [
-            {"name": "orders", "label": "Заказы", "description": "Информация о заказах"},
-            {"name": "products", "label": "Товары", "description": None},
-            {"name": "customers", "label": "Клиенты"}
+            {"code": "orders", "name": "orders", "title": "Заказы"},
+            {"code": "products", "name": "products", "title": "Товары"},
+            {"code": "customers", "name": "customers", "title": "Клиенты"}
         ]
         self.mock_transport.request.return_value = mock_response
         
@@ -515,10 +516,21 @@ class TestPortalBuilderAdapter(unittest.TestCase):
         result = self.adapter._list_datasets()
         
         # Assert
-        self.assertEqual(result, mock_response)
+        # Адаптер преобразует формат ответа от wf__doctype
+        expected_result = [
+            {"name": "orders", "label": "Заказы", "description": None},
+            {"name": "products", "label": "Товары", "description": None},
+            {"name": "customers", "label": "Клиенты", "description": None}
+        ]
+        self.assertEqual(result, expected_result)
         self.mock_transport.request.assert_called_once_with(
             method="GET",
-            path="/api/portal-builder/list_datasets/"
+            path="/api/wf__doctype/",
+            params={
+                "query": "{code,name,title}",
+                "limit": 2000,
+                "is_active": True
+            }
         )
     
     def test_list_datasets_empty(self):

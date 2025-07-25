@@ -97,8 +97,9 @@ class TestB3PlatformIntegration(unittest.TestCase):
         """Проверка интеграции при получении списка датасетов."""
         # Arrange
         mock_transport = Mock()
+        # Мокируем ответ в формате wf__doctype API
         mock_transport.request.return_value = [
-            {"name": "orders", "label": "Заказы"}
+            {"code": "orders", "name": "orders", "title": "Заказы"}
         ]
         
         adapter = PortalBuilderAdapter(mock_transport, "/api/portal-builder")
@@ -112,10 +113,15 @@ class TestB3PlatformIntegration(unittest.TestCase):
         self.assertEqual(datasets[0].code, "orders")
         self.assertEqual(datasets[0].name, "Заказы")
         
-        # Проверяем вызов адаптера
+        # Проверяем вызов адаптера с правильным путем
         mock_transport.request.assert_called_once_with(
             method="GET",
-            path="/api/portal-builder/list_datasets/"
+            path="/api/wf__doctype/",
+            params={
+                "query": "{code,name,title}",
+                "limit": 2000,
+                "is_active": True
+            }
         )
 
 

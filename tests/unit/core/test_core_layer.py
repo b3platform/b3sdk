@@ -1518,7 +1518,7 @@ class TestCompleteScenarios(BaseUnitTest):
             
             # Используем существующий репозиторий для обновления
             
-            result = self.repository.update(record["id"], {"is_active": True})
+            result = self.participants.update(record["id"], {"is_active": True})
             updated.append(result)
         
         # Assert
