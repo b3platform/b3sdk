@@ -107,7 +107,7 @@ def from_credentials(
 | `base_url` | `str` | Базовый URL API | Обязательный |
 | `username` | `str` | Имя пользователя (email) | Обязательный |
 | `password` | `str` | Пароль | Обязательный |
-| `use_mock` | `Optional[bool]` | Режим работы транспорта | `None` |
+| `use_mock` | `Optional[bool]` | Режим работы транспорта:<br>- `None`: автоопределение по URL (deprecated)<br>- `False`: всегда реальные запросы к API<br>- `True`: мокирование всех запросов, включая авторизацию | `None` |
 | `timeout` | `float` | Таймаут запросов в секундах | `30.0` |
 | `verify_ssl` | `bool` | Проверка SSL сертификатов | `True` |
 | `**kwargs` | | Дополнительные параметры для B3Client | |
@@ -130,6 +130,18 @@ client = B3Client.from_credentials(
     use_mock=False,  # Отключить mock режим для реальных запросов
     verify_ssl=False  # Отключить проверку сертификата для локальной разработки
 )
+
+# Для unit тестов с полным мокированием
+client = B3Client.from_credentials(
+    base_url="https://api.test.com",
+    username="test@example.com",
+    password="any_password",  # В mock режиме пароль не проверяется
+    use_mock=True  # Включить полное мокирование, включая авторизацию
+)
+# В mock режиме:
+# - Авторизация происходит локально без сетевых запросов
+# - Возвращаются предсказуемые mock токены
+# - Все API операции также мокируются
 ```
 
 ### from_jwt

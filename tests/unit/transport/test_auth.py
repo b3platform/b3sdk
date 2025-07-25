@@ -285,6 +285,60 @@ class TestCredentialsAuthProvider(unittest.TestCase):
         # Assert
         self.assertEqual(provider._current_token, "brand_new_token")
         self.assertEqual(mock_client.post.call_count, 2)
+    
+    def test_credentials_provider_with_mock_http_client(self):
+        """CredentialsAuthProvider должен использовать переданный mock http клиент."""
+        # Arrange
+        from b3sdk._transport.auth.credentials import CredentialsAuthProvider
+        
+        # Создаем mock HTTP клиент
+        mock_http_client = MagicMock()
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "token": "mock_token_123",
+            "token_refresh": "mock_refresh_456",
+            "token_expire": "2024-01-01T12:00:00Z"
+        }
+        mock_response.raise_for_status = MagicMock()
+        mock_http_client.post.return_value = mock_response
+        
+        # Act - создаем provider с mock клиентом
+        provider = CredentialsAuthProvider(
+            base_url="https://api.big3.ru",
+            username="test@example.com",
+            password="password",
+            http_client=mock_http_client  # Передаем mock клиент
+        )
+        
+        # Получаем заголовки, что должно вызвать авторизацию
+        headers = provider.get_auth_headers()
+        
+        # Assert
+        self.assertEqual(headers, {"Authorization": "Bearer mock_token_123"})
+        mock_http_client.post.assert_called_once_with(
+            "https://api.big3.ru/api/token-auth/",
+            json={
+                "username": "test@example.com",
+                "password": "password"
+            }
+        )
+    
+    def test_credentials_provider_creates_default_client_when_none_provided(self):
+        """CredentialsAuthProvider должен создавать httpx.Client по умолчанию."""
+        # Arrange
+        from b3sdk._transport.auth.credentials import CredentialsAuthProvider
+        
+        # Act - создаем provider без http_client
+        provider = CredentialsAuthProvider(
+            base_url="https://api.big3.ru",
+            username="test@example.com",
+            password="password"
+        )
+        
+        # Assert - проверяем что создался дефолтный клиент
+        self.assertIsNotNone(provider._http_client)
+        # Проверяем что это httpx.Client (или его mock)
+        self.assertTrue(hasattr(provider._http_client, 'post'))
 
 
 @test_context(
@@ -592,6 +646,53 @@ class TestB3ClientAuthIntegration(unittest.TestCase):
         # Assert
         self.assertIsNotNone(client)
         self.assertEqual(client.base_url, "https://api.big3.ru")
+    
+    def test_b3client_from_credentials_with_use_mock_true(self):
+        """B3Client.from_credentials с use_mock=True должен использовать mock для авторизации."""
+        # Arrange
+        from b3sdk import B3Client
+        
+        # Act - создаем клиент с use_mock=True
+        client = B3Client.from_credentials(
+            "https://app.test.oc.big3.ru",  # test URL для автоматического мокирования
+            "test@example.com",
+            "password",
+            use_mock=True
+        )
+        
+        # Assert
+        self.assertIsNotNone(client)
+        
+        # Проверяем что auth provider использует mock
+        auth_provider = client._auth_provider
+        self.assertIsNotNone(auth_provider)
+        
+        # Получаем заголовки - должен вернуть mock токен без реальных запросов
+        headers = auth_provider.get_auth_headers()
+        self.assertIn("Authorization", headers)
+        self.assertTrue(headers["Authorization"].startswith("Bearer "))
+    
+    def test_b3client_from_credentials_with_use_mock_false(self):
+        """B3Client.from_credentials с use_mock=False должен использовать реальный httpx."""
+        # Arrange
+        from b3sdk import B3Client
+        
+        # Mock httpx.Client для перехвата
+        with patch('httpx.Client') as mock_client_class:
+            mock_client = MagicMock()
+            mock_client_class.return_value = mock_client
+            
+            # Act - создаем клиент с use_mock=False
+            client = B3Client.from_credentials(
+                "https://app.test.oc.big3.ru",
+                "test@example.com",
+                "password",
+                use_mock=False  # Явно отключаем мокирование
+            )
+            
+            # Assert - проверяем что создался реальный httpx.Client
+            self.assertIsNotNone(client)
+            mock_client_class.assert_called_once()  # httpx.Client был создан
     
     @patch('httpx.Client')
     def test_b3client_from_jwt_factory_method(self, mock_client_class):

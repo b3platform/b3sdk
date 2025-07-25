@@ -349,8 +349,20 @@ class B3Client:
         # Преобразование пользовательского параметра в системный
         force_real_requests = (use_mock is False)
         
-        # Создание auth provider (без изменений)
-        auth_provider = CredentialsAuthProvider(base_url, username, password)
+        # Создание auth provider с поддержкой мокирования
+        if use_mock is True:
+            # Используем mock HTTP клиент для авторизации
+            from b3sdk._transport.auth.mock_http import MockHttpClient
+            http_client = MockHttpClient()
+        else:
+            http_client = None  # Будет использован дефолтный httpx.Client
+            
+        auth_provider = CredentialsAuthProvider(
+            base_url, 
+            username, 
+            password,
+            http_client=http_client
+        )
         
         # Создание transport с контролем режима и SSL верификации
         base_transport = HttpTransport(

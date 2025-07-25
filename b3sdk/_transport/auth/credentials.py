@@ -9,7 +9,7 @@ CredentialsAuthProvider - провайдер авторизации через �
 import time
 import logging
 import threading
-from typing import Dict, Optional
+from typing import Dict, Optional, Any
 import httpx
 from .base import AuthProvider
 from ..._types.exceptions import AuthenticationError
@@ -31,7 +31,8 @@ class CredentialsAuthProvider(AuthProvider):
         username: str, 
         password: str,
         *,
-        token_refresh_margin: int = 300  # 5 минут до истечения
+        token_refresh_margin: int = 300,  # 5 минут до истечения
+        http_client: Optional[Any] = None  # Dependency injection для тестирования
     ):
         """
         Args:
@@ -39,6 +40,7 @@ class CredentialsAuthProvider(AuthProvider):
             username: Имя пользователя  
             password: Пароль
             token_refresh_margin: За сколько секунд до истечения обновлять токен
+            http_client: HTTP клиент для запросов (опционально, для мокирования)
         """
         # Валидация входных параметров
         if not username:
@@ -57,7 +59,10 @@ class CredentialsAuthProvider(AuthProvider):
         self._token_expires_at: Optional[float] = None
         
         # HTTP клиент для auth запросов
-        self._http_client = httpx.Client(timeout=30.0)
+        if http_client is not None:
+            self._http_client = http_client
+        else:
+            self._http_client = httpx.Client(timeout=30.0)
         
         # Синхронизация для защиты от конкурентных refresh
         self._refresh_lock = threading.Lock()

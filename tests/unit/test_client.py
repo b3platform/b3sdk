@@ -392,7 +392,8 @@ class TestB3ClientFactoryMethods(BaseUnitTest):
             # Assert
             self.assertEqual(client.base_url, "https://api.test.com")
             mock_cred_provider.assert_called_once_with(
-                "https://api.test.com", "test_user", "test_password"
+                "https://api.test.com", "test_user", "test_password",
+                http_client=None
             )
     
     def test_from_jwt_factory(self):
