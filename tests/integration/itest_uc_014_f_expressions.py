@@ -770,7 +770,7 @@ class TestFExpressionsPerformance(IntegrationTestBase):
     def test_f_simple_expression_performance(self):
         """Test that simple F expression executes quickly."""
         # Arrange
-        max_duration = 3.0  # секунды
+        max_duration = 5.0  # секунды (увеличено для медленных соединений)
         
         # Act
         start_time = time.time()

@@ -131,8 +131,14 @@ class TestDiagnosticsIntegration(unittest.TestCase):
         
         # Assert - проверяем множественные пути
         self.assertEqual(len(diagnostics['configured_paths']), 2)
-        self.assertEqual(len(diagnostics['valid_paths']), 2)
-        self.assertEqual(len(diagnostics['discovered_schemas']), 2)
+        
+        # Фильтруем пути из теста (могут быть дополнительные пути по умолчанию)
+        test_paths = [p for p in diagnostics['valid_paths'] 
+                     if str(self.temp_dir) in p]
+        self.assertEqual(len(test_paths), 2, 
+                        f"Ожидалось 2 пути из теста, найдено {len(test_paths)}: {test_paths}")
+        
+        # Проверяем что наши датасеты точно есть
         self.assertIn('test_diagnostics', diagnostics['discovered_schemas'])
         self.assertIn('second_dataset', diagnostics['discovered_schemas'])
     
@@ -178,8 +184,16 @@ class TestDiagnosticsIntegration(unittest.TestCase):
         end = time.time()
         
         # Assert
-        # Проверяем что загрузилось 11 схем (10 + 1 из setUp)
-        self.assertEqual(len(diagnostics['discovered_schemas']), 11)
+        # Фильтруем только схемы из нашей временной директории
+        test_schemas = {
+            name: path 
+            for name, path in diagnostics['discovered_schemas'].items()
+            if str(self.datasets_dir) in path
+        }
+        
+        # Проверяем что загрузилось 11 схем из временной директории (10 + 1 из setUp)
+        self.assertEqual(len(test_schemas), 11, 
+                        f"Ожидалось 11 схем из временной директории, найдено {len(test_schemas)}: {list(test_schemas.keys())}")
         
         # Проверяем производительность - должно быть быстро
         elapsed_ms = (end - start) * 1000
