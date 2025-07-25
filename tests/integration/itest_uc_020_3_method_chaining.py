@@ -46,7 +46,8 @@ class TestChainingPerformance(MethodChainingTestBase):
         """Тест проверки count перед загрузкой больших датасетов."""
         # Подготовка
         # Создаем запрос, который может вернуть много результатов
-        query = self.dataset.all()
+        # Используем .only() для ограничения полей и улучшения производительности
+        query = self.dataset.all().only('id')  # Оставляем только id для максимальной производительности
 
         if self.boolean_fields:
             # Используем распространенное логическое значение для получения большего количества результатов
@@ -71,7 +72,9 @@ class TestChainingPerformance(MethodChainingTestBase):
                 print(f"DEBUG: available_fields = {self.available_fields}")
                 print(f"DEBUG: applying order_by and limit")
                 
+                # Повторно используем only() для уточнения полей
                 results = query.order_by("-id" if "id" in self.available_fields else None)\
+                              .only('id')\
                               .limit(100)\
                               .execute()
                 
@@ -145,7 +148,8 @@ class TestChainingPerformance(MethodChainingTestBase):
         for condition in test_conditions:
             with self.subTest(condition=condition):
                 # Выполнение
-                query = self.dataset.all().filter(**condition)
+                # Используем only('id') для минимизации данных при проверке существования
+                query = self.dataset.all().only('id').filter(**condition)
 
                 # Проверяем доступность метода exists()
                 if hasattr(query, 'exists'):
@@ -179,7 +183,8 @@ class TestChainingPerformance(MethodChainingTestBase):
         chunk_size = 50
         max_chunks = 3  # Ограничение для тестирования
 
-        query = self.dataset.all()
+        # Используем only() для минимизации данных
+        query = self.dataset.all().only('id')
         if self.boolean_fields:
             query = query.filter(**{self.boolean_fields[0]: True})
 
@@ -224,19 +229,32 @@ class TestChainingPerformance(MethodChainingTestBase):
         # Подготовка
         queries = []
 
-        # Простой запрос
-        simple = self.dataset.all().limit(10)
+        # Простой запрос - используем only() для минимизации полей
+        simple = self.dataset.all().only('id').limit(10)
         queries.append(("simple", simple))
 
-        # Средняя сложность
+        # Средняя сложность - ограничиваем поля для производительности
         if self.boolean_fields:
+            medium_fields = ['id', self.boolean_fields[0]]
+            if self.text_fields:
+                medium_fields.append(self.text_fields[0])
+            
             medium = self.dataset.filter(**{self.boolean_fields[0]: True})\
+                                .only(*medium_fields)\
                                 .order_by("-id" if "id" in self.available_fields else None)\
                                 .limit(50)
             queries.append(("medium", medium))
 
-        # Сложный запрос
-        complex_query = self.dataset.all()
+        # Сложный запрос - начинаем с ограниченного набора полей
+        complex_fields = ['id']
+        if self.boolean_fields:
+            complex_fields.append(self.boolean_fields[0])
+        if self.numeric_fields:
+            complex_fields.append(self.numeric_fields[0])
+        if self.text_fields:
+            complex_fields.append(self.text_fields[0])
+            
+        complex_query = self.dataset.all().only(*complex_fields)
         if self.boolean_fields:
             complex_query = complex_query.filter(**{self.boolean_fields[0]: True})
         if self.numeric_fields:
@@ -297,8 +315,9 @@ class TestChainingPerformance(MethodChainingTestBase):
         chain_operations = []
 
         # Выполнение - строим цепочку и измеряем время каждой операции
+        # Начинаем с ограниченного набора полей для производительности
         start = time.time()
-        query = self.dataset.all()
+        query = self.dataset.all().only('id')
         chain_operations.append(("initial", time.time() - start))
 
         if self.boolean_fields:

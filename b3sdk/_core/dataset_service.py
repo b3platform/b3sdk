@@ -430,11 +430,14 @@ class DatasetRepository:
         Получение всех записей через QuerySet.
         
         Returns:
-            QuerySet объект без фильтров
+            QuerySet объект без фильтров со всеми полями датасета
             
         Examples:
             # Все записи
             territories.all().execute()
+            
+            # С ограничением полей для производительности
+            territories.all().only('id', 'name').execute()
             
             # С сортировкой
             territories.all().order_by("-created_at").execute()

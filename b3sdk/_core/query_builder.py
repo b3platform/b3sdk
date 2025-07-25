@@ -517,38 +517,34 @@ class QuerySet:
         """
         Выборка только определенных полей (immutable).
         
+        Последний вызов only() полностью переопределяет список полей.
+        Дубликаты полей автоматически удаляются.
+        
         Args:
             *fields: Имена полей для выборки
             
         Returns:
             Новый QuerySet с ограниченными полями
             
-        Raises:
-            ValidationError: Если есть дублирующиеся поля
+        Examples:
+            qs.only('id', 'name')           # Выбрать только id и name
+            qs.only('id', 'id', 'name')     # То же самое - дубликаты игнорируются
+            qs.only('id').only('name')      # Последний only переопределяет - только name
         """
-        # Проверка на дубликаты
+        # Используем OrderedDict или просто сохраняем порядок через dict в Python 3.7+
+        # для сохранения порядка полей при удалении дубликатов
+        unique_fields = []
         seen = set()
-        duplicates = set()
         
         for field in fields:
-            if field in seen:
-                duplicates.add(field)
-            else:
+            if field not in seen:
+                unique_fields.append(field)
                 seen.add(field)
-        
-        if duplicates:
-            # Сортируем для консистентности вывода
-            duplicates_list = sorted(duplicates)
-            error_message = f"Duplicate fields found in only(): {', '.join(duplicates_list)}. Each field should be specified only once."
-            validation_errors = {
-                'fields': [f"Duplicate field: {field}" for field in duplicates_list]
-            }
-            raise ValidationError(validation_errors, error_message)
         
         new_qs = QuerySet(self.full_dataset_code, self.transport)
         new_qs._filters = self._filters.copy()
         new_qs._excludes = self._excludes.copy()
-        new_qs._only_fields = list(fields)
+        new_qs._only_fields = unique_fields
         new_qs._order_by_fields = self._order_by_fields.copy()
         new_qs._limit_value = self._limit_value
         new_qs._offset_value = self._offset_value
