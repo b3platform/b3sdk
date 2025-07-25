@@ -91,7 +91,7 @@ class DatasetRepository:
             # Создаем platform API
             self._b3platform_api = B3PlatformAPI(
                 adapter=adapter,
-                dataset_registry=DatasetRegistry,
+                dataset_registry=DatasetRegistry(),
                 dataset_code=self.dataset_code
             )
         return self._b3platform_api

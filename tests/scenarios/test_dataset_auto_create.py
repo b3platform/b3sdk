@@ -37,18 +37,30 @@ class TestDatasetAutoCreate(unittest.TestCase):
         with open(self.camera_schema_path, 'r', encoding='utf-8') as f:
             self.camera_schema = json.load(f)
         
-        # Mock для DatasetRegistry
-        self.registry_patcher = patch('b3sdk.client.DatasetRegistry')
-        self.mock_registry_class = self.registry_patcher.start()
-        
         # Mock схемы
         self.mock_schema = Mock()
         self.mock_schema.model_code = "waste_site"
         self.mock_schema.dataset_name = "Фотоаппарат"
+        self.mock_schema.dataset_code = "camera"
         self.mock_schema.get_fields_names.return_value = ["matrix", "kit", "viewfinder_enum_attr"]
         self.mock_schema.validate_data = Mock()
+        self.mock_schema.to_dict.return_value = {
+            "code": "camera",
+            "name": "Фотоаппарат",
+            "attributes": []
+        }
+        self.mock_schema.get_full_schema.return_value = {
+            "datasets": [{
+                "code": "camera",
+                "name": "Фотоаппарат",
+                "attributes": []
+            }]
+        }
         
-        self.mock_registry_class.get_schema.return_value = self.mock_schema
+        # Mock для статического метода DatasetRegistry.get_schema
+        self.registry_patcher = patch('b3sdk._core.dataset_registry.DatasetRegistry.get_schema')
+        self.mock_get_schema = self.registry_patcher.start()
+        self.mock_get_schema.return_value = self.mock_schema
         
         # Mock для поиска файла схемы
         self.find_schema_patcher = patch('b3sdk._core.dataset_registry.DatasetRegistry._find_schema_file')
@@ -64,37 +76,28 @@ class TestDatasetAutoCreate(unittest.TestCase):
     def test_auto_create_workflow(self, mock_request):
         """Полный workflow: 404 -> create -> success."""
         # Arrange
-        # Настраиваем последовательность ответов
+        # Настраиваем последовательность ответов и исключений
+        # Первый вызов должен выбросить исключение
+        def side_effect_generator():
+            # Первый вызов - выбрасываем исключение
+            raise ResourceNotFoundError("Dataset", "wf__waste_site__camera")
+        
         responses = [
-            # 1. Первый all() - 404 ошибка
-            {
-                'success': False,
-                'status_code': 404,
-                'json': {'error': 'Dataset not found'},
-                'headers': {}
-            },
-            # 2. Проверка существования датасета (для create)
-            {
-                'success': True,
-                'status_code': 200,
-                'json': {'datasets': {'camera': False}},
-                'headers': {}
-            },
-            # 3. Валидация схемы
+            # 1. Валидация схемы
             {
                 'success': True,
                 'status_code': 200,
                 'json': {'valid': True, 'warnings': []},
                 'headers': {}
             },
-            # 4. Регистрация схемы
+            # 2. Регистрация схемы  
             {
                 'success': True,
                 'status_code': 200,
-                'json': {'success': True, 'created': ['camera'], 'updated': []},
+                'json': {'action': 'import', 'imported': {'datasets': 1, 'attributes': 3}},
                 'headers': {}
             },
-            # 5. Второй all() - пустой список
+            # 3. Второй all() - пустой список
             {
                 'success': True,
                 'status_code': 200,
@@ -103,7 +106,17 @@ class TestDatasetAutoCreate(unittest.TestCase):
             }
         ]
         
-        mock_request.side_effect = responses
+        # Создаем список side_effects: первый вызов - исключение, остальные - ответы
+        side_effects = [side_effect_generator] + responses
+        
+        # Настраиваем mock чтобы вызывать функции и возвращать значения по очереди
+        def mock_side_effect(*args, **kwargs):
+            effect = side_effects.pop(0)
+            if callable(effect):
+                return effect()
+            return effect
+            
+        mock_request.side_effect = mock_side_effect
         
         # Создаем клиент
         client = B3Client("https://api.test.com", token="test_token")
@@ -117,27 +130,27 @@ class TestDatasetAutoCreate(unittest.TestCase):
         
         # Шаг 2: Создаем таблицу в платформе
         result = camera_dataset.b3platform.push()
-        self.assertTrue(result["success"])
-        self.assertEqual(result["created"], ["camera"])
-        self.assertEqual(result["updated"], [])
+        self.assertTrue(result.success)
+        self.assertEqual(result.operation, "create")
+        self.assertEqual(result.dataset_code, "camera")
         
         # Шаг 3: Теперь получаем пустой список
         results = camera_dataset.all().execute()
         self.assertEqual(results, [])
         
         # Проверяем количество вызовов
-        self.assertEqual(mock_request.call_count, 5)
+        self.assertEqual(mock_request.call_count, 4)
     
     @patch('b3sdk._transport.http.HttpTransport.request')
     def test_create_only_when_not_exists(self, mock_request):
         """create() должен проверять существование перед созданием."""
         # Arrange
         mock_request.side_effect = [
-            # exists() возвращает True
+            # exists() через универсальный API - возвращает запись с camera
             {
                 'success': True,
                 'status_code': 200,
-                'json': {'datasets': {'camera': True}},
+                'json': {'results': [{'code': 'camera', 'name': 'Фотоаппарат'}]},
                 'headers': {}
             }
         ]
@@ -158,17 +171,19 @@ class TestDatasetAutoCreate(unittest.TestCase):
     def test_graceful_handling_of_missing_schema(self, mock_request):
         """Корректная обработка отсутствующей схемы."""
         # Arrange
-        # Схема не найдена
-        self.mock_find_schema.return_value = None
-        
         client = B3Client("https://api.test.com", token="test_token")
+        
+        # Сначала создаем dataset с валидной схемой
         camera_dataset = client.dataset("camera")
         
-        # Act & Assert
-        with self.assertRaises(Exception) as context:
-            camera_dataset.b3platform.push()
-        
-        self.assertIn("schema file not found", str(context.exception).lower())
+        # Затем меняем mock чтобы вернуть None для push()
+        with patch.object(self.mock_get_schema, 'return_value', None):
+            # Act
+            result = camera_dataset.b3platform.push()
+            
+            # Assert - проверяем что операция не успешна
+            self.assertFalse(result.success)
+            self.assertIn("not found", result.message.lower())
     
     def test_platform_api_integration_with_repository(self):
         """Проверка интеграции platform API с DatasetRepository."""
@@ -226,7 +241,27 @@ class TestDatasetAutoCreate(unittest.TestCase):
                     'headers': {}
                 }
         
-        mock_request.side_effect = handle_request
+        # Создаем счетчик вызовов для обработки разных сценариев
+        call_count = {'value': 0}
+        
+        def handle_request_with_counter(method, url, **kwargs):
+            call_count['value'] += 1
+            
+            # Первый вызов all() - ошибка 404
+            if "wf__waste_site__camera" in url and method == "GET" and call_count['value'] == 1:
+                raise ResourceNotFoundError("Dataset", "wf__waste_site__camera")
+            # Второй вызов all() после создания - успех  
+            elif "wf__waste_site__camera" in url and method == "GET" and call_count['value'] > 1:
+                return {
+                    'success': True,
+                    'status_code': 200,
+                    'json': {'results': []},
+                    'headers': {}
+                }
+            else:
+                return handle_request(method, url, **kwargs)
+                
+        mock_request.side_effect = handle_request_with_counter
         
         # Act
         client = B3Client("https://api.test.com", token="test_token")
