@@ -584,7 +584,14 @@ class TestQuerySetExecution(BaseUnitTest):
     }
 )
 class TestDatasetRepository(BaseUnitTest):
-    """Тесты для DatasetRepository (ранее DatasetService)."""
+    """Тесты для DatasetRepository (ранее DatasetService).
+    
+    Проверяет:
+    - CRUD операции (create, read, update, delete)
+    - Интеграцию с DatasetSchema для валидации
+    - Построение QuerySet через методы filter/exclude/search
+    - Обработку ошибок и исключений
+    """
     
     def setUp(self):
         """Подготовка тестового окружения."""
@@ -594,12 +601,8 @@ class TestDatasetRepository(BaseUnitTest):
         # Создаём мок-транспорт
         self.mock_transport = Mock()
         
-        # Создаём мок-схему
-        self.mock_schema = Mock()
-        self.mock_schema.validate_data.return_value = None  # Валидация успешна
-        self.mock_schema.dataset_code = TestDatasets.PARTICIPANTS.value
-        self.mock_schema.model_code = "participants"  # DatasetRepository читает model_code
-        self.mock_schema.get_fields_names.return_value = ["id", "name", "inn", "is_active", "created_at"]  # Добавляем мок для get_fields_names
+        # Создаём мок-схему с правильной структурой
+        self.mock_schema = self._create_mock_schema()
         
         # Создаём репозиторий
         self.repository = DatasetRepository(
@@ -608,15 +611,43 @@ class TestDatasetRepository(BaseUnitTest):
             schema=self.mock_schema
         )
     
+    def _create_mock_schema(self):
+        """Создает мок схемы с необходимыми атрибутами и методами."""
+        mock_schema = Mock()
+        mock_schema.validate_data.return_value = None  # Валидация успешна по умолчанию
+        mock_schema.dataset_code = TestDatasets.PARTICIPANTS.value
+        mock_schema.model = "participants"  # Для обратной совместимости
+        mock_schema.model_code = "participants"  # DatasetRepository использует атрибут model_code
+        
+        # Мок для get_fields() который возвращает список Field объектов
+        mock_fields = [
+            Mock(code="id", name="ID", field_type=int, required=True),
+            Mock(code="name", name="Name", field_type=str, required=True),
+            Mock(code="inn", name="INN", field_type=str, required=True),
+            Mock(code="is_active", name="Is Active", field_type=bool, required=False),
+            Mock(code="created_at", name="Created At", field_type=str, required=False)
+        ]
+        mock_schema.get_fields.return_value = mock_fields
+        
+        # Мок для get_fields_names() который используется в методе all()
+        mock_schema.get_fields_names.return_value = ["id", "name", "inn", "is_active", "created_at"]
+        
+        return mock_schema
+    
+    def _setup_transport_response(self, response_data, status_code=200):
+        """Настраивает мок транспорта для возврата указанного ответа."""
+        self.mock_transport.request.return_value = {
+            "success": True,
+            "json": response_data,
+            "status_code": status_code
+        }
+    
     def test_create_single_record(self):
         """Тест создания одной записи."""
         # Arrange
         data = {"name": "Test Company", "inn": "1234567890"}
-        self.mock_transport.request.return_value = {
-            "success": True,
-            "json": {"id": 1, **data},
-            "status_code": 200
-        }
+        expected_response = {"id": 1, **data}
+        self._setup_transport_response(expected_response)
         
         # Act
         result = self.repository.create(data)
@@ -636,7 +667,7 @@ class TestDatasetRepository(BaseUnitTest):
     def test_create_with_validation_error(self):
         """Тест создания с ошибкой валидации."""
         # Arrange
-        from b3sdk import ValidationError
+        from b3sdk.exceptions import ValidationError
         
         data = {"name": "Test"}  # Не хватает обязательных полей
         self.mock_schema.validate_data.side_effect = ValidationError({"inn": ["This field is required"]}, "Missing required field: inn")
@@ -653,11 +684,8 @@ class TestDatasetRepository(BaseUnitTest):
         """Тест получения записи по ID."""
         # Arrange
         record_id = 123
-        self.mock_transport.request.return_value = {
-            "success": True,
-            "json": {"id": record_id, "name": "Test Company"},
-            "status_code": 200
-        }
+        expected_data = {"id": record_id, "name": "Test Company"}
+        self._setup_transport_response(expected_data)
         
         # Act
         result = self.repository.get(record_id)
@@ -675,7 +703,7 @@ class TestDatasetRepository(BaseUnitTest):
     def test_get_nonexistent_raises_error(self):
         """Тест получения несуществующей записи."""
         # Arrange
-        from b3sdk import ResourceNotFoundError
+        from b3sdk.exceptions import ResourceNotFoundError
         
         self.mock_transport.request.side_effect = ResourceNotFoundError("participants", 999999)
         
@@ -688,11 +716,8 @@ class TestDatasetRepository(BaseUnitTest):
         # Arrange
         record_id = 123
         update_data = {"name": "Updated Company", "is_active": False}
-        self.mock_transport.request.return_value = {
-            "success": True,
-            "json": {"id": record_id, **update_data},
-            "status_code": 200
-        }
+        expected_response = {"id": record_id, **update_data}
+        self._setup_transport_response(expected_response)
         
         # Act
         result = self.repository.update(record_id, update_data)
@@ -713,7 +738,7 @@ class TestDatasetRepository(BaseUnitTest):
         """Тест удаления записи."""
         # Arrange
         record_id = 123
-        self.mock_transport.request.return_value = {"success": True, "json": {}, "status_code": 200}
+        self._setup_transport_response({})
         
         # Act
         self.repository.delete(record_id)  # delete не возвращает значение
@@ -727,7 +752,7 @@ class TestDatasetRepository(BaseUnitTest):
     def test_delete_nonexistent_raises_error(self):
         """Тест удаления несуществующей записи."""
         # Arrange
-        from b3sdk import ResourceNotFoundError
+        from b3sdk.exceptions import ResourceNotFoundError
         
         self.mock_transport.request.side_effect = ResourceNotFoundError("participants", 999999)
         
@@ -1491,11 +1516,9 @@ class TestCompleteScenarios(BaseUnitTest):
                 "status_code": 200
             }
             
-            # Используем DatasetRepository напрямую для обновления
-            from b3sdk._core import DatasetRepository
-            repo = DatasetRepository(TestDatasets.PARTICIPANTS.value, self.mock_transport, self.participants._schema)
+            # Используем существующий репозиторий для обновления
             
-            result = repo.update(record["id"], {"is_active": True})
+            result = self.repository.update(record["id"], {"is_active": True})
             updated.append(result)
         
         # Assert
