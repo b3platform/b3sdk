@@ -1,16 +1,16 @@
 """
-Тесты валидации дубликатов полей в методе QuerySet.only().
+Тесты обработки дубликатов полей в методе QuerySet.only().
 
 Проверяет:
-- Обнаружение дублирующихся полей
-- Корректную обработку edge cases (пустые строки, None)
-- Сохранение нормальной работы без дубликатов
-- Информативность сообщений об ошибках
+- Автоматическое удаление дублирующихся полей
+- Сохранение порядка полей (первое вхождение)
+- Корректную обработку edge cases
+- Immutability и fluent interface
 
 Архитектурное решение:
-- Валидация на клиенте предотвращает ошибки на сервере
-- Простая проверка без overengineering
-- Fail fast принцип
+- Дубликаты игнорируются для удобства использования
+- Сохраняется порядок первого вхождения каждого поля
+- Упрощение API - меньше исключений
 """
 import unittest
 from tests.unit.base import BaseUnitTest
@@ -19,23 +19,22 @@ from b3sdk._types.exceptions import ValidationError
 
 
 @test_context(
-    purpose="Тестирует валидацию дубликатов полей в методе only()",
+    purpose="Тестирует обработку дубликатов полей в методе only()",
     covers=["b3sdk._core.query_builder.QuerySet.only"],
     depends_on=[
         "b3sdk.client.B3Client",
         "b3sdk._core.query_builder.QuerySet",
-        "b3sdk._types.exceptions.ValidationError",
         "tests.unit.base.BaseUnitTest"
     ],
-    patterns=["unit", "validation", "query-building"],
+    patterns=["unit", "query-building", "duplicate-handling"],
     ai_hints={
-        "when_to_modify": "При изменении логики валидации в only() методе",
-        "when_to_delete": "Если платформа начнет принимать дубликаты",
-        "when_to_add": "При добавлении новых типов валидации полей"
+        "when_to_modify": "При изменении логики обработки дубликатов в only() методе",
+        "when_to_delete": "Если вернется валидация с исключениями",
+        "when_to_add": "При добавлении новых edge cases для обработки дубликатов"
     }
 )
 class TestQuerySetOnlyDuplicates(BaseUnitTest):
-    """Тесты валидации дубликатов в методе only()."""
+    """Тесты обработки дубликатов в методе only()."""
     
     def setUp(self):
         """Подготовка тестового окружения."""
@@ -45,34 +44,29 @@ class TestQuerySetOnlyDuplicates(BaseUnitTest):
         self.client = B3Client("https://api.test.com", "test_token")
         self.dataset = self.client.dataset("test_dataset")
     
-    def test_only_with_duplicate_fields_raises_error(self):
-        """only() должен выбрасывать ошибку при дублировании полей."""
-        # Act & Assert
-        with self.assertRaises(ValidationError) as context:
-            self.dataset.all().only('id', 'name', 'id')
+    def test_only_with_duplicate_fields_removes_duplicates(self):
+        """only() должен автоматически удалять дублирующиеся поля."""
+        # Act
+        qs = self.dataset.all().only('id', 'name', 'id')
         
-        # Проверяем информативность сообщения
-        self.assertIn('id', str(context.exception))
-        self.assertIn('duplicate', str(context.exception).lower())
+        # Assert - дубликаты удалены, порядок сохранен
+        self.assertEqual(qs._only_fields, ['id', 'name'])
     
-    def test_only_with_multiple_duplicates_shows_all(self):
-        """only() должен показывать все дублирующиеся поля в ошибке."""
-        # Act & Assert
-        with self.assertRaises(ValidationError) as context:
-            self.dataset.all().only('id', 'name', 'id', 'status', 'name')
+    def test_only_with_multiple_duplicates_preserves_order(self):
+        """only() должен сохранять порядок первого вхождения полей."""
+        # Act
+        qs = self.dataset.all().only('id', 'name', 'id', 'status', 'name')
         
-        # Проверяем что оба дубликата упомянуты
-        error_message = str(context.exception).lower()
-        self.assertIn('id', error_message)
-        self.assertIn('name', error_message)
+        # Assert - порядок соответствует первому вхождению каждого поля
+        self.assertEqual(qs._only_fields, ['id', 'name', 'status'])
     
     def test_only_with_same_field_three_times(self):
-        """only() должен обнаруживать поле повторенное более двух раз."""
-        # Act & Assert
-        with self.assertRaises(ValidationError) as context:
-            self.dataset.all().only('status', 'status', 'status')
+        """only() должен оставлять только одно вхождение поля."""
+        # Act
+        qs = self.dataset.all().only('status', 'status', 'status')
         
-        self.assertIn('status', str(context.exception))
+        # Assert - только одно вхождение
+        self.assertEqual(qs._only_fields, ['status'])
     
     def test_only_without_duplicates_works_normally(self):
         """only() должен работать нормально без дубликатов."""
@@ -154,15 +148,23 @@ class TestQuerySetOnlyDuplicates(BaseUnitTest):
         # Assert
         self.assertEqual(qs._only_fields, ['field__with__lookups', 'field.dot', 'field-dash'])
     
-    def test_only_error_message_clarity(self):
-        """Сообщение об ошибке должно быть понятным и actionable."""
-        # Act & Assert
-        with self.assertRaises(ValidationError) as context:
-            self.dataset.all().only('id', 'name', 'id', 'status')
+    def test_only_duplicate_handling_with_many_fields(self):
+        """only() корректно обрабатывает дубликаты в больших списках полей."""
+        # Act
+        qs = self.dataset.all().only(
+            'id', 'name', 'status', 'created', 
+            'id', 'updated', 'name', 'description',
+            'status', 'id'
+        )
         
-        error_message = str(context.exception)
-        # Проверяем что сообщение содержит полезную информацию
-        self.assertIn('duplicate', error_message.lower())
-        self.assertIn('field', error_message.lower())
-        # Сообщение должно указывать конкретные дубликаты
-        self.assertIn('id', error_message)
+        # Assert - уникальные поля в порядке первого вхождения
+        self.assertEqual(qs._only_fields, 
+                        ['id', 'name', 'status', 'created', 'updated', 'description'])
+    
+    def test_only_duplicates_with_all_method(self):
+        """only() корректно работает с полями из all()."""
+        # Act - повторный вызов only() с теми же полями что в all()
+        qs = self.dataset.all().only('id', 'id', 'name')
+        
+        # Assert - дубликаты все равно обрабатываются корректно
+        self.assertEqual(qs._only_fields, ['id', 'name'])
