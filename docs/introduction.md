@@ -61,6 +61,22 @@ if validation.is_valid:
     print("Схема валидна и готова к использованию")
 ```
 
+### Готовые наборы данных
+
+Библиотека включает готовые схемы для типовых бизнес-задач:
+
+```python
+# Работа с контрагентами из коробки
+participants = client.dataset("participants")
+companies = participants.filter(inn__isnull=False).execute()
+
+# Управление документооборотом
+doc_statuses = client.dataset("doc_statuses")
+active_statuses = doc_statuses.filter(is_active=True).execute()
+```
+
+Доступны схемы для контрагентов, документооборота, пользователей и других областей.
+
 ### Полная типизация
 
 Поддержка автодополнения и проверки типов в современных IDE.
