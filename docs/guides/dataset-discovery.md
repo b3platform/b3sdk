@@ -7,10 +7,10 @@
 ### До использования системы обнаружения схем
 ```python
 # Ошибка обнаружится только на сервере
-territories.create({
-    "name": "Москва",
-    "type": "megapolis",  # Неверное значение
-    "population": "много"  # Неверный тип
+example_dataset.create({
+    "name": "Пример",
+    "type": "invalid_type",  # Неверное значение
+    "value": "много"  # Неверный тип
 })
 # HTTP 400: Validation error
 ```
@@ -18,10 +18,10 @@ territories.create({
 ### С использованием системы обнаружения схем
 ```python
 # Ошибка обнаруживается сразу
-territories.create({
-    "name": "Москва", 
-    "type": "megapolis",  # DatasetFieldValidationError: must be one of ['city', 'town', 'village']
-    "population": "много"  # DatasetFieldValidationError: expects type 'int'
+example_dataset.create({
+    "name": "Пример", 
+    "type": "invalid_type",  # DatasetFieldValidationError: must be one of ['sample', 'test', 'demo']
+    "value": "много"  # DatasetFieldValidationError: expects type 'int'
 })
 ```
 
@@ -35,13 +35,13 @@ territories.create({
 
 Пример схемы:
 
-**datasets/territories_dataset.json**
+**datasets/example_dataset_dataset.json**
 ```json
 {
-  "model": "territories",
+  "model": "example_dataset",
   "datasets": [{
-    "code": "territories",
-    "name": "Территории",
+    "code": "example_dataset",
+    "name": "Пример набора данных",
     "attributes": [
       {
         "code": "id",
@@ -58,12 +58,12 @@ territories.create({
         "code": "type",
         "name": "Тип",
         "type": "enum",
-        "enum_values": ["city", "town", "village", "settlement"],
+        "enum_values": ["sample", "test", "demo"],
         "required": true
       },
       {
-        "code": "population",
-        "name": "Население",
+        "code": "value",
+        "name": "Значение",
         "type": "int",
         "required": true
       }
@@ -83,7 +83,7 @@ for ds in datasets:
     print(f"{ds.code}: {ds.name}")
 
 # Загрузка схемы конкретного набора данных
-result = client.b3platform.get_dataset("territories")
+result = client.b3platform.get_dataset("participants")
 print(f"Схема загружена в: {result.saved_path}")
 ```
 
@@ -101,13 +101,13 @@ from b3sdk import B3Client
 from b3sdk.exceptions import DatasetFieldValidationError
 
 client = B3Client.from_token("https://api.example.com", "your-token")
-territories = client.dataset("territories")
+example_dataset = client.dataset("example_dataset")
 
 try:
-    territory = territories.create({
-        "name": "Новосибирск",
-        "type": "city",
-        "population": 1600000
+    record = example_dataset.create({
+        "name": "Новый элемент",
+        "type": "sample",
+        "value": 100
     })
 except DatasetFieldValidationError as e:
     print(f"Ошибка в поле {e.field_name}: {e.message}")
@@ -200,22 +200,22 @@ for code, schema in schemas.items():
 
 ```python
 # При создании проверяются все обязательные поля
-territories.create({
-    "name": "Санкт-Петербург",
-    "type": "city",
-    "population": 5400000
+example_dataset.create({
+    "name": "Новый элемент",
+    "type": "sample",
+    "value": 150
 })
 
 # При обновлении проверяются только переданные поля
-territories.update(territory_id, {
-    "population": 5500000
+example_dataset.update(record_id, {
+    "value": 200
 })
 ```
 
 ### Работа с enum полями
 
 ```python
-schema = territories.get_schema()
+schema = example_dataset.get_schema()
 type_field = next(f for f in schema.get_fields() if f.code == "type")
 allowed_types = type_field.metadata.get("enum_values", [])
 print(f"Допустимые типы: {allowed_types}")
@@ -293,7 +293,7 @@ except DatasetFieldValidationError as e:
 ```
 project/
 ├── datasets/
-│   ├── territories_dataset.json
+│   ├── example_dataset_dataset.json
 │   ├── users_dataset.json
 │   └── orders_dataset.json
 ├── src/
@@ -305,15 +305,15 @@ project/
 ```python
 from b3sdk.exceptions import DatasetFieldValidationError
 
-def import_territories(external_data):
-    territories = client.dataset("territories")
+def import_data(external_data):
+    example_dataset = client.dataset("example_dataset")
     
     valid_records = []
     errors = []
     
     for record in external_data:
         try:
-            territories.create(record)
+            example_dataset.create(record)
             valid_records.append(record)
         except DatasetFieldValidationError as e:
             errors.append({"record": record, "error": str(e)})

@@ -43,18 +43,18 @@ datasets = client.b3platform.list_datasets()
 print(f"Доступно {len(datasets)} наборов данных")
 
 # 2. Получение репозитория для работы с конкретным набором
-territories = client.dataset("territories")  # требуется локальная схема
+example_dataset = client.dataset("example_dataset")  # требуется локальная схема
 
 # 3. Проверка и создание структуры в БД платформы (уровень репозитория)
-if not territories.b3platform.exists():
-    result = territories.b3platform.push()
+if not example_dataset.b3platform.exists():
+    result = example_dataset.b3platform.push()
     print(result.message)
 
 # 4. Работа с данными
-city = territories.create({
-    "name": "Москва",
-    "type": "city",
-    "population": 12500000
+record = example_dataset.create({
+    "name": "Пример записи",
+    "type": "sample",
+    "value": 100
 })
 ```
 

@@ -102,7 +102,7 @@ for ds in datasets:
     print(f"- {ds.code}: {ds.name}")
 
 # Загрузка нужных схем
-result = client.b3platform.get_dataset("territories")
+result = client.b3platform.get_dataset("participants")
 print(f"Схема загружена: {result.saved_path}")
 ```
 
@@ -120,12 +120,12 @@ print("Найденные схемы:", list(diagnostics['discovered_schemas'].k
 Перед работой с данными рекомендуется убедиться, что набор данных существует в Платформе Б3:
 
 ```python
-territories = client.dataset("territories")
+example_dataset = client.dataset("example_dataset")
 
 # Проверить существование
-if not territories.b3platform.exists():
+if not example_dataset.b3platform.exists():
     # Создать набор данных  
-    result = territories.b3platform.push()
+    result = example_dataset.b3platform.push()
     print(result.message)
 ```
 
@@ -134,37 +134,38 @@ if not territories.b3platform.exists():
 ### Получение репозитория набора данных
 
 ```python
-territories = client.dataset("territories")
+example_dataset = client.dataset("example_dataset")
 ```
 
 ### Создание записи
 
 ```python
-new_territory = territories.create({
-    "name": "Новосибирск",
-    "type": "city",
-    "population": 1625000,
-    "area": 502.7
+new_record = example_dataset.create({
+    "name": "Новый элемент",
+    "type": "sample",
+    "value": 100,
+    "active": True
 })
 
-print(f"Создана территория с ID: {new_territory['id']}")
+print(f"Создана запись с ID: {new_record['id']}")
 ```
 
 ### Получение записи по ID
 
 ```python
-territory = territories.get(123)
-print(f"Название: {territory['name']}")
+participants = client.dataset("participants")
+participant = participants.get(123)
+print(f"Название: {participant['name']}")
 
 # Получение только определённых полей
-territory_brief = territories.get(123, only=["id", "name", "type"])
+participant_brief = participants.get(123, only=["id", "name", "role"])
 ```
 
 ### Обновление записи
 
 ```python
-updated = territories.update(123, {
-    "population": 1650000,
+updated = example_dataset.update(123, {
+    "value": 150,
     "updated_at": "2024-01-01"
 })
 ```
@@ -172,7 +173,7 @@ updated = territories.update(123, {
 ### Удаление записи
 
 ```python
-territories.delete(123)
+example_dataset.delete(123)
 ```
 
 ## Работа с фильтрами
@@ -182,19 +183,19 @@ b3sdk предоставляет API для фильтрации данных, �
 ### Простая фильтрация
 
 ```python
-# Найти все города
-cities = territories.filter(type="city").execute()
+# Найти всех активных участников
+active_participants = participants.filter(status="active").execute()
 
-# Найти города с населением больше миллиона
-big_cities = territories.filter(
-    type="city",
-    population__gte=1000000
+# Найти участников с высоким рейтингом
+top_participants = participants.filter(
+    status="active",
+    rating__gte=90
 ).execute()
 
-# Найти территории в определённых округах
-cfo_territories = territories.filter(
-    federal_district__in=["ЦФО", "СЗФО"]
-).order_by("-population").execute()
+# Найти участников в определённых категориях
+experts = participants.filter(
+    category__in=["expert", "specialist"]
+).order_by("-rating").execute()
 ```
 
 ### F-выражения для сложных условий
@@ -203,22 +204,22 @@ cfo_territories = territories.filter(
 from b3sdk import F
 
 # Использование F-выражений для AND логики
-results = territories.filter(
-    F("type") == "city",
-    F("population") > 500000
+results = participants.filter(
+    F("role") == "expert",
+    F("rating") > 85
 ).execute()
 
 # Комбинирование условий с AND логикой
-metro_cities = territories.filter(
-    F("type") == "city",
-    F("population") > 1000000,
-    F("has_metro") == True,
+verified_experts = participants.filter(
+    F("role") == "expert",
+    F("rating") > 90,
+    F("verified") == True,
 ).execute()
 
 # OR логика через __in lookup
-major_territories = territories.filter(
-    type__in=["capital", "city"],
-    population__gte=5000000
+key_participants = participants.filter(
+    role__in=["expert", "moderator"],
+    rating__gte=95
 ).execute()
 ```
 
@@ -228,22 +229,22 @@ b3sdk поддерживает 19 различных lookups для фильтр
 
 ```python
 # Поиск по подстроке (без учёта регистра)
-moscow_region = territories.filter(
-    name__icontains="москов"
+ivanovy = participants.filter(
+    name__icontains="иванов"
 ).execute()
 
 # Диапазон значений
-medium_cities = territories.filter(
-    population__range=[100000, 500000]
+middle_rating = participants.filter(
+    rating__range=[70, 90]
 ).execute()
 
 # Проверка на NULL
-active_territories = territories.filter(
+active_participants = participants.filter(
     deleted_at__isnull=True
 ).execute()
 
 # Исключение значений
-territories.filter(
+participants.filter(
     status__not_in=["deleted", "archived"]
 ).execute()
 ```
@@ -253,41 +254,41 @@ territories.filter(
 ### Цепочки вызовов (Fluent API)
 
 ```python
-results = territories.filter(
-    type="city",
+results = participants.filter(
+    role="expert",
     status__not="deleted"
 ).only(
-    "id", "name", "population"
+    "id", "name", "rating"
 ).order_by(
-    "-population", "name"
+    "-rating", "name"
 ).limit(10).offset(20).execute()
 ```
 
 ### Проверка существования и подсчёт
 
 ```python
-# Проверить, есть ли города с населением > 10 млн
-has_megapolis = territories.filter(
-    population__gt=10000000
+# Проверить, есть ли эксперты с рейтингом > 95
+has_top_experts = participants.filter(
+    rating__gt=95
 ).exists()
 
-# Подсчитать количество городов
-city_count = territories.filter(
-    type="city"
+# Подсчитать количество экспертов
+expert_count = participants.filter(
+    role="expert"
 ).count()
 
-print(f"Всего городов: {city_count}")
+print(f"Всего экспертов: {expert_count}")
 ```
 
 ### Полнотекстовый поиск
 
 ```python
 # Поиск по всем текстовым полям
-search_results = territories.search("Санкт").execute()
+search_results = participants.search("Александр").execute()
 
 # Комбинирование поиска с фильтрами
-big_search_results = territories.search("Санкт").filter(
-    population__gte=100000
+top_search_results = participants.search("Александр").filter(
+    rating__gte=80
 ).execute()
 ```
 
@@ -302,14 +303,14 @@ from b3sdk.exceptions import (
 )
 
 try:
-    territories.create({"name": ""})
+    example_dataset.create({"name": ""})
 except DatasetFieldValidationError as e:
     print(f"Ошибка валидации поля '{e.field_name}': {e.message}")
 except ValidationError as e:
     print(f"Ошибка валидации: {e.validation_errors}")
 
 try:
-    territories.get(999999)
+    participants.get(999999)
 except ResourceNotFoundError as e:
     print(f"Запись не найдена: {e.message}")
 

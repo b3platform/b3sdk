@@ -10,7 +10,7 @@
 from b3sdk import B3Client
 
 client = B3Client.from_token("https://api.example.com", "token")
-territories = client.dataset("territories")
+example_dataset = client.dataset("example_dataset")
 ```
 
 ## CRUD методы
@@ -43,14 +43,14 @@ def create(self, data: Dict[str, Any]) -> Dict[str, Any]
 #### Пример
 
 ```python
-new_territory = territories.create({
-    "name": "Екатеринбург",
-    "type": "city",
-    "population": 1500000,
-    "federal_district": "УФО",
-    "area": 1143.0
+new_record = example_dataset.create({
+    "name": "Новый элемент",
+    "type": "sample",
+    "value": 100,
+    "category": "test",
+    "active": True
 })
-print(f"Создана территория с ID: {new_territory['id']}")
+print(f"Создана запись с ID: {new_record['id']}")
 ```
 
 ### get
@@ -87,11 +87,12 @@ def get(
 
 ```python
 # Получение всех полей
-territory = territories.get(123)
-print(f"Название: {territory['name']}")
+participants = client.dataset("participants")
+participant = participants.get(123)
+print(f"Название: {participant['name']}")
 
 # Получение только определённых полей
-brief_info = territories.get(123, only=["id", "name", "population"])
+brief_info = participants.get(123, only=["id", "name", "rating"])
 ```
 
 ### update
@@ -128,11 +129,11 @@ def update(
 #### Пример
 
 ```python
-updated_territory = territories.update(123, {
-    "population": 1550000,
+updated_record = example_dataset.update(123, {
+    "value": 200,
     "updated_at": "2024-01-01T00:00:00Z"
 })
-print(f"Население обновлено: {updated_territory['population']}")
+print(f"Значение обновлено: {updated_record['value']}")
 ```
 
 ### delete
@@ -158,8 +159,8 @@ def delete(self, obj_id: Union[int, str]) -> None
 #### Пример
 
 ```python
-territories.delete(123)
-print("Территория успешно удалена")
+example_dataset.delete(123)
+print("Запись успешно удалена")
 ```
 
 ### bulk_create
@@ -202,30 +203,30 @@ def bulk_create(
 
 ```python
 # Простое массовое создание
-new_cities = territories.bulk_create([
+new_records = example_dataset.bulk_create([
     {
-        "name": "Город 1",
-        "type": "city",
-        "population": 50000,
-        "federal_district": "ЦФО"
+        "name": "Запись 1",
+        "type": "sample",
+        "value": 50,
+        "category": "test"
     },
     {
-        "name": "Город 2", 
-        "type": "city",
-        "population": 75000,
-        "federal_district": "ЦФО"
+        "name": "Запись 2", 
+        "type": "sample",
+        "value": 75,
+        "category": "test"
     }
 ])
-print(f"Создано {len(new_cities)} городов")
+print(f"Создано {len(new_records)} записей")
 
 # С обработкой ошибок
 data_list = [
-    {"name": "Валидный город", "type": "city"},
+    {"name": "Валидная запись", "type": "sample"},
     {"invalid_field": "Невалидные данные"},
-    {"name": "Ещё один город", "type": "city"}
+    {"name": "Ещё одна запись", "type": "sample"}
 ]
 
-success, errors = territories.bulk_create(data_list, ignore_errors=True)
+success, errors = example_dataset.bulk_create(data_list, ignore_errors=True)
 print(f"Успешно создано: {len(success)}")
 print(f"Ошибок: {len(errors)}")
 
@@ -236,21 +237,21 @@ for error in errors:
 # Импорт данных из CSV
 import csv
 
-with open('cities.csv', 'r', encoding='utf-8') as f:
+with open('data.csv', 'r', encoding='utf-8') as f:
     reader = csv.DictReader(f)
-    cities_data = []
+    data_list = []
     for row in reader:
-        cities_data.append({
+        data_list.append({
             "name": row['name'],
-            "type": "city",
-            "population": int(row['population']),
-            "federal_district": row['district']
+            "type": "sample",
+            "value": int(row['value']),
+            "category": row['category']
         })
     
     # Создаём батчами по 100
-    for i in range(0, len(cities_data), 100):
-        batch = cities_data[i:i+100]
-        created = territories.bulk_create(batch)
+    for i in range(0, len(data_list), 100):
+        batch = data_list[i:i+100]
+        created = example_dataset.bulk_create(batch)
         print(f"Создано записей {i+1}-{i+len(created)}")
 ```
 
@@ -296,14 +297,15 @@ def list(
 
 ```python
 # Получение первой страницы
-result = territories.list(page=1, limit=50)
-print(f"Всего территорий: {result['count']}")
+participants = client.dataset("participants")
+result = participants.list(page=1, limit=50)
+print(f"Всего участников: {result['count']}")
 print(f"Получено: {len(result['results'])}")
 
 # Поиск с выборкой полей
-cities = territories.list(
-    search="город",
-    only=["id", "name", "type"],
+experts = participants.list(
+    search="эксперт",
+    only=["id", "name", "role"],
     limit=100
 )
 ```
@@ -324,7 +326,8 @@ def get_schema(self) -> DatasetSchema
 
 ```python
 # Получение схемы
-schema = territories.get_schema()
+example_dataset = client.dataset("example_dataset")
+schema = example_dataset.get_schema()
 
 print(f"Датасет: {schema.dataset_name}")
 print(f"Код: {schema.dataset_code}")
@@ -379,11 +382,11 @@ for field in fields:
 - Правила валидации
 - Обязательность полей
 
-Пример схемы `territories_dataset.json`:
+Пример схемы `example_dataset_dataset.json`:
 ```json
 {
-  "dataset_name": "Территории",
-  "dataset_code": "territories",
+  "dataset_name": "Пример набора данных",
+  "dataset_code": "example_dataset",
   "fields": [
     {
       "name": "Название",
@@ -392,8 +395,8 @@ for field in fields:
       "required": true
     },
     {
-      "name": "Население",
-      "code": "population",
+      "name": "Значение",
+      "code": "value",
       "type": "integer",
       "required": false
     }
@@ -462,20 +465,20 @@ def exists(self) -> bool
 #### Примеры
 
 ```python
-# Получаем репозиторий для работы с набором данных "territories"
-territories = client.dataset("territories")
+# Получаем репозиторий для работы с набором данных "example_dataset"
+example_dataset = client.dataset("example_dataset")
 
 # Простая проверка существования
-if territories.b3platform.exists():
+if example_dataset.b3platform.exists():
     print("Набор данных уже существует в Платформе Б3")
 else:
     print("Набор данных отсутствует, можно создавать")
     
 # Условное создание с обработкой исключений
 try:
-    if not territories.b3platform.exists():
+    if not example_dataset.b3platform.exists():
         # Набор данных не существует, создаём его
-        result = territories.b3platform.push()
+        result = example_dataset.b3platform.push()
         print(f"Результат создания: {result.message}")
 except ValueError as e:
     # Схема не найдена в локальном реестре
@@ -515,8 +518,8 @@ def push(self) -> PlatformOperationResult
 
 ```python
 # Базовое создание набора данных
-territories = client.dataset("territories")
-result = territories.b3platform.push()
+example_dataset = client.dataset("example_dataset")
+result = example_dataset.b3platform.push()
 
 if result.success:
     print(f"✓ {result.message}")
@@ -524,8 +527,8 @@ else:
     print(f"✗ Ошибка: {result.message}")
 
 # Идемпотентность операции - безопасно вызывать повторно
-result1 = territories.b3platform.push()  # Создаст набор данных, если его нет
-result2 = territories.b3platform.push()  # Обновит схему, если набор существует
+result1 = example_dataset.b3platform.push()  # Создаст набор данных, если его нет
+result2 = example_dataset.b3platform.push()  # Обновит схему, если набор существует
 # Оба вызова вернут success=True при успешном выполнении
 
 # Полная обработка с проверкой схемы
@@ -596,8 +599,8 @@ def validate(self) -> ValidationResult
 
 ```python
 # Простая валидация схемы
-territories = client.dataset("territories")
-validation = territories.b3platform.validate()
+example_dataset = client.dataset("example_dataset")
+validation = example_dataset.b3platform.validate()
 
 if validation.is_valid:
     print("✓ Схема валидна, можно создавать набор данных")
@@ -787,7 +790,7 @@ print("\n" + "=" * 50)
 print("Подготовка всех наборов данных проекта:")
 print("=" * 50)
 
-datasets_to_prepare = ["products", "orders", "customers", "territories"]
+datasets_to_prepare = ["products", "orders", "customers", "example_dataset"]
 
 for dataset_code in datasets_to_prepare:
     try:
@@ -818,7 +821,7 @@ class PlatformOperationResult:
 
 **Пример использования:**
 ```python
-result = territories.b3platform.push()
+result = example_dataset.b3platform.push()
 if result.success:
     print(f"✓ Операция '{result.operation}' для '{result.dataset_code}' выполнена")
     print(f"Сообщение: {result.message}")
@@ -884,9 +887,9 @@ class ValidationError:
 
 ```python
 # Безопасно вызывать многократно
-result1 = territories.b3platform.push()  # Создает набор данных
-result2 = territories.b3platform.push()  # Обновляет или возвращает успех
-result3 = territories.b3platform.push()  # Обновляет или возвращает успех
+result1 = example_dataset.b3platform.push()  # Создает набор данных
+result2 = example_dataset.b3platform.push()  # Обновляет или возвращает успех
+result3 = example_dataset.b3platform.push()  # Обновляет или возвращает успех
 
 # Все вызовы вернут success=True при отсутствии ошибок
 ```
@@ -945,9 +948,9 @@ config = ENVIRONMENTS[env]
 client = B3Client.from_token(config["url"], config["token"])
 
 # Схема одна, но наборы данных создаются в разных средах
-territories = client.dataset("territories")
-if not territories.b3platform.exists():
-    territories.b3platform.push()
+example_dataset = client.dataset("example_dataset")
+if not example_dataset.b3platform.exists():
+    example_dataset.b3platform.push()
 ```
 
 #### Что делать при ошибке "Схема не найдена"?
@@ -956,8 +959,8 @@ if not territories.b3platform.exists():
 
 1. **Имя файла** — должно быть `{dataset_code}_dataset.json`
    ```bash
-   # Для dataset("territories") нужен файл:
-   territories_dataset.json
+   # Для dataset("example_dataset") нужен файл:
+   example_dataset_dataset.json
    ```
 
 2. **Расположение** — файл должен быть в одной из директорий `B3SDK_DATASET_PATHS`
@@ -975,7 +978,7 @@ if not territories.b3platform.exists():
 3. **Формат JSON** — файл должен быть валидным JSON
    ```bash
    # Проверить синтаксис
-   python -m json.tool territories_dataset.json
+   python -m json.tool example_dataset_dataset.json
    ```
 
 #### Как отладить проблемы с B3Platform API?
@@ -991,8 +994,8 @@ logger = logging.getLogger('b3sdk')
 logger.setLevel(logging.DEBUG)
 
 # Теперь будут видны детали запросов
-territories = client.dataset("territories")
-result = territories.b3platform.push()
+example_dataset = client.dataset("example_dataset")
+result = example_dataset.b3platform.push()
 ```
 
 ## Query методы
@@ -1020,28 +1023,29 @@ def filter(self, *args, **kwargs) -> QuerySet
 
 ```python
 # Простая фильтрация
-cities = territories.filter(type="city").execute()
+participants = client.dataset("participants")
+experts = participants.filter(role="expert").execute()
 
 # Django-style lookups
-big_cities = territories.filter(
-    type="city",
-    population__gte=1000000,
-    federal_district__in=["ЦФО", "СЗФО"]
+top_experts = participants.filter(
+    role="expert",
+    rating__gte=90,
+    category__in=["development", "architecture"]
 ).execute()
 
 # F-выражения
 from b3sdk import F
 
-modern_cities = territories.filter(
-    F("type") == "city",
-    F("founded_year") > 1900
+verified_experts = participants.filter(
+    F("role") == "expert",
+    F("experience_years") > 5
 ).execute()
 
 # Комбинирование условий
-metro_cities = territories.filter(
-    F("type") == "city",
-    F("population") > 1000000,
-    F("has_metro") == True,
+senior_experts = participants.filter(
+    F("role") == "expert",
+    F("rating") > 95,
+    F("verified") == True,
 ).execute()
 ```
 
@@ -1066,13 +1070,13 @@ def all(self) -> QuerySet
 
 ```python
 # Все записи
-all_territories = territories.all().execute()
+all_participants = participants.all().execute()
 
 # С сортировкой
-sorted_territories = territories.all().order_by("-population").execute()
+sorted_participants = participants.all().order_by("-rating").execute()
 
 # С пагинацией
-page_2 = territories.all().limit(20).offset(20).execute()
+page_2 = participants.all().limit(20).offset(20).execute()
 ```
 
 ### search
@@ -1093,11 +1097,11 @@ def search(self, query: str) -> QuerySet
 
 ```python
 # Простой поиск
-moscow_results = territories.search("Москва").execute()
+alexandr_results = participants.search("Александр").execute()
 
 # Поиск с дополнительными фильтрами
-big_moscow = territories.search("Москва").filter(
-    F("population") > 100000
+top_alexandr = participants.search("Александр").filter(
+    F("rating") > 80
 ).execute()
 ```
 
@@ -1108,74 +1112,74 @@ from b3sdk import B3Client, F
 from b3sdk.exceptions import ValidationError, ResourceNotFoundError
 
 client = B3Client.from_token("https://api.example.com", "token")
-territories = client.dataset("territories")
+example_dataset = client.dataset("example_dataset")
 
 # CRUD операции
 try:
     # Создание
-    new_city = territories.create({
-        "name": "Технополис",
-        "type": "city",
-        "population": 75000,
-        "federal_district": "СФО"
+    new_record = example_dataset.create({
+        "name": "Новый элемент",
+        "type": "sample",
+        "value": 75,
+        "category": "test"
     })
-    city_id = new_city['id']
+    record_id = new_record['id']
 
     # Чтение
-    city = territories.get(city_id)
-    print(f"Создан город: {city['name']}")
+    record = example_dataset.get(record_id)
+    print(f"Создана запись: {record['name']}")
 
     # Обновление
-    territories.update(city_id, {
-        "population": 80000,
-        "has_university": True
+    example_dataset.update(record_id, {
+        "value": 80,
+        "active": True
     })
 
-    # Поиск похожих городов
-    similar_cities = territories.filter(
-        type="city",
-        population__range=[50000, 100000],
-        federal_district="СФО",
-        id__not=city_id
+    # Поиск похожих записей
+    similar_records = example_dataset.filter(
+        type="sample",
+        value__range=[50, 100],
+        category="test",
+        id__not=record_id
     ).order_by("name").execute()
 
-    print(f"Найдено {len(similar_cities)} похожих городов")
+    print(f"Найдено {len(similar_records)} похожих записей")
 
     # Удаление (если нужно)
-    # territories.delete(city_id)
+    # example_dataset.delete(record_id)
 
 except ValidationError as e:
     print(f"Ошибка валидации: {e.validation_errors}")
 except ResourceNotFoundError as e:
     print(f"Объект не найден: {e}")
 
-# Сложные запросы - сначала мегаполисы по населению
-megapolises = territories.filter(
-    F("type") == "city",
-    F("population") > 5000000,
+# Сложные запросы - сначала топовые эксперты
+top_performers = participants.filter(
+    F("role") == "expert",
+    F("rating") > 95,
 ).only(
-    "id", "name", "population", "is_capital"
+    "id", "name", "rating", "is_verified"
 ).order_by(
-    "-population"
+    "-rating"
 ).limit(10).execute()
 
-# Добавляем столицы если нужно
-capitals = territories.filter(
-    F("type") == "city",
-    F("is_capital") == True,
-    population__lte=5000000,  # исключаем уже найденные
+# Добавляем верифицированных экспертов
+verified = participants.filter(
+    F("role") == "expert",
+    F("is_verified") == True,
+    rating__lte=95,  # исключаем уже найденных
 ).only(
-    "id", "name", "population", "is_capital"
+    "id", "name", "rating", "is_verified"
 ).order_by(
-    "-population"
+    "-rating"
 ).limit(5).execute()
 
 # Объединяем результаты
-all_major_cities = list(megapolises) + list(capitals)
+all_top_experts = list(top_performers) + list(verified)
 
-for city in all_major_cities:
-    status = "столица" if city.get('is_capital') else "мегаполис"
-    print(f"{city['name']}: {city['population']:,} чел. ({status})")
+for expert in all_top_experts:
+    status = "верифицирован" if expert.get('is_verified') else "топ-эксперт"
+    print(f"{expert['name']}: {expert['rating']} баллов ({status})")
 ```
 
 ## Работа с вложенными полями
@@ -1203,31 +1207,31 @@ innovative = companies.filter(
 1. **Используйте `only()` для выборки нужных полей**:
    ```python
    # Плохо - загружаются все поля
-   cities = territories.filter(type="city").execute()
+   experts = participants.filter(role="expert").execute()
    
    # Хорошо - только нужные поля
-   cities = territories.filter(type="city").only(
-       "id", "name", "population"
+   experts = participants.filter(role="expert").only(
+       "id", "name", "rating"
    ).execute()
    ```
 
 2. **Используйте `limit()` для ограничения результатов**:
    ```python
-   # Получить топ-10 городов
-   top_cities = territories.filter(
-       type="city"
-   ).order_by("-population").limit(10).execute()
+   # Получить топ-10 экспертов
+   top_experts = participants.filter(
+       role="expert"
+   ).order_by("-rating").limit(10).execute()
    ```
 
 3. **Используйте `exists()` и `count()` вместо загрузки данных**:
    ```python
    # Плохо
-   cities = territories.filter(type="city").execute()
-   has_cities = len(cities) > 0
+   experts = participants.filter(role="expert").execute()
+   has_experts = len(experts) > 0
    
    # Хорошо
-   has_cities = territories.filter(type="city").exists()
-   city_count = territories.filter(type="city").count()
+   has_experts = participants.filter(role="expert").exists()
+   expert_count = participants.filter(role="expert").count()
    ```
 
 ## См. также

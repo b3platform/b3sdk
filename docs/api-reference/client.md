@@ -244,8 +244,8 @@ def dataset(
 #### Примеры
 
 ```python
-# Схема должна быть в ./datasets/territories_dataset.json
-territories = client.dataset("territories")
+# Схема должна быть в ./datasets/example_dataset_dataset.json
+example_dataset = client.dataset("example_dataset")
 
 # Если схема не найдена
 try:
@@ -274,11 +274,11 @@ schemas = client.discover_datasets()
 
 for code, schema in schemas.items():
     print(f"{code}: {schema.dataset_name}")
-    # Вывод: territories: Территории
+    # Вывод: participants: Участники
 
 # Проверить доступность датасета
-if "territories" in client.discover_datasets():
-    territories = client.dataset("territories")
+if "participants" in client.discover_datasets():
+    participants = client.dataset("participants")
 
 # Изучить структуру датасета
 schemas = client.discover_datasets()
@@ -303,8 +303,8 @@ def close(self) -> None
 client = B3Client.from_token("https://api.example.com", "token")
 try:
     # Работа с клиентом
-    territories = client.dataset("territories")
-    data = territories.all().execute()
+    participants = client.dataset("participants")
+    data = participants.all().execute()
 finally:
     client.close()
 ```
@@ -315,9 +315,9 @@ finally:
 
 ```python
 with B3Client.from_token("https://api.example.com", "token") as client:
-    territories = client.dataset("territories")
+    participants = client.dataset("participants")
     # Работа с данными
-    cities = territories.filter(type="city").execute()
+    experts = participants.filter(role="expert").execute()
 # Соединение автоматически закрывается при выходе из блока
 ```
 
@@ -511,34 +511,34 @@ with B3Client.from_credentials(
     print(f"Доступно {len(schemas)} датасетов")
 
     try:
-        # Получение репозитория (требуется схема в ./datasets/territories_dataset.json)
-        territories = client.dataset("territories")
+        # Получение репозитория (требуется схема в ./datasets/example_dataset_dataset.json)
+        example_dataset = client.dataset("example_dataset")
 
         # Создание новой записи с автоматической валидацией
-        new_city = territories.create({
-            "name": "Инновационный",
-            "type": "city",  # Валидируется по enum из схемы
-            "population": 50000,  # Валидируется тип int
-            "region": "Центральный"
+        new_record = example_dataset.create({
+            "name": "Новый элемент",
+            "type": "sample",  # Валидируется по enum из схемы
+            "value": 100,  # Валидируется тип int
+            "status": "active"
         })
-        print(f"Создан город с ID: {new_city['id']}")
+        print(f"Создана запись с ID: {new_record['id']}")
 
-        # Поиск городов
-        big_cities = territories.filter(
-            type="city",
-            population__gte=1000000
-        ).order_by("-population").limit(10).execute()
+        # Поиск активных записей
+        active_records = example_dataset.filter(
+            type="sample",
+            value__gte=50
+        ).order_by("-value").limit(10).execute()
 
-        print(f"Найдено {len(big_cities)} городов-миллионников")
+        print(f"Найдено {len(active_records)} активных записей")
 
         # Обновление данных (частичная валидация)
-        territories.update(new_city['id'], {
-            "population": 55000
+        example_dataset.update(new_record['id'], {
+            "value": 150
         })
 
     except SchemaNotFoundError as e:
         print(f"Схема не найдена: {e.dataset_code}")
-        print("Создайте файл datasets/territories_dataset.json")
+        print("Создайте файл datasets/example_dataset_dataset.json")
         print("См. руководство: https://git.big3.ru/b3integrations/b3sdk/-/blob/main/docs/api-reference/client.md")
     except DatasetFieldValidationError as e:
         print(f"Ошибка в поле '{e.field_name}': {e.message}")
