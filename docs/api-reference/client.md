@@ -304,7 +304,11 @@ client = B3Client.from_token("https://api.example.com", "token")
 try:
     # Работа с клиентом
     participants = client.dataset("participants")
-    data = participants.all().execute()
+    data = (
+        participants
+        .all()
+        .execute()
+    )
 finally:
     client.close()
 ```
@@ -317,7 +321,11 @@ finally:
 with B3Client.from_token("https://api.example.com", "token") as client:
     participants = client.dataset("participants")
     # Работа с данными
-    experts = participants.filter(role="expert").execute()
+    experts = (
+        participants
+        .filter(role="expert")
+        .execute()
+    )
 # Соединение автоматически закрывается при выходе из блока
 ```
 
@@ -524,10 +532,16 @@ with B3Client.from_credentials(
         print(f"Создана запись с ID: {new_record['id']}")
 
         # Поиск активных записей
-        active_records = example_dataset.filter(
-            type="sample",
-            value__gte=50
-        ).order_by("-value").limit(10).execute()
+        active_records = (
+            example_dataset
+            .filter(
+                type="sample",
+                value__gte=50
+            )
+            .order_by("-value")
+            .limit(10)
+            .execute()
+        )
 
         print(f"Найдено {len(active_records)} активных записей")
 

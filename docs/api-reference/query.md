@@ -52,12 +52,15 @@ def filter(self, *args, **kwargs) -> QuerySet
 
 ```python
 # Простые фильтры
-experts = participants.filter(role="expert")
+experts = participants.filter(role="expert").limit(100)
 
 # Множественные условия (AND)
-senior_experts = participants.filter(
-    role="expert",
-    experience__gte=10
+senior_experts = (
+    participants
+    .filter(
+        role="expert",
+        experience__gte=10
+    )
 )
 
 # F выражения
@@ -83,9 +86,11 @@ def only(self, *fields: str) -> QuerySet
 brief = participants.only("id", "name")
 
 # Комбинирование с фильтрами
-expert_names = participants.filter(
-    role="expert"
-).only("id", "name", "experience")
+expert_names = (
+    participants
+    .filter(role="expert")
+    .only("id", "name", "experience")
+)
 ```
 
 #### order_by
@@ -129,12 +134,19 @@ def offset(self, count: int) -> QuerySet
 first_10 = participants.limit(10)
 
 # Страница 3 (по 20 записей)
-page_3 = participants.limit(20).offset(40)
+page_3 = (
+    participants
+    .limit(20)
+    .offset(40)
+)
 
 # Топ-5 экспертов
-top_5_experts = participants.filter(
-    role="expert"
-).order_by("-experience").limit(5)
+top_5_experts = (
+    participants
+    .filter(role="expert")
+    .order_by("-experience")
+    .limit(5)
+)
 ```
 
 #### search
@@ -152,8 +164,10 @@ def search(self, query: str) -> QuerySet
 results = participants.search("Санкт")
 
 # Поиск с фильтрами
-experienced_results = participants.search("Иван").filter(
-    experience__gte=5
+experienced_results = (
+    participants
+    .search("Иван")
+    .filter(experience__gte=5)
 )
 ```
 
@@ -176,7 +190,11 @@ def execute(self) -> List[Dict[str, Any]]
 **Пример:**
 
 ```python
-experts = participants.filter(role="expert").execute()
+experts = (
+    participants
+    .filter(role="expert")
+    .execute()
+)
 for expert in experts:
     print(f"{expert['name']}: {expert['experience']} лет опыта")
 ```
@@ -211,9 +229,11 @@ def exists(self) -> bool
 **Пример:**
 
 ```python
-has_senior_experts = participants.filter(
-    experience__gt=20
-).exists()
+has_senior_experts = (
+    participants
+    .filter(experience__gt=20)
+    .exists()
+)
 
 if has_senior_experts:
     print("В базе есть эксперты с опытом > 20 лет")
@@ -230,7 +250,11 @@ def count(self) -> int
 **Пример:**
 
 ```python
-expert_count = participants.filter(role="expert").count()
+expert_count = (
+    participants
+    .filter(role="expert")
+    .count()
+)
 print(f"Всего экспертов: {expert_count}")
 ```
 
@@ -257,38 +281,51 @@ def update(self, **fields) -> int
 
 ```python
 # Простое обновление статуса
-updated = participants.filter(status="draft").update(
-    status="active",
-    updated_at="2024-06-24"
+updated = (
+    participants
+    .filter(status="draft")
+    .update(
+        status="active",
+        updated_at="2024-06-24"
+    )
 )
 print(f"Обновлено участников: {updated}")
 
 # Обновление с условиями
-updated = participants.filter(
-    F("experience") > 10,
-    role="expert"
-).update(
-    category="senior",
-    is_lead=True
+updated = (
+    participants
+    .filter(
+        F("experience") > 10,
+        role="expert"
+    )
+    .update(
+        category="senior",
+        is_lead=True
+    )
 )
 
 # Обновление с Django lookups
-updated = participants.filter(
-    name__startswith="Мих"
-).update(
-    department="research",
-    level="senior"
+updated = (
+    participants
+    .filter(name__startswith="Мих")
+    .update(
+        department="research",
+        level="senior"
+    )
 )
 
 # Цепочка методов с update
-updated = participants.filter(
-    role="expert",
-    status__not="archived"
-).only(
-    "id", "name", "status"
-).update(
-    verified=True,
-    verification_date="2024-06-24"
+updated = (
+    participants
+    .filter(
+        role="expert",
+        status__not="archived"
+    )
+    .only("id", "name", "status")
+    .update(
+        verified=True,
+        verification_date="2024-06-24"
+    )
 )
 ```
 
@@ -329,29 +366,48 @@ F выражения поддерживают стандартные опера�
 from b3sdk import F
 
 # Простое условие
-active_items = dataset.filter(F("is_active") == True)
+active_items = (
+    dataset
+    .filter(F("is_active") == True)
+    .limit(100)
+)
 
 # Сложные условия
-urgent_tasks = dataset.filter(
-    F("priority") == "high",
-    F("deadline") < "2024-12-31",
+urgent_tasks = (
+    dataset
+    .filter(
+        F("priority") == "high",
+        F("deadline") < "2024-12-31",
+    )
+    .only("id", "title", "priority", "deadline")
+    .limit(100)
 )
 
 # OR логика через отдельные запросы или __in lookup
 # Для простых случаев:
-featured_or_highly_rated = dataset.filter(
-    is_featured=True
-).execute()
+featured_or_highly_rated = (
+    dataset
+    .filter(is_featured=True)
+    .limit(100)
+    .execute()
+)
 # Добавляем высокорейтинговые (исключая дубликаты)
-high_rated = dataset.filter(
-    rating__gte=4.5,
-    is_featured=False  # исключаем уже найденные
-).execute()
+high_rated = (
+    dataset
+    .filter(
+        rating__gte=4.5,
+        is_featured=False  # исключаем уже найденные
+    )
+    .limit(100)
+    .execute()
+)
 important_items = list(featured_or_highly_rated) + list(high_rated)
 
 # Вложенные поля
-companies = dataset.filter(
-    F("organization__employees") > 100
+companies = (
+    dataset
+    .filter(F("organization__employees") > 100)
+    .limit(100)
 )
 ```
 
@@ -388,18 +444,35 @@ b3sdk поддерживает 19 стандартных lookups для филь
 
 ```python
 # Поиск по подстроке
-moscow_participants = participants.filter(city__icontains="москов")
+moscow_participants = participants.filter(city__icontains="москов").limit(100)
 
 # Участники на "А"
-a_participants = participants.filter(
-    role="expert",
-    name__istartswith="а"
+a_participants = (
+    participants
+    .filter(
+        role="expert",
+        name__istartswith="а"
+    )
+    .only("id", "name", "role")
+    .limit(100)
 )
 
 # Заканчивается на "ov" или "ов" (через __in с iendswith не работает напрямую)
 # Используйте отдельные запросы
-ov_participants = participants.filter(name__iendswith="ov").execute()
-ova_participants = participants.filter(name__iendswith="ова").execute()
+ov_participants = (
+    participants
+    .filter(name__iendswith="ov")
+    .only("id", "name")
+    .limit(100)
+    .execute()
+)
+ova_participants = (
+    participants
+    .filter(name__iendswith="ова")
+    .only("id", "name")
+    .limit(100)
+    .execute()
+)
 combined_participants = list(ov_participants) + [x for x in ova_participants if x not in ov_participants]
 ```
 
@@ -407,17 +480,24 @@ combined_participants = list(ov_participants) + [x for x in ova_participants if 
 
 ```python
 # Больше 10 лет опыта
-senior_experts = participants.filter(experience__gt=10)
+senior_experts = participants.filter(experience__gt=10).limit(100)
 
 # В диапазоне
-middle_experts = participants.filter(
-    experience__range=[3, 10]
+middle_experts = (
+    participants
+    .filter(experience__range=[3, 10])
+    .limit(100)
 )
 
 # Комбинирование условий
-active_experts = participants.filter(
-    experience__gte=5,
-    projects_count__gt=10
+active_experts = (
+    participants
+    .filter(
+        experience__gte=5,
+        projects_count__gt=10
+    )
+    .only("id", "name", "experience", "projects_count")
+    .limit(100)
 )
 ```
 
@@ -425,13 +505,17 @@ active_experts = participants.filter(
 
 ```python
 # Один из ролей
-specialists = participants.filter(
-    role__in=["expert", "manager", "analyst"]
+specialists = (
+    participants
+    .filter(role__in=["expert", "manager", "analyst"])
+    .limit(100)
 )
 
 # Исключение статусов через filter с not_in
-active = participants.filter(
-    status__not_in=["deleted", "archived", "draft"]
+active = (
+    participants
+    .filter(status__not_in=["deleted", "archived", "draft"])
+    .limit(100)
 )
 ```
 
@@ -439,11 +523,14 @@ active = participants.filter(
 
 ```python
 # Не удалённые записи
-active = participants.filter(deleted_at__isnull=True)
+active = participants.filter(deleted_at__isnull=True).limit(100)
 
 # Записи с заполненным описанием
-with_bio = participants.filter(
-    bio__isnull=False
+with_bio = (
+    participants
+    .filter(bio__isnull=False)
+    .only("id", "name", "bio")
+    .limit(100)
 )
 ```
 
@@ -453,13 +540,17 @@ with_bio = participants.filter(
 # Созданные сегодня
 from datetime import date
 
-today_created = participants.filter(
-    created_at__date=date.today().isoformat()
+today_created = (
+    participants
+    .filter(created_at__date=date.today().isoformat())
+    .limit(100)
 )
 
 # Созданные в определённую дату
-jan_15 = participants.filter(
-    created_at__date="2024-01-15"
+jan_15 = (
+    participants
+    .filter(created_at__date="2024-01-15")
+    .limit(100)
 )
 ```
 
@@ -469,15 +560,23 @@ jan_15 = participants.filter(
 from b3sdk import F
 
 # F с lookups
-results = participants.filter(
-    F("name__icontains") == "ов",
-    F("experience__gte") == 5
+results = (
+    participants
+    .filter(
+        F("name__icontains") == "ов",
+        F("experience__gte") == 5
+    )
+    .limit(100)
 )
 
 # Эквивалентно
-results = participants.filter(
-    name__icontains="ов",
-    experience__gte=5
+results = (
+    participants
+    .filter(
+        name__icontains="ов",
+        experience__gte=5
+    )
+    .limit(100)
 )
 ```
 
@@ -490,20 +589,31 @@ Query API поддерживает обращение к вложенным по
 companies = client.dataset("companies")
 
 # По полям организации
-it_companies = companies.filter(
-    organization__industry="IT",
-    organization__employees__gte=50
+it_companies = (
+    companies
+    .filter(
+        organization__industry="IT",
+        organization__employees__gte=50
+    )
+    .only("id", "name", "organization__industry", "organization__employees")
+    .limit(100)
 )
 
 # По attrs_vals (динамические атрибуты)
-innovative = companies.filter(
-    attrs_vals__innovation_score__gt=0.8,
-    attrs_vals__has_patents=True
+innovative = (
+    companies
+    .filter(
+        attrs_vals__innovation_score__gt=0.8,
+        attrs_vals__has_patents=True
+    )
+    .limit(100)
 )
 
 # Глубокая вложенность
-results = companies.filter(
-    organization__head_office__city__name="Москва"
+results = (
+    companies
+    .filter(organization__head_office__city__name="Москва")
+    .limit(100)
 )
 ```
 
@@ -523,38 +633,50 @@ orders = client.dataset("orders")
 
 # Сложный запрос с различными условиями
 # Поскольку OR не поддерживается, разделяем на два запроса
-high_priority_orders = orders.filter(
-    # Высокий приоритет
-    priority="high",
-    
-    # Field lookups
-    status__in=["confirmed", "processing"],
-    created_at__gte=(date.today() - timedelta(days=7)).isoformat(),
-    
-    # Вложенные поля
-    customer__region__code__in=["77", "50", "78"],
-    
-    # Исключения
-    payment_status__not="cancelled"
-).only(
-    "id", "order_number", "amount", 
-    "customer__name", "priority", "status"
-).order_by("-priority", "-amount").limit(20)
+high_priority_orders = (
+    orders
+    .filter(
+        # Высокий приоритет
+        priority="high",
+        
+        # Field lookups
+        status__in=["confirmed", "processing"],
+        created_at__gte=(date.today() - timedelta(days=7)).isoformat(),
+        
+        # Вложенные поля
+        customer__region__code__in=["77", "50", "78"],
+        
+        # Исключения
+        payment_status__not="cancelled"
+    )
+    .only(
+        "id", "order_number", "amount", 
+        "customer__name", "priority", "status"
+    )
+    .order_by("-priority", "-amount")
+    .limit(20)
+)
 
-big_amount_orders = orders.filter(
-    # Большая сумма (исключаем уже найденные высокоприоритетные)
-    F("amount") > 100000,
-    
-    # Field lookups  
-    status__in=["confirmed", "processing"],
-    created_at__gte=(date.today() - timedelta(days=7)).isoformat(),
-    customer__region__code__in=["77", "50", "78"],
-    payment_status__not="cancelled",
-    priority__not="high"  # исключаем дубликаты
-).only(
-    "id", "order_number", "amount", 
-    "customer__name", "priority", "status"
-).order_by("-amount").limit(20)
+big_amount_orders = (
+    orders
+    .filter(
+        # Большая сумма (исключаем уже найденные высокоприоритетные)
+        F("amount") > 100000,
+        
+        # Field lookups  
+        status__in=["confirmed", "processing"],
+        created_at__gte=(date.today() - timedelta(days=7)).isoformat(),
+        customer__region__code__in=["77", "50", "78"],
+        payment_status__not="cancelled",
+        priority__not="high"  # исключаем дубликаты
+    )
+    .only(
+        "id", "order_number", "amount", 
+        "customer__name", "priority", "status"
+    )
+    .order_by("-amount")
+    .limit(20)
+)
 
 # Выполнение обоих запросов
 high_priority_results = high_priority_orders.execute()
@@ -575,16 +697,24 @@ print(f"Общая сумма: {total_amount:,.2f}")
 print(f"Высокий приоритет: {high_priority_count}")
 
 # Проверка наличия критических заказов
-has_critical = orders.filter(
-    priority="critical",
-    status="pending"
-).exists()
-
-if has_critical:
-    critical_count = orders.filter(
+has_critical = (
+    orders
+    .filter(
         priority="critical",
         status="pending"
-    ).count()
+    )
+    .exists()
+)
+
+if has_critical:
+    critical_count = (
+        orders
+        .filter(
+            priority="critical",
+            status="pending"
+        )
+        .count()
+    )
     print(f"ВНИМАНИЕ: {critical_count} критических заказов ожидают обработки!")
 ```
 
@@ -595,9 +725,11 @@ from b3sdk.exceptions import FieldError, QueryError
 
 try:
     # Обращение к несуществующему полю
-    results = participants.filter(
-        non_existent_field="value"
-    ).execute()
+    results = (
+        participants
+        .filter(non_existent_field="value")
+        .execute()
+    )
     
 except FieldError as e:
     print(f"Поле '{e.field}' не существует")
@@ -614,7 +746,12 @@ except QueryError as e:
 1. **Используйте `only()` для больших datasets**:
    ```python
    # Загружаем только нужные поля
-   participants.filter(role="expert").only("id", "name")
+   (
+       participants
+       .filter(role="expert")
+       .only("id", "name")
+       .limit(100)
+   )
    ```
 
 2. **Используйте `exists()` вместо `count()` для проверки наличия**:
@@ -634,7 +771,11 @@ except QueryError as e:
    participants.filter(role="expert", experience__gt=10)
    
    # Менее эффективно
-   participants.filter(role="expert").filter(experience__gt=10)
+   (
+       participants
+       .filter(role="expert")
+       .filter(experience__gt=10)
+   )
    ```
 
 ## Ограничения
@@ -658,8 +799,18 @@ results = participants.filter(role__in=["expert", "manager"])
 **Для сложной OR логики:**
 ```python
 # ✅ Разделите на отдельные запросы и объедините
-experts = participants.filter(role="expert").execute()
-seniors = participants.filter(experience__gt=10).execute()
+experts = (
+    participants
+    .filter(role="expert")
+    .limit(100)
+    .execute()
+)
+seniors = (
+    participants
+    .filter(experience__gt=10)
+    .limit(100)
+    .execute()
+)
 # Объединение в Python коде
 combined = list(experts) + [x for x in seniors if x not in experts]
 ```

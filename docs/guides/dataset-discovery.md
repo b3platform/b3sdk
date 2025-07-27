@@ -146,7 +146,11 @@ client = B3Client.from_credentials(
 
 # Работа со статусами документов
 doc_statuses = client.dataset("doc_statuses")
-active_statuses = doc_statuses.filter(is_active=True).execute()
+active_statuses = (
+    doc_statuses
+    .filter(is_active=True)
+    .execute()
+)
 
 # Создание контрагента
 participants = client.dataset("participants")

@@ -1056,26 +1056,44 @@ participants = client.dataset("participants")
 experts = participants.filter(role="expert").execute()
 
 # Django-style lookups
-top_experts = participants.filter(
-    role="expert",
-    rating__gte=90,
-    category__in=["development", "architecture"]
-).execute()
+top_experts = (
+    participants
+    .filter(
+        role="expert",
+        rating__gte=90,
+        category__in=["development", "architecture"]
+    )
+    .only("id", "name", "rating", "category")
+    .limit(100)
+    .execute()
+)
 
 # F-выражения
 from b3sdk import F
 
-verified_experts = participants.filter(
-    F("role") == "expert",
-    F("experience_years") > 5
-).execute()
+verified_experts = (
+    participants
+    .filter(
+        F("role") == "expert",
+        F("experience_years") > 5
+    )
+    .only("id", "name", "role", "experience_years")
+    .limit(100)
+    .execute()
+)
 
 # Комбинирование условий
-senior_experts = participants.filter(
-    F("role") == "expert",
-    F("rating") > 95,
-    F("verified") == True,
-).execute()
+senior_experts = (
+    participants
+    .filter(
+        F("role") == "expert",
+        F("rating") > 95,
+        F("verified") == True,
+    )
+    .only("id", "name", "rating", "verified")
+    .limit(100)
+    .execute()
+)
 ```
 
 **Примечание:** QuerySet поддерживает прямую итерацию без вызова `execute()`:
@@ -1109,10 +1127,22 @@ def all(self) -> QuerySet
 all_participants = participants.all().execute()
 
 # С сортировкой
-sorted_participants = participants.all().order_by("-rating").execute()
+sorted_participants = (
+    participants
+    .all()
+    .order_by("-rating")
+    .limit(100)
+    .execute()
+)
 
 # С пагинацией
-page_2 = participants.all().limit(20).offset(20).execute()
+page_2 = (
+    participants
+    .all()
+    .limit(20)
+    .offset(20)
+    .execute()
+)
 ```
 
 ### search
@@ -1133,12 +1163,22 @@ def search(self, query: str) -> QuerySet
 
 ```python
 # Простой поиск
-alexandr_results = participants.search("Александр").execute()
+alexandr_results = (
+    participants
+    .search("Александр")
+    .limit(100)
+    .execute()
+)
 
 # Поиск с дополнительными фильтрами
-top_alexandr = participants.search("Александр").filter(
-    F("rating") > 80
-).execute()
+top_alexandr = (
+    participants
+    .search("Александр")
+    .filter(F("rating") > 80)
+    .only("id", "name", "rating")
+    .limit(100)
+    .execute()
+)
 ```
 
 ## Полный пример использования
@@ -1177,12 +1217,18 @@ try:
     })
 
     # Поиск похожих записей
-    similar_records = example_dataset.filter(
-        type="sample",
-        value__range=[50, 100],
-        category="test",
-        id__not=record_id
-    ).order_by("name").execute()
+    similar_records = (
+        example_dataset
+        .filter(
+            type="sample",
+            value__range=[50, 100],
+            category="test",
+            id__not=record_id
+        )
+        .order_by("name")
+        .limit(100)
+        .execute()
+    )
 
     print(f"Найдено {len(similar_records)} похожих записей")
 
@@ -1195,25 +1241,31 @@ except ResourceNotFoundError as e:
     print(f"Объект не найден: {e}")
 
 # Сложные запросы - сначала топовые эксперты
-top_performers = participants.filter(
-    F("role") == "expert",
-    F("rating") > 95,
-).only(
-    "id", "name", "rating", "is_verified"
-).order_by(
-    "-rating"
-).limit(10).execute()
+top_performers = (
+    participants
+    .filter(
+        F("role") == "expert",
+        F("rating") > 95,
+    )
+    .only("id", "name", "rating", "is_verified")
+    .order_by("-rating")
+    .limit(10)
+    .execute()
+)
 
 # Добавляем верифицированных экспертов
-verified = participants.filter(
-    F("role") == "expert",
-    F("is_verified") == True,
-    rating__lte=95,  # исключаем уже найденных
-).only(
-    "id", "name", "rating", "is_verified"
-).order_by(
-    "-rating"
-).limit(5).execute()
+verified = (
+    participants
+    .filter(
+        F("role") == "expert",
+        F("is_verified") == True,
+        rating__lte=95,  # исключаем уже найденных
+    )
+    .only("id", "name", "rating", "is_verified")
+    .order_by("-rating")
+    .limit(5)
+    .execute()
+)
 
 # Объединяем результаты
 all_top_experts = list(top_performers) + list(verified)
@@ -1230,15 +1282,25 @@ DatasetRepository поддерживает работу с вложенными 
 ```python
 # Фильтрация по вложенным полям
 companies = client.dataset("companies")
-it_companies = companies.filter(
-    organization__industry__code="IT",
-    organization__employees__gte=50
-).execute()
+it_companies = (
+    companies
+    .filter(
+        organization__industry__code="IT",
+        organization__employees__gte=50
+    )
+    .only("id", "name", "organization")
+    .limit(100)
+    .execute()
+)
 
 # Фильтрация по attrs_vals (EAV атрибуты)
-innovative = companies.filter(
-    attrs_vals__innovation_index__gt=0.8
-).execute()
+innovative = (
+    companies
+    .filter(attrs_vals__innovation_index__gt=0.8)
+    .only("id", "name", "attrs_vals")
+    .limit(100)
+    .execute()
+)
 ```
 
 ## Производительность
@@ -1251,17 +1313,25 @@ innovative = companies.filter(
    experts = participants.filter(role="expert").execute()
    
    # Хорошо - только нужные поля
-   experts = participants.filter(role="expert").only(
-       "id", "name", "rating"
-   ).execute()
+   experts = (
+       participants
+       .filter(role="expert")
+       .only("id", "name", "rating")
+       .limit(100)
+       .execute()
+   )
    ```
 
 2. **Используйте `limit()` для ограничения результатов**:
    ```python
    # Получить топ-10 экспертов
-   top_experts = participants.filter(
-       role="expert"
-   ).order_by("-rating").limit(10).execute()
+   top_experts = (
+       participants
+       .filter(role="expert")
+       .order_by("-rating")
+       .limit(10)
+       .execute()
+   )
    ```
 
 3. **Используйте `exists()` и `count()` вместо загрузки данных**:

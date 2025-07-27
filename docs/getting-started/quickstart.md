@@ -155,7 +155,11 @@ new_participant = participants.create({
 })
 
 # Поиск контрагентов по ИНН
-found = participants.filter(inn="1234567890").execute()
+found = (
+    participants
+    .filter(inn="1234567890")
+    .execute()
+)
 ```
 
 ## Проверка и создание набора данных в Платформе Б3
@@ -227,20 +231,33 @@ b3sdk предоставляет API для фильтрации данных, �
 
 ```python
 # Найти активных участников (ограничиваем количество)
-active_participants = participants.filter(
-    status="active"
-).limit(20).execute()
+active_participants = (
+    participants
+    .filter(status="active")
+    .limit(20)
+    .execute()
+)
 
 # Найти участников с высоким рейтингом (первые 10)
-top_participants = participants.filter(
-    status="active",
-    rating__gte=90
-).limit(10).execute()
+top_participants = (
+    participants
+    .filter(
+        status="active",
+        rating__gte=90
+    )
+    .limit(10)
+    .execute()
+)
 
 # Найти участников в определённых категориях с пагинацией
-experts = participants.filter(
-    category__in=["expert", "specialist"]
-).order_by("-rating").limit(50).offset(1).execute()
+experts = (
+    participants
+    .filter(category__in=["expert", "specialist"])
+    .order_by("-rating")
+    .limit(50)
+    .offset(0)  # Первая страница
+    .execute()
+)
 ```
 
 ### F-выражения для сложных условий
@@ -249,23 +266,38 @@ experts = participants.filter(
 from b3sdk import F
 
 # Использование F-выражений для AND логики (с лимитом)
-results = participants.filter(
-    F("role") == "expert",
-    F("rating") > 85
-).limit(20).execute()
+results = (
+    participants
+    .filter(
+        F("role") == "expert",
+        F("rating") > 85
+    )
+    .limit(20)
+    .execute()
+)
 
 # Комбинирование условий с AND логикой
-verified_experts = participants.filter(
-    F("role") == "expert",
-    F("rating") > 90,
-    F("verified") == True,
-).limit(30).execute()
+verified_experts = (
+    participants
+    .filter(
+        F("role") == "expert",
+        F("rating") > 90,
+        F("verified") == True,
+    )
+    .limit(30)
+    .execute()
+)
 
 # OR логика через __in lookup
-key_participants = participants.filter(
-    role__in=["expert", "moderator"],
-    rating__gte=95
-).limit(100).execute()
+key_participants = (
+    participants
+    .filter(
+        role__in=["expert", "moderator"],
+        rating__gte=95
+    )
+    .limit(100)
+    .execute()
+)
 ```
 
 ### Django lookups
@@ -274,24 +306,37 @@ b3sdk поддерживает 19 различных lookups для фильтр
 
 ```python
 # Поиск по подстроке (без учёта регистра)
-ivanovy = participants.filter(
-    name__icontains="иванов"
-).limit(50).execute()
+ivanovy = (
+    participants
+    .filter(name__icontains="иванов")
+    .limit(50)
+    .execute()
+)
 
 # Диапазон значений
-middle_rating = participants.filter(
-    rating__range=[70, 90]
-).limit(20).execute()
+middle_rating = (
+    participants
+    .filter(rating__range=[70, 90])
+    .limit(20)
+    .execute()
+)
 
 # Проверка на NULL (с пагинацией для больших наборов)
-active_participants = participants.filter(
-    deleted_at__isnull=True
-).limit(100).offset(1).execute()
+active_participants = (
+    participants
+    .filter(deleted_at__isnull=True)
+    .limit(100)
+    .offset(0)  # Первая страница
+    .execute()
+)
 
 # Исключение значений
-participants.filter(
-    status__not_in=["deleted", "archived"]
-).limit(50).execute()
+excluded = (
+    participants
+    .filter(status__not_in=["deleted", "archived"])
+    .limit(50)
+    .execute()
+)
 ```
 
 📌 **[Полная таблица всех 19 Django lookups →](../api-reference/query.md#field-lookups)**
@@ -301,28 +346,36 @@ participants.filter(
 ### Цепочки вызовов (Fluent API)
 
 ```python
-results = participants.filter(
-    role="expert",
-    status__not="deleted"
-).only(
-    "id", "name", "rating"
-).order_by(
-    "-rating", "name"
-).limit(10).offset(20).execute()
+results = (
+    participants
+    .filter(
+        role="expert",
+        status__not="deleted"
+    )
+    .only("id", "name", "rating")
+    .order_by("-rating", "name")
+    .limit(10)
+    .offset(20)
+    .execute()
+)
 ```
 
 ### Проверка существования и подсчёт
 
 ```python
 # Проверить, есть ли эксперты с рейтингом > 95
-has_top_experts = participants.filter(
-    rating__gt=95
-).exists()
+has_top_experts = (
+    participants
+    .filter(rating__gt=95)
+    .exists()
+)
 
 # Подсчитать количество экспертов
-expert_count = participants.filter(
-    role="expert"
-).count()
+expert_count = (
+    participants
+    .filter(role="expert")
+    .count()
+)
 
 print(f"Всего экспертов: {expert_count}")
 ```
@@ -331,12 +384,21 @@ print(f"Всего экспертов: {expert_count}")
 
 ```python
 # Поиск по всем текстовым полям (ограничиваем результаты)
-search_results = participants.search("Александр").limit(20).execute()
+search_results = (
+    participants
+    .search("Александр")
+    .limit(20)
+    .execute()
+)
 
 # Комбинирование поиска с фильтрами
-top_search_results = participants.search("Александр").filter(
-    rating__gte=80
-).limit(10).execute()
+top_search_results = (
+    participants
+    .search("Александр")
+    .filter(rating__gte=80)
+    .limit(10)
+    .execute()
+)
 ```
 
 ## Обработка ошибок

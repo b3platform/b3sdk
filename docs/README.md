@@ -88,10 +88,14 @@ record = example_dataset.create({
 })
 
 # 5. Фильтрация (поддерживается 19 Django lookups)
-filtered = example_dataset.filter(
-    type="sample",
-    value__gte=50  # value больше или равно 50
-).execute()
+filtered = (
+    example_dataset
+    .filter(
+        type="sample",
+        value__gte=50  # value больше или равно 50
+    )
+    .execute()
+)
 ```
 
 > **Примечание**: b3sdk предоставляет два уровня B3Platform API:
