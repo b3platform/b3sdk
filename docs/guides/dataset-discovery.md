@@ -33,6 +33,8 @@ example_dataset.create({
 
 > **💡 Совет**: Самый быстрый способ создать схему — использовать ИИ-ассистента. См. [руководство по созданию пользовательских наборов данных](creating-custom-datasets.md).
 
+> **📝 Важно**: Имя файла должно следовать паттерну `{dataset_code}_dataset.json`, где `{dataset_code}` — код вашего набора данных. Например, для набора данных с кодом `example_dataset` файл должен называться `example_dataset_dataset.json`.
+
 Пример схемы:
 
 **datasets/example_dataset_dataset.json**
@@ -120,7 +122,7 @@ except DatasetFieldValidationError as e:
 
 ## Готовые наборы данных в B3SDK
 
-B3SDK поставляется с набором готовых схем для решения типовых бизнес-задач. Эти схемы находятся в директории `b3sdk/datasets_schemas/` и доступны сразу после установки библиотеки:
+B3SDK поставляется с набором готовых схем для решения типовых бизнес-задач. Эти схемы находятся в директории `b3sdk/datasets_schemas/` и доступны сразу после установки библиотеки. Все файлы схем следуют стандартному паттерну именования `*_dataset.json`:
 
 - **`doc_statuses`** — управление жизненным циклом документов через систему статусов с поддержкой категорий, цветовой индикации, иконок и правил сортировки
 - **`status_transitions`** — конфигурация переходов между статусами документов с валидацией прав, привязкой к типам документов и управлением версиями
@@ -346,12 +348,14 @@ except DatasetFieldValidationError as e:
 ```
 project/
 ├── datasets/
-│   ├── example_dataset_dataset.json
-│   ├── users_dataset.json
-│   └── orders_dataset.json
+│   ├── example_dataset_dataset.json    # Паттерн: {код}_dataset.json
+│   ├── users_dataset.json               # код: users
+│   └── orders_dataset.json              # код: orders
 ├── src/
 └── requirements.txt
 ```
+
+> **📋 Напоминание**: Все файлы схем должны следовать паттерну `{dataset_code}_dataset.json` для автоматического обнаружения
 
 ### 2. Валидация на ранних этапах
 
