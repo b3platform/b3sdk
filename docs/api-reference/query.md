@@ -181,6 +181,25 @@ for expert in experts:
     print(f"{expert['name']}: {expert['experience']} лет опыта")
 ```
 
+#### Итерация (метод `__iter__`)
+
+QuerySet поддерживает прямую итерацию без явного вызова `execute()`:
+
+```python
+# Вместо:
+for expert in participants.filter(role="expert").execute():
+    print(expert['name'])
+
+# Можно писать:
+for expert in participants.filter(role="expert"):
+    print(expert['name'])
+
+# Также работает преобразование в список:
+experts = list(participants.filter(role="expert"))
+```
+
+**Примечание:** Каждая итерация выполняет новый запрос к API.
+
 #### exists
 
 Проверка существования записей без загрузки данных.

@@ -1078,6 +1078,13 @@ senior_experts = participants.filter(
 ).execute()
 ```
 
+**Примечание:** QuerySet поддерживает прямую итерацию без вызова `execute()`:
+```python
+# Итерация напрямую
+for expert in participants.filter(role="expert"):
+    print(expert['name'])
+```
+
 
 
 
