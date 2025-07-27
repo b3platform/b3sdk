@@ -486,4 +486,8 @@ experts_in_office = (
 
 ---
 
+[← К оглавлению](README.md) | [API Reference →](api-reference/client.md)
+
+---
+
 *Документ актуализируется по мере развития проекта*

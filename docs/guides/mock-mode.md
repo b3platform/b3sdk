@@ -254,6 +254,11 @@ client = B3Client.from_token(
 
 ## 📚 См. также
 
-- [Руководство по тестированию](../../tests/testing.md) - общие принципы тестирования
-- [API Reference](../api-reference/client.md) - полное описание B3Client
-- [Примеры](../../demo/examples/06_mock_mode.py) - практические примеры
+- [Быстрый старт](../getting-started/quickstart.md) - основы работы с b3sdk
+- [API Reference: B3Client](../api-reference/client.md) - полное описание клиента
+- [Решение проблем](troubleshooting.md) - диагностика и устранение ошибок
+- [Обнаружение наборов данных](dataset-discovery.md) - работа со схемами
+
+---
+
+[← К руководствам](../README.md#руководства) | [К оглавлению](../README.md) | [Решение проблем →](troubleshooting.md)

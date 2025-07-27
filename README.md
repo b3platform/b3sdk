@@ -16,43 +16,7 @@ pip install b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/
 
 ## Быстрый старт
 
-```python
-from b3sdk import B3Client
-
-# Простая инициализация
-client = B3Client.from_credentials(
-    "https://api.example.com",
-    "user@example.com", 
-    "password"
-)
-
-# Работа с данными через Django-style API
-territories = client.dataset("territories")
-
-# Используем Django lookups для фильтрации (поддерживается 19 операторов)
-cities = territories.filter(
-    type="city",
-    population__gte=1_000_000,  # больше или равно
-    name__icontains="град"      # содержит текст (без учета регистра)
-).order_by("-population").limit(10)
-
-for city in cities:
-    print(f"{city.name}: {city.population:,} жителей")
-```
-
-Вот и всё! B3SDK автоматически обработает аутентификацию, валидацию данных и пагинацию.
-
-### 🧪 Попробуйте прямо сейчас
-
-```python
-# Используйте mock режим для тестирования без сервера
-client = B3Client.from_credentials(
-    "https://api.example.com",
-    "test@example.com", 
-    "password",
-    use_mock=True  # 👈 включает имитационный режим
-)
-```
+B3SDK превращает сложное API в простой и понятный код. Начните работу за считанные минуты!
 
 📖 **[Полное руководство по быстрому старту →](docs/getting-started/quickstart.md)**
 

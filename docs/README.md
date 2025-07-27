@@ -43,66 +43,14 @@
 
 ## Быстрый старт
 
-### Установка
+📖 **[Полное руководство по быстрому старту →](getting-started/quickstart.md)**
 
-Библиотека доступна в корпоративном репозитории Nexus:
-
-```bash
-pip install b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
-```
-
-Для добавления в `requirements.txt`:
-```txt
---extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
-b3sdk
-```
-
-### Пример использования
-```python
-from b3sdk import B3Client
-
-client = B3Client.from_credentials(
-    "https://api.example.com",
-    "user@example.com",
-    "your-password",
-    use_mock=True  # Для примеров в документации
-)
-
-# 1. Обзор доступных наборов данных (уровень клиента)
-datasets = client.b3platform.list_datasets()
-print(f"Доступно {len(datasets)} наборов данных")
-
-# 2. Получение репозитория для работы с конкретным набором
-example_dataset = client.dataset("example_dataset")  # требуется локальная схема
-
-# 3. Проверка и создание структуры в БД платформы (уровень репозитория)
-if not example_dataset.b3platform.exists():
-    result = example_dataset.b3platform.push()
-    print(result.message)
-
-# 4. Работа с данными
-record = example_dataset.create({
-    "name": "Пример записи",
-    "type": "sample",
-    "value": 100
-})
-
-# 5. Фильтрация (поддерживается 19 Django lookups)
-filtered = (
-    example_dataset
-    .filter(
-        type="sample",
-        value__gte=50  # value больше или равно 50
-    )
-    .execute()
-)
-```
-
-> **Примечание**: b3sdk предоставляет два уровня B3Platform API:
-> - `client.b3platform` - для обзора и загрузки схем
-> - `dataset.b3platform` - для управления конкретным набором данных
->
-> Подробнее см. [B3Client API Reference](api-reference/client.md#b3platform)
+Руководство включает:
+- Установку и настройку
+- Три способа авторизации (credentials, token, JWT)
+- Работу с наборами данных
+- Django-style API для фильтрации
+- Примеры использования и обработку ошибок
 
 ## Системные требования
 

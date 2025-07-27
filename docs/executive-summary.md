@@ -423,6 +423,10 @@ graph TD
 
 ---
 
+[← К оглавлению](README.md) | [Введение →](introduction.md)
+
+---
+
 <div align="center">
 
 ### [Документация](docs/) • [Примеры](docs/examples/) • [API Reference](docs/api-reference/)
