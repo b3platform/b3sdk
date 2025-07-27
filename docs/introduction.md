@@ -119,6 +119,8 @@ record = example_dataset.create({"name": "Пример записи", "type": "s
 - `__exact`, `__icontains`, `__gte`, `__lte`, `__in` и другие
 - Для OR логики используйте `__in`
 
+[→ Полная таблица всех lookups с примерами](api-reference/query.md#field-lookups)
+
 ## Следующие шаги
 
 Переходите к [быстрому старту](getting-started/quickstart.md) для создания первой интеграции.

@@ -2,6 +2,13 @@
 
 **b3sdk** — Python библиотека для интеграции с Платформой Б3.
 
+## Часто используемые возможности
+
+- **Фильтрация данных** → [Django lookups в Query API](api-reference/query.md#field-lookups)
+- **Авторизация** → [Методы подключения B3Client](api-reference/client.md#методы-инициализации)
+- **Работа с данными** → [CRUD операции](api-reference/dataset.md#основные-операции)
+- **Первые шаги** → [Быстрый старт](getting-started/quickstart.md)
+
 ## Разделы документации
 
 ### Для принятия решений
@@ -19,8 +26,17 @@
 
 ### Справочник API
 - [**B3Client**](api-reference/client.md) — основной класс для работы с API
+  - Методы авторизации (credentials, token, JWT)
+  - Управление соединением и настройками
+  - B3Platform API для работы с платформой
 - [**DatasetRepository**](api-reference/dataset.md) — операции с данными и Platform Dataset API
+  - CRUD операции (create, read, update, delete)
+  - Пакетные операции (create_many, update_many)
+  - Интеграция с платформой через dataset.b3platform
 - [**Query API**](api-reference/query.md) — запросы в Django-стиле
+  - Фильтрация данных: 19 Django lookups (exact, contains, gt, in и др.)
+  - F-выражения для сложных условий
+  - Методы запросов: filter(), exclude(), order_by(), only()
 
 ### Развитие продукта
 - [**Roadmap**](roadmap.md) — планы развития и текущие ограничения
@@ -70,6 +86,12 @@ record = example_dataset.create({
     "type": "sample",
     "value": 100
 })
+
+# 5. Фильтрация (поддерживается 19 Django lookups)
+filtered = example_dataset.filter(
+    type="sample",
+    value__gte=50  # value больше или равно 50
+).execute()
 ```
 
 > **Примечание**: b3sdk предоставляет два уровня B3Platform API:
