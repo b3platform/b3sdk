@@ -2,7 +2,22 @@
 
 Все способы создания экземпляра клиента для подключения к Платформе BIG3.
 
-## Способ 1: С готовым токеном
+## Способ 1: С логином и паролем
+
+```python
+from b3sdk import B3Client
+
+client = B3Client.from_credentials(
+    base_url="https://api.example.com",
+    username="user@example.com",
+    password="your-password",
+    use_mock=True  # Для примеров в документации
+)
+```
+
+**Когда использовать**: Стандартный способ авторизации с логином и паролем. Клиент автоматически получит токен.
+
+## Способ 2: С готовым токеном
 
 ```python
 from b3sdk import B3Client
@@ -13,21 +28,7 @@ client = B3Client.from_token(
 )
 ```
 
-**Когда использовать**: У вас уже есть готовый токен авторизации.
-
-## Способ 2: С логином и паролем
-
-```python
-from b3sdk import B3Client
-
-client = B3Client.from_credentials(
-    base_url="https://api.example.com",
-    username="user@example.com",
-    password="your-password"
-)
-```
-
-**Когда использовать**: У вас есть логин и пароль пользователя. Клиент автоматически получит токен.
+**Когда использовать**: У вас уже есть готовый Bearer токен для авторизации.
 
 ## Способ 3: С JWT для сквозной авторизации
 
@@ -54,11 +55,12 @@ client = B3Client.from_jwt(
 Все методы поддерживают дополнительные параметры:
 
 ```python
-client = B3Client.from_token(
+client = B3Client.from_credentials(
     base_url="https://api.example.com",
-    token="your-token",
+    username="user@example.com",
+    password="your-password",
     timeout=60,  # Таймаут запросов в секундах
-    use_mock=False,  # Использовать mock режим
+    use_mock=False,  # Отключить mock режим для реальных запросов
     verify_ssl=True  # Проверка SSL сертификатов (по умолчанию True)
 )
 ```
@@ -78,9 +80,11 @@ client = B3Client.from_credentials(
 )
 
 # Для production всегда используйте verify_ssl=True (по умолчанию)
-client = B3Client.from_token(
+client = B3Client.from_credentials(
     base_url="https://api.production.com",
-    token="production-token"
+    username="production@example.com",
+    password="secure-password",
+    use_mock=False  # Важно: для production используйте реальные запросы
     # verify_ssl=True по умолчанию
 )
 ```
@@ -92,7 +96,7 @@ client = B3Client.from_token(
 Для автоматического закрытия соединений:
 
 ```python
-with B3Client.from_token("https://api.example.com", "token") as client:
+with B3Client.from_credentials("https://api.example.com", "user@example.com", "password", use_mock=True) as client:
     participants = client.dataset("participants")
     experts = participants.filter(role="expert").execute()
     # Соединение автоматически закроется при выходе из блока

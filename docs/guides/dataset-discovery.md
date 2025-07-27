@@ -100,7 +100,12 @@ SDK автоматически находит и использует схему
 from b3sdk import B3Client
 from b3sdk.exceptions import DatasetFieldValidationError
 
-client = B3Client.from_token("https://api.example.com", "your-token")
+client = B3Client.from_credentials(
+    "https://api.example.com",
+    "user@example.com",
+    "your-password",
+    use_mock=True  # Для примеров в документации
+)
 example_dataset = client.dataset("example_dataset")
 
 try:
@@ -247,7 +252,12 @@ else:
     print("B3SDK_DATASET_PATHS не задана, используются стандартные пути")
 
 # Получение списка доступных схем
-client = B3Client.from_token("https://api.example.com", "your-token")
+client = B3Client.from_credentials(
+    "https://api.example.com",
+    "user@example.com",
+    "your-password",
+    use_mock=True  # Для примеров в документации
+)
 schemas = client.discover_datasets()
 print("Найденные схемы:", list(schemas.keys()))
 ```

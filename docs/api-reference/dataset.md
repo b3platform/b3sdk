@@ -9,7 +9,12 @@
 ```python
 from b3sdk import B3Client
 
-client = B3Client.from_token("https://api.example.com", "token")
+client = B3Client.from_credentials(
+    "https://api.example.com",
+    "user@example.com",
+    "password",
+    use_mock=True  # Для примеров в документации
+)
 example_dataset = client.dataset("example_dataset")
 ```
 
@@ -668,7 +673,12 @@ from b3sdk.exceptions import ValidationError, ResourceNotFoundError
 
 # Инициализация клиента с обработкой ошибок авторизации
 try:
-    client = B3Client.from_token("https://api.example.com", "your-token")
+    client = B3Client.from_credentials(
+        "https://api.example.com",
+        "user@example.com",
+        "your-password",
+        use_mock=False  # Для реальной интеграции
+    )
 except Exception as e:
     print(f"Ошибка подключения: {e}")
     exit(1)
@@ -945,7 +955,16 @@ ENVIRONMENTS = {
 # main.py
 env = os.getenv("ENVIRONMENT", "dev")
 config = ENVIRONMENTS[env]
+# Для использования с токенами из переменных окружения
 client = B3Client.from_token(config["url"], config["token"])
+
+# Или с учетными данными
+# client = B3Client.from_credentials(
+#     config["url"],
+#     os.getenv(f"{env.upper()}_USERNAME"),
+#     os.getenv(f"{env.upper()}_PASSWORD"),
+#     use_mock=(env == "dev")  # Mock для dev окружения
+# )
 
 # Схема одна, но наборы данных создаются в разных средах
 example_dataset = client.dataset("example_dataset")
@@ -1111,7 +1130,12 @@ top_alexandr = participants.search("Александр").filter(
 from b3sdk import B3Client, F
 from b3sdk.exceptions import ValidationError, ResourceNotFoundError
 
-client = B3Client.from_token("https://api.example.com", "token")
+client = B3Client.from_credentials(
+    "https://api.example.com",
+    "user@example.com",
+    "password",
+    use_mock=True  # Для примеров в документации
+)
 example_dataset = client.dataset("example_dataset")
 
 # CRUD операции

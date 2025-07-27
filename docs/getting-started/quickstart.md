@@ -14,18 +14,7 @@ pip install b3sdk
 
 b3sdk поддерживает три способа авторизации. Выберите подходящий для Вашего случая:
 
-### Способ 1: С готовым токеном
-
-```python
-from b3sdk import B3Client
-
-client = B3Client.from_token(
-    base_url="https://api.example.com",
-    token="your-token-here"
-)
-```
-
-### Способ 2: С логином и паролем
+### Способ 1: С логином и паролем
 
 ```python
 from b3sdk import B3Client
@@ -33,7 +22,19 @@ from b3sdk import B3Client
 client = B3Client.from_credentials(
     base_url="https://api.example.com",
     username="user@example.com",
-    password="your-password"
+    password="your-password",
+    use_mock=True  # Для примеров в документации
+)
+```
+
+### Способ 2: С готовым токеном
+
+```python
+from b3sdk import B3Client
+
+client = B3Client.from_token(
+    base_url="https://api.example.com",
+    token="your-token-here"
 )
 ```
 

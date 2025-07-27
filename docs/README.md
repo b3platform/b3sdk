@@ -36,7 +36,12 @@ pip install b3sdk
 ```python
 from b3sdk import B3Client
 
-client = B3Client.from_token("https://api.example.com", "your-token")
+client = B3Client.from_credentials(
+    "https://api.example.com",
+    "user@example.com",
+    "your-password",
+    use_mock=True  # Для примеров в документации
+)
 
 # 1. Обзор доступных наборов данных (уровень клиента)
 datasets = client.b3platform.list_datasets()

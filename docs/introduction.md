@@ -83,7 +83,12 @@ response = requests.post(
 ```python
 from b3sdk import B3Client
 
-client = B3Client.from_token("https://api.example.com", token)
+client = B3Client.from_credentials(
+    "https://api.example.com",
+    "user@example.com",
+    "password",
+    use_mock=True  # Для примеров в документации
+)
 example_dataset = client.dataset("example_dataset")
 record = example_dataset.create({"name": "Пример записи", "type": "sample", "value": 100})
 ```

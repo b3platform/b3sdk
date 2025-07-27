@@ -13,7 +13,12 @@ QuerySet создаётся через методы `DatasetRepository`:
 ```python
 from b3sdk import B3Client
 
-client = B3Client.from_token("https://api.example.com", "token")
+client = B3Client.from_credentials(
+    "https://api.example.com",
+    "user@example.com",
+    "password",
+    use_mock=True  # Для примеров в документации
+)
 participants = client.dataset("participants")
 
 # Различные способы получения QuerySet
@@ -482,7 +487,12 @@ results = companies.filter(
 from b3sdk import B3Client, F
 from datetime import date, timedelta
 
-client = B3Client.from_token("https://api.example.com", "token")
+client = B3Client.from_credentials(
+    "https://api.example.com",
+    "user@example.com",
+    "password",
+    use_mock=True  # Для примеров в документации
+)
 orders = client.dataset("orders")
 
 # Сложный запрос с различными условиями

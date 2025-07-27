@@ -124,9 +124,11 @@ except requests.exceptions.RequestException as e:
 from b3sdk import B3Client
 
 # Инициализация клиента
-client = B3Client.from_token(
+client = B3Client.from_credentials(
     base_url=BASE_URL,
-    token=token
+    username="user@example.com",
+    password="password",
+    use_mock=True  # Для демонстрации
 )
 
 # Получение датасета
@@ -193,9 +195,11 @@ def get_popular_content(base_url, token):
 from b3sdk import B3Client, F
 
 # Инициализация клиента
-client = B3Client.from_token(
+client = B3Client.from_credentials(
     base_url=base_url,
-    token=token
+    username="user@example.com",
+    password="password",
+    use_mock=True  # Для демонстрации
 )
 
 # Простой и понятный код
@@ -249,7 +253,9 @@ def get_popular_content():
 from b3sdk import B3Client, F
 
 # Инициализация
-client = B3Client.from_token(base_url, token)
+client = B3Client.from_credentials(
+    base_url, "user@example.com", "password", use_mock=True
+)
 dataset = client.dataset('users')
 
 # Как в Django ORM
@@ -290,7 +296,9 @@ __isnull, __year, __month
 from b3sdk import B3Client
 
 # Инициализация
-client = B3Client.from_token(base_url, token)
+client = B3Client.from_credentials(
+    base_url, "user@example.com", "password", use_mock=True
+)
 dataset = client.dataset('users')
 
 # Immutable QuerySet предотвращает случайные изменения
