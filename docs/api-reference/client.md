@@ -254,8 +254,6 @@ except SchemaNotFoundError as e:
     print(f"Схема для датасета '{e.dataset_code}' не найдена")
 ```
 
-> **Важно**: С версии 2.0 схема датасета обязательна. Создайте файл `datasets/<dataset_code>_dataset.json` с описанием структуры.
-
 ### discover_datasets
 
 Получение списка всех доступных схем датасетов.
@@ -507,6 +505,7 @@ with B3Client.from_credentials(
     except SchemaNotFoundError as e:
         print(f"Схема не найдена: {e.dataset_code}")
         print("Создайте файл datasets/territories_dataset.json")
+        print("См. руководство: https://git.big3.ru/b3integrations/b3sdk/-/blob/main/docs/api-reference/client.md")
     except DatasetFieldValidationError as e:
         print(f"Ошибка в поле '{e.field_name}': {e.message}")
     except ResourceNotFoundError as e:

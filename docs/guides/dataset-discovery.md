@@ -29,7 +29,11 @@ territories.create({
 
 ### 1. Создание схемы набора данных
 
-Создайте JSON файл с описанием структуры в директории `datasets/` вашего проекта:
+Создайте JSON файл с описанием структуры в директории `datasets/` вашего проекта.
+
+> **💡 Совет**: Самый быстрый способ создать схему — использовать ИИ-ассистента. См. [руководство по созданию пользовательских наборов данных](creating-custom-datasets.md).
+
+Пример схемы:
 
 **datasets/territories_dataset.json**
 ```json
@@ -341,6 +345,7 @@ def import_territories(external_data):
 
 ## См. также
 
+- [Создание пользовательских наборов данных](creating-custom-datasets.md) — пошаговое руководство с использованием ИИ-ассистента
 - [API Reference: B3Client](../api-reference/client.md#discover_datasets) — методы для работы со схемами
 - [API Reference: DatasetRepository](../api-reference/dataset.md#get_schema) — получение схемы набора данных
 - [Быстрый старт](../getting-started/quickstart.md) — создание первой интеграции

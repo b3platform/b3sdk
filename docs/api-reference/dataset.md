@@ -727,6 +727,7 @@ except ValueError as e:
     print(f"\n✗ Критическая ошибка: {e}")
     print("Решение:")
     print("1. Создайте файл products_dataset.json с описанием схемы")
+    print("   См. руководство: https://git.big3.ru/b3integrations/b3sdk/-/blob/main/docs/api-reference/client.md")
     print("2. Поместите его в одну из директорий B3SDK_DATASET_PATHS")
     print("3. Перезапустите приложение")
 

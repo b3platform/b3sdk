@@ -325,6 +325,7 @@ except SchemaNotFoundError as e:
 - [API Reference: DatasetRepository](../api-reference/dataset.md) — CRUD операции с данными
 - [API Reference: Query API](../api-reference/query.md) — сложные запросы и фильтрация
 - [Обнаружение наборов данных](../guides/dataset-discovery.md) — настройка схем и валидация
+- [Создание пользовательских наборов данных](../guides/creating-custom-datasets.md) — быстрое создание схем с помощью ИИ
 - [Решение проблем](../guides/troubleshooting.md) — диагностика и устранение ошибок
 
 ---
