@@ -33,7 +33,7 @@ example_dataset.create({
 
 > **💡 Совет**: Самый быстрый способ создать схему — использовать ИИ-ассистента. См. [руководство по созданию пользовательских наборов данных](creating-custom-datasets.md).
 
-> **📝 Важно**: Имя файла должно следовать паттерну `{dataset_code}_dataset.json`, где `{dataset_code}` — код вашего набора данных. Например, для набора данных с кодом `example_dataset` файл должен называться `example_dataset_dataset.json`.
+> **📝 Важно**: Имя файла должно заканчиваться на `_dataset.json`. Для удобства рекомендуется использовать код набора данных в начале имени. Например, для набора данных с кодом `example_dataset` удобно назвать файл `example_dataset_dataset.json`.
 
 Пример схемы:
 
@@ -348,14 +348,14 @@ except DatasetFieldValidationError as e:
 ```
 project/
 ├── datasets/
-│   ├── example_dataset_dataset.json    # Паттерн: {код}_dataset.json
-│   ├── users_dataset.json               # код: users
-│   └── orders_dataset.json              # код: orders
+│   ├── example_dataset_dataset.json    # Заканчивается на _dataset.json
+│   ├── users_dataset.json               # Рекомендуется начинать с кода набора
+│   └── orders_dataset.json              # Для удобства навигации
 ├── src/
 └── requirements.txt
 ```
 
-> **📋 Напоминание**: Все файлы схем должны следовать паттерну `{dataset_code}_dataset.json` для автоматического обнаружения
+> **📋 Напоминание**: Все файлы схем должны заканчиваться на `_dataset.json` для автоматического обнаружения
 
 ### 2. Валидация на ранних этапах
 

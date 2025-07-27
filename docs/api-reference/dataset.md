@@ -976,18 +976,20 @@ if not example_dataset.b3platform.exists():
 
 Эта ошибка означает, что SDK не может найти файл схемы. Проверьте:
 
-1. **Имя файла** — должно строго следовать паттерну `{dataset_code}_dataset.json`
+1. **Имя файла** — должно заканчиваться на `_dataset.json`
    
-   > **⚠️ Критически важно**: Паттерн именования `*_dataset.json` обязателен для всех файлов схем!
+   > **⚠️ Критически важно**: Суффикс `_dataset.json` обязателен для всех файлов схем!
    
    ```bash
-   # Для dataset("example_dataset") нужен файл:
-   example_dataset_dataset.json
-   
    # Примеры правильного именования:
-   users_dataset.json          # для dataset("users")
-   participants_dataset.json   # для dataset("participants")
-   tasks_dataset.json          # для dataset("tasks")
+   example_dataset_dataset.json  # рекомендуется для dataset("example_dataset")
+   users_dataset.json            # рекомендуется для dataset("users")
+   participants_dataset.json     # рекомендуется для dataset("participants")
+   tasks_dataset.json            # рекомендуется для dataset("tasks")
+   
+   # Также корректно (хотя менее удобно):
+   my_schemas_dataset.json       # будет найден SDK
+   production_dataset.json       # будет найден SDK
    ```
 
 2. **Расположение** — файл должен быть в одной из директорий `B3SDK_DATASET_PATHS`
