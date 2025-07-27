@@ -32,7 +32,7 @@ source b3sdk_env/bin/activate  # Linux/Mac
 # или
 b3sdk_env\Scripts\activate  # Windows
 
-pip install b3sdk
+pip install b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
 ```
 
 ### Настройка путей к схемам

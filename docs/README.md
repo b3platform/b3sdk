@@ -28,8 +28,17 @@
 ## Быстрый старт
 
 ### Установка
+
+Библиотека доступна в корпоративном репозитории Nexus:
+
 ```bash
-pip install b3sdk
+pip install b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+```
+
+Для добавления в `requirements.txt`:
+```txt
+--extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+b3sdk
 ```
 
 ### Пример использования
