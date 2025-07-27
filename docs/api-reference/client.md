@@ -351,7 +351,7 @@ def b3platform(self) -> B3PlatformClient
 def get_dataset(
     self,
     dataset_code: str,
-    save_path: Optional[Path] = None,
+    save_path: Optional[str] = None,
     overwrite: bool = False
 ) -> GetDatasetResult
 ```
@@ -361,28 +361,55 @@ def get_dataset(
 | Параметр | Тип | Описание | По умолчанию |
 |----------|-----|----------|--------------|
 | `dataset_code` | `str` | Код набора данных для загрузки | Обязательный |
-| `save_path` | `Optional[Path]` | Путь для сохранения схемы | Авто-определение |
+| `save_path` | `Optional[str]` | Путь для сохранения схемы. Может быть:<br>- Путь к файлу (например, `"./schemas/orders.json"`)<br>- Путь к директории (например, `"./schemas/"`)<br>- `None` - автоматически сохранит в `./datasets/` | `None` (сохранение в `./datasets/`) |
 | `overwrite` | `bool` | Перезаписать существующий файл | `False` |
 
 **Возвращает:**
 
 `GetDatasetResult` — объект с информацией о сохраненном файле.
 
+**Исключения:**
+
+| Исключение | Когда возникает |
+|------------|-----------------|
+| `ValidationError` | Невалидный dataset_code (пустой или содержит недопустимые символы) |
+| `DatasetNotFoundError` | Набор данных не найден на платформе |
+| `DatasetExistsError` | Файл существует и `overwrite=False` |
+| `NetworkError` | Проблемы с сетевым соединением |
+
 **Примеры:**
 
 ```python
-# Загрузка схемы набора данных из платформы
+# Загрузка схемы с автоматическим сохранением в ./datasets/
 result = client.b3platform.get_dataset("orders")
 print(f"Схема сохранена в: {result.saved_path}")
+# Вывод: Схема сохранена в: ./datasets/orders_dataset.json
 
-# С указанием пути сохранения
+# Сохранение в конкретный файл
 result = client.b3platform.get_dataset(
     "users",
-    save_path=Path("./schemas/users_dataset.json")
+    save_path="./schemas/custom_users.json"
 )
+
+# Сохранение в указанную директорию (имя файла генерируется автоматически)
+result = client.b3platform.get_dataset(
+    "products", 
+    save_path="./my_schemas/"
+)
+# Файл будет сохранен как ./my_schemas/products_dataset.json
 
 # Перезапись существующего файла
 result = client.b3platform.get_dataset("products", overwrite=True)
+
+# Обработка ошибок
+try:
+    result = client.b3platform.get_dataset("orders", save_path="./schemas/")
+except DatasetNotFoundError:
+    print("Набор данных не найден на платформе")
+except DatasetExistsError:
+    print("Файл уже существует. Используйте overwrite=True для перезаписи")
+except ValidationError as e:
+    print(f"Некорректный код набора данных: {e}")
 ```
 
 ##### list_datasets
@@ -396,6 +423,13 @@ def list_datasets(self) -> List[DatasetInfo]
 **Возвращает:**
 
 `List[DatasetInfo]` — список объектов с информацией о наборах данных.
+
+**Исключения:**
+
+| Исключение | Когда возникает |
+|------------|-----------------|
+| `NetworkError` | Проблемы с сетевым соединением |
+| `ValidationError` | Ошибка при обработке ответа сервера |
 
 **Примеры:**
 
