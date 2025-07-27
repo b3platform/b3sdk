@@ -729,6 +729,16 @@ class QuerySet:
             # Mock response - один объект, оборачиваем в список
             return [json_data]
     
+    def __iter__(self):
+        """
+        Делает QuerySet итерируемым, автоматически вызывая execute().
+        
+        Позволяет использовать QuerySet в циклах for без явного вызова execute():
+            for item in dataset.filter(status="active"):
+                print(item)
+        """
+        return iter(self.execute())
+    
     def exists(self) -> bool:
         """
         Проверка существования записей без загрузки данных.

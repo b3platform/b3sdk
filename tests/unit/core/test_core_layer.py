@@ -559,6 +559,35 @@ class TestQuerySetExecution(BaseUnitTest):
         # Assert
         self.assertEqual(count, 100)  # Не 10!
     
+    def test_iter_calls_execute(self):
+        """Тест что __iter__ позволяет итерировать по QuerySet."""
+        # Arrange
+        mock_data = [{"id": 1, "name": "Test 1"}, {"id": 2, "name": "Test 2"}]
+        self.mock_transport.request.return_value = {
+            "success": True,
+            "json": mock_data,
+            "status_code": 200
+        }
+        
+        # Act & Assert - проверяем итерацию через for
+        results = [item for item in self.participants.filter(status="active")]
+        self.assertEqual(results, mock_data)
+        self.mock_transport.request.assert_called_once()
+    
+    def test_iter_convert_to_list(self):
+        """Тест преобразования QuerySet в список через list()."""
+        # Arrange
+        mock_data = [{"id": 1, "name": "Item 1"}]
+        self.mock_transport.request.return_value = {
+            "success": True,
+            "json": mock_data,
+            "status_code": 200
+        }
+        
+        # Act & Assert
+        results = list(self.participants.filter(type="test"))
+        self.assertEqual(results, mock_data)
+        self.mock_transport.request.assert_called_once()
 
 
 @test_context(
