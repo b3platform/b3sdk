@@ -94,9 +94,13 @@ print(participants[0]['name'])  # "ООО Московская компания"
 print(participants[1]['name'])  # "ПАО Российская компания"
 
 # FILTER - возвращает те же данные (фильтрация не эмулируется)
-filtered = client.dataset("participants").filter(
-    ownership_mode="ООО"
-).execute()
+filtered = (
+    client.dataset("participants")
+    .filter(
+        ownership_mode="ООО"
+    )
+    .execute()
+)
 print(len(filtered))  # 2 (фильтрация игнорируется в имитационный режиме)
 ```
 

@@ -556,7 +556,12 @@ class DataManager:
         logger.info("\n=== ЧТЕНИЕ ДАННЫХ ===")
         
         # Все записи
-        all_records = dataset.all().limit(10).execute()
+        all_records = (
+            dataset
+            .all()
+            .limit(10)
+            .execute()
+        )
         logger.info(f"Всего записей: {dataset.count()}")
         
         # Фильтрация по статусу
@@ -564,10 +569,15 @@ class DataManager:
         logger.info(f"Активных записей: {len(active_records)}")
         
         # Использование F expressions
-        high_amount_records = dataset.filter(
-            F("amount") > 1000,
-            F("is_active") == True
-        ).order_by("-amount").execute()
+        high_amount_records = (
+            dataset
+            .filter(
+                F("amount") > 1000,
+                F("is_active") == True
+            )
+            .order_by("-amount")
+            .execute()
+        )
         
         logger.info(f"Записей с суммой > 1000: {len(high_amount_records)}")
         for record in high_amount_records[:3]:
@@ -577,22 +587,30 @@ class DataManager:
         logger.info("\n=== ОБНОВЛЕНИЕ ДАННЫХ ===")
         
         # Обновить статус черновиков
-        drafts_updated = dataset.filter(
-            status="draft"
-        ).update(
-            status="active",
-            updated_at=datetime.now().isoformat()
+        drafts_updated = (
+            dataset
+            .filter(
+                status="draft"
+            )
+            .update(
+                status="active",
+                updated_at=datetime.now().isoformat()
+            )
         )
         logger.info(f"Активировано черновиков: {drafts_updated}")
         
         # DELETE - Удаление данных (осторожно!)
         # Обычно не удаляем, а архивируем
         logger.info("\n=== АРХИВИРОВАНИЕ ДАННЫХ ===")
-        archived = dataset.filter(
-            is_active=False
-        ).update(
-            status="archived",
-            updated_at=datetime.now().isoformat()
+        archived = (
+            dataset
+            .filter(
+                is_active=False
+            )
+            .update(
+                status="archived",
+                updated_at=datetime.now().isoformat()
+            )
         )
         logger.info(f"Архивировано неактивных записей: {archived}")
     
@@ -607,15 +625,25 @@ class DataManager:
         logger.info(f"Найдено по запросу 'запись': {len(search_results)}")
         
         # JSON поля - поиск по метаданным
-        priority_records = dataset.filter(
-            metadata__priority="high"
-        ).execute()
+        priority_records = (
+            dataset
+            .filter(
+                metadata__priority="high"
+            )
+            .limit(100)
+            .execute()
+        )
         logger.info(f"Записей с высоким приоритетом: {len(priority_records)}")
         
         # Множественные теги
-        important_records = dataset.filter(
-            tags__in=["important", "urgent"]
-        ).execute()
+        important_records = (
+            dataset
+            .filter(
+                tags__in=["important", "urgent"]
+            )
+            .limit(100)
+            .execute()
+        )
         logger.info(f"Важных или срочных записей: {len(important_records)}")
         
         # Пагинация
@@ -623,7 +651,14 @@ class DataManager:
         total_pages = (dataset.count() + page_size - 1) // page_size
         
         logger.info(f"\nПагинация (страница 1 из {total_pages}):")
-        first_page = dataset.all().order_by("name").limit(page_size).offset(0).execute()
+        first_page = (
+            dataset
+            .all()
+            .order_by("name")
+            .limit(page_size)
+            .offset(0)
+            .execute()
+        )
         for idx, product in enumerate(first_page, 1):
             logger.info(f"{idx}. {product['name']} - {product['price']} руб.")
     

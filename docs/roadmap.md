@@ -81,14 +81,22 @@ def log_all_deletions(dataset_code, object_id):
 from b3sdk import Q
 
 # Q объекты для сложной логики
-results = participants.filter(
-    Q(role="expert") & Q(experience__gt=10)
-).execute()
+results = (
+    participants
+    .filter(
+        Q(role="expert") & Q(experience__gt=10)
+    )
+    .execute()
+)
 
 # Вложенные условия
-complex_query = participants.filter(
-    Q(role="expert") & Q(experience__gt=5) & Q(city="Москва")
-).execute()
+complex_query = (
+    participants
+    .filter(
+        Q(role="expert") & Q(experience__gt=5) & Q(city="Москва")
+    )
+    .execute()
+)
 ```
 
 **Ограничения:** Требует изменений в универсальном эндпоинте платформы.
@@ -101,17 +109,26 @@ complex_query = participants.filter(
 
 ```python
 # Планируемый расширенный синтаксис exclude()
-results = participants.filter(
-    role="expert"
-).exclude(
-    F("experience") < 3,  # F выражения в exclude
-    F("status") == "inactive"
-).execute()
+results = (
+    participants
+    .filter(
+        role="expert"
+    )
+    .exclude(
+        F("experience") < 3,  # F выражения в exclude
+        F("status") == "inactive"
+    )
+    .execute()
+)
 
 # Комбинирование с Q объектами (только AND логика)
-complex_exclude = participants.exclude(
-    Q(role="intern") & Q(status="inactive")
-).execute()
+complex_exclude = (
+    participants
+    .exclude(
+        Q(role="intern") & Q(status="inactive")
+    )
+    .execute()
+)
 ```
 
 **Ключевые улучшения:**
@@ -141,16 +158,24 @@ created = example_dataset.bulk_create([
 ], batch_size=100)
 
 # Bulk update через QuerySet
-updated_count = example_dataset.filter(
-    type="test",
-    value__lt=100
-).update(status="review_needed")
+updated_count = (
+    example_dataset
+    .filter(
+        type="test",
+        value__lt=100
+    )
+    .update(status="review_needed")
+)
 
 # Bulk delete
-deleted_count = example_dataset.filter(
-    status="archived",
-    updated_at__lt="2023-01-01"
-).delete()
+deleted_count = (
+    example_dataset
+    .filter(
+        status="archived",
+        updated_at__lt="2023-01-01"
+    )
+    .delete()
+)
 ```
 
 **Ключевые улучшения:**
@@ -197,9 +222,12 @@ by_city = participants.values("city").annotate(
 ).order_by("-total_experts")
 
 # Подзапросы
-experienced_experts = participants.filter(
-    city__in=Subquery(
-        offices.filter(rating__gt=4.5).values("city")
+experienced_experts = (
+    participants
+    .filter(
+        city__in=Subquery(
+            offices.filter(rating__gt=4.5).values("city")
+        )
     )
 )
 ```
@@ -213,9 +241,14 @@ experienced_experts = participants.filter(
 participants = client.dataset("participants", cache=True)
 
 # Prefetch для связанных данных
-experts = participants.select_related("office", "department").filter(
-    role="expert"
-).execute()
+experts = (
+    participants
+    .select_related("office", "department")
+    .filter(
+        role="expert"
+    )
+    .execute()
+)
 
 # Lazy loading
 queryset = participants.filter(role="expert")  # Запрос не выполняется
@@ -253,8 +286,18 @@ result = list(cities) + list(towns)
 **Сложные условия:**
 ```python
 # ✅ Разделите на запросы
-experts = participants.filter(role="expert").execute()
-seniors = participants.filter(experience__gt=10).execute()
+experts = (
+    participants
+    .filter(role="expert")
+    .limit(100)
+    .execute()
+)
+seniors = (
+    participants
+    .filter(experience__gt=10)
+    .limit(100)
+    .execute()
+)
 # Объединение и дедупликация в Python
 ```
 
@@ -413,13 +456,23 @@ participant = participants.get(id=123)
 office = participant.office  # Автоматически загружает офис по office_code
 
 # Prefetch для оптимизации
-participants_with_offices = participants.filter(
-    role="expert"
-).select_related("office").execute()
+participants_with_offices = (
+    participants
+    .filter(
+        role="expert"
+    )
+    .select_related("office")
+    .execute()
+)
 
 # Обратные связи
 office = offices.get(code="msk-01")
-experts_in_office = office.participants.filter(role="expert").execute()
+experts_in_office = (
+    office.participants
+    .filter(role="expert")
+    .limit(100)
+    .execute()
+)
 ```
 
 **Ключевые возможности:**

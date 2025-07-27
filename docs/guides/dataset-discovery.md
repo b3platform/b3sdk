@@ -162,9 +162,14 @@ new_org = participants.create({
 
 # Работа с местами накопления отходов
 waste_sites = client.dataset("waste_sites")
-mno_list = waste_sites.filter(
-    container_count__gte=3
-).execute()
+mno_list = (
+    waste_sites
+    .filter(
+        container_count__gte=3
+    )
+    .limit(100)
+    .execute()
+)
 ```
 
 ## Структура схемы

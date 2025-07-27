@@ -164,7 +164,13 @@ except Exception as e:
    limit = 100
    
    while True:
-       batch = participants.filter().limit(limit).offset(offset).execute()
+       batch = (
+           participants
+           .filter()
+           .limit(limit)
+           .offset(offset)
+           .execute()
+       )
        if not batch:
            break
        all_data.extend(batch)
@@ -256,14 +262,30 @@ for field in schema.get_fields():
    experts = participants.filter(role="expert").execute()
    
    # Хорошо - только нужные поля
-   experts = participants.filter(role="expert").only("id", "name", "experience").execute()
+   experts = (
+       participants
+       .filter(role="expert")
+       .only("id", "name", "experience")
+       .execute()
+   )
    ```
 
 2. **Используйте pagination**:
    ```python
    # Для больших наборов данных
-   page1 = participants.filter().limit(100).execute()
-   page2 = participants.filter().limit(100).offset(100).execute()
+   page1 = (
+       participants
+       .filter()
+       .limit(100)
+       .execute()
+   )
+   page2 = (
+       participants
+       .filter()
+       .limit(100)
+       .offset(100)
+       .execute()
+   )
    ```
 
 3. **Кеширование схем**:
@@ -285,7 +307,13 @@ for field in schema.get_fields():
 def process_large_dataset(dataset, batch_size=1000):
     offset = 0
     while True:
-        batch = dataset.filter().limit(batch_size).offset(offset).execute()
+        batch = (
+            dataset
+            .filter()
+            .limit(batch_size)
+            .offset(offset)
+            .execute()
+        )
         if not batch:
             break
         

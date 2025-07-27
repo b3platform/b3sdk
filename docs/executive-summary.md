@@ -135,10 +135,15 @@ client = B3Client.from_credentials(
 dataset = client.dataset('users')
 
 # Фильтрация и сортировка
-results = dataset.filter(
-    status='active',
-    created_at__gte='2024-01-01'
-).order_by('-created_at')
+results = (
+    dataset
+    .filter(
+        status='active',
+        created_at__gte='2024-01-01'
+    )
+    .order_by('-created_at')
+    .limit(100)
+)
 
 # Автоматическая пагинация
 for item in results:
@@ -205,10 +210,15 @@ client = B3Client.from_credentials(
 # Простой и понятный код
 def get_popular_content():
     dataset = client.dataset('content')
-    return dataset.filter(
-        views__gt=F('likes'),
-        rating__gte=4.5
-    ).order_by('-created_at').limit(100)
+    return (
+        dataset
+        .filter(
+            views__gt=F('likes'),
+            rating__gte=4.5
+        )
+        .order_by('-created_at')
+        .limit(100)
+    )
 ```
 
 </td>
@@ -259,16 +269,26 @@ client = B3Client.from_credentials(
 dataset = client.dataset('users')
 
 # Как в Django ORM
-users = dataset.filter(
-    age__gte=18,
-    city__in=['Москва', 'СПб']
-).exclude(
-    status='blocked'
-).order_by('-created_at')
+users = (
+    dataset
+    .filter(
+        age__gte=18,
+        city__in=['Москва', 'СПб']
+    )
+    .exclude(
+        status='blocked'
+    )
+    .order_by('-created_at')
+    .limit(100)
+)
 
 # F-выражения работают
-dataset.filter(
-    views__gt=F('likes') * 2
+filtered = (
+    dataset
+    .filter(
+        views__gt=F('likes') * 2
+    )
+    .limit(100)
 )
 ```
 

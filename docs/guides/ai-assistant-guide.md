@@ -163,10 +163,15 @@ try:
     participants = client.dataset("participants")
     
     # Базовый запрос
-    experts = participants.filter(
-        role="expert",
-        experience__gt=5
-    ).limit(10).execute()
+    experts = (
+        participants
+        .filter(
+            role="expert",
+            experience__gt=5
+        )
+        .limit(10)
+        .execute()
+    )
     
     # Вывод результатов
     for expert in experts:
@@ -213,10 +218,14 @@ with B3Client.from_token(url, token) as client:
 results = dataset.filter(status="active").execute()
 
 # Сложные условия с F
-results = dataset.filter(
-    F("price") > 1000,
-    F("category") == "electronics"
-).execute()
+results = (
+    dataset
+    .filter(
+        F("price") > 1000,
+        F("category") == "electronics"
+    )
+    .execute()
+)
 ```
 
 2. **Создание записей:**
@@ -263,12 +272,25 @@ if result.success:
 **3. Поиск и фильтрация:**
 ```python
 # Полнотекстовый поиск
-results = dataset.search("москва").filter(type="city").execute()
+results = (
+    dataset
+    .search("москва")
+    .filter(type="city")
+    .limit(100)
+    .execute()
+)
 
 # Фильтрация с пагинацией
-page = dataset.filter(
-    status="active"
-).order_by("-created_at").limit(20).offset(0).execute()
+page = (
+    dataset
+    .filter(
+        status="active"
+    )
+    .order_by("-created_at")
+    .limit(20)
+    .offset(0)
+    .execute()
+)
 ```
 
 ### Контрольный чек-лист для ИИ
@@ -453,30 +475,49 @@ dataset.filter(type__in=["city", "town"])      # In list
 dataset.filter(created_at__date="2024-01-01")  # Extract date from datetime
 
 # F EXPRESSIONS for complex conditions
-results = dataset.filter(
-    F("population") > 1000000,
-    F("area") < 500,
-    F("type") == "city"
-).execute()
+results = (
+    dataset
+    .filter(
+        F("population") > 1000000,
+        F("area") < 500,
+        F("type") == "city"
+    )
+    .execute()
+)
 
 # METHOD CHAINING (Fluent API)
-results = dataset.filter(
-    type="city"
-).exclude(
-    status="deleted"  # Simple conditions only!
-).order_by(
-    "-population",    # Descending
-    "name"           # Ascending
-).only(
-    "id", "name", "population"
-).limit(20).offset(40).execute()
+results = (
+    dataset
+    .filter(
+        type="city"
+    )
+    .exclude(
+        status="deleted"  # Simple conditions only!
+    )
+    .order_by(
+        "-population",    # Descending
+        "name"           # Ascending
+    )
+    .only(
+        "id", "name", "population"
+    )
+    .limit(20)
+    .offset(40)
+    .execute()
+)
 
 # AGGREGATION
 count = dataset.filter(type="city").count()
 exists = dataset.filter(name="Moscow").exists()
 
 # SEARCH (fulltext)
-results = dataset.search("Санкт").filter(type="city").execute()
+results = (
+    dataset
+    .search("Санкт")
+    .filter(type="city")
+    .limit(100)
+    .execute()
+)
 ```
 
 ## Limitations & Common Pitfalls
@@ -551,12 +592,23 @@ name = record["name"]
 population = record.get("population", 0)  # With default
 
 # Multiple records - list of dicts
-results = dataset.filter(type="city").execute()
+results = (
+    dataset
+    .filter(type="city")
+    .limit(100)
+    .execute()
+)
 for city in results:
     print(f"{city['name']}: {city['population']}")
 
 # Only specific fields
-cities = dataset.filter(type="city").only("id", "name").execute()
+cities = (
+    dataset
+    .filter(type="city")
+    .only("id", "name")
+    .limit(100)
+    .execute()
+)
 # Returns: [{"id": 1, "name": "Moscow"}, ...]
 
 # Processing large datasets - use pagination
@@ -564,7 +616,13 @@ page_size = 100
 offset = 0
 
 while True:
-    batch = dataset.all().limit(page_size).offset(offset).execute()
+    batch = (
+        dataset
+        .all()
+        .limit(page_size)
+        .offset(offset)
+        .execute()
+    )
     if not batch:
         break
         
@@ -710,24 +768,40 @@ def manage_participants():
         print(f"Created {len(created)} participants")
 
         # 2. Find experienced experts
-        experienced_experts = participants.filter(
-            F("role") == "expert",
-            F("experience") > 5
-        ).order_by("-experience").execute()
+        experienced_experts = (
+            participants
+            .filter(
+                F("role") == "expert",
+                F("experience") > 5
+            )
+            .order_by("-experience")
+            .limit(100)
+            .execute()
+        )
 
         # 3. Update status
-        updated = participants.filter(
-            verified=False
-        ).update(
-            verified=True,
-            verified_date="2024-01-01"
+        updated = (
+            participants
+            .filter(
+                verified=False
+            )
+            .update(
+                verified=True,
+                verified_date="2024-01-01"
+            )
         )
         print(f"Updated {updated} records")
 
         # 4. Search and process
-        moscow_participants = participants.search("Москов").filter(
-            role__in=["expert", "manager"]
-        ).execute()
+        moscow_participants = (
+            participants
+            .search("Москов")
+            .filter(
+                role__in=["expert", "manager"]
+            )
+            .limit(100)
+            .execute()
+        )
 
         for participant in moscow_participants:
             print(f"{participant['name']} ({participant['role']})")
@@ -784,13 +858,24 @@ def import_data_safely(client, data_file):
 ### Performance Optimization:
 ```python
 # 1. Use field selection
-dataset.filter(status="active").only("id", "name").execute()
+results = (
+    dataset
+    .filter(status="active")
+    .only("id", "name")
+    .limit(100)
+    .execute()
+)
 
 # 2. Implement pagination
 def process_large_data(dataset, batch_size=100):
     offset = 0
     while True:
-        batch = dataset.limit(batch_size).offset(offset).execute()
+        batch = (
+            dataset
+            .limit(batch_size)
+            .offset(offset)
+            .execute()
+        )
         if not batch: break
         process_batch(batch)
         offset += batch_size
@@ -824,15 +909,25 @@ B3SDK supports RestQL-style JSON field queries compatible with CraftHub API:
 ### Basic JSON Field Access
 ```python
 # Access JSON field attributes using double underscore
-results = dataset.filter(
-    attrs_values__contract_number="КТ-2024-001"
-).execute()
+results = (
+    dataset
+    .filter(
+        attrs_values__contract_number="КТ-2024-001"
+    )
+    .limit(100)
+    .execute()
+)
 
 # Multiple JSON field filters
-results = dataset.filter(
-    attrs_values__status="active",
-    attrs_values__amount__gt=100000
-).execute()
+results = (
+    dataset
+    .filter(
+        attrs_values__status="active",
+        attrs_values__amount__gt=100000
+    )
+    .limit(100)
+    .execute()
+)
 ```
 
 ### JSON Field Lookups
@@ -854,18 +949,28 @@ dataset.filter(attrs_values__phone__isnull=False)
 from b3sdk import F
 
 # Using F expressions with JSON fields
-results = dataset.filter(
-    F("attrs_values__amount") > 100000,
-    F("attrs_values__status") == "active"
-).execute()
+results = (
+    dataset
+    .filter(
+        F("attrs_values__amount") > 100000,
+        F("attrs_values__status") == "active"
+    )
+    .limit(100)
+    .execute()
+)
 
 # Selecting specific JSON fields
-results = dataset.only(
-    "id", 
-    "name",
-    "attrs_values__contract_number",
-    "attrs_values__amount"
-).execute()
+results = (
+    dataset
+    .only(
+        "id", 
+        "name",
+        "attrs_values__contract_number",
+        "attrs_values__amount"
+    )
+    .limit(100)
+    .execute()
+)
 ```
 
 ### JSON Field Limitations
