@@ -226,19 +226,21 @@ b3sdk предоставляет API для фильтрации данных, �
 ### Простая фильтрация
 
 ```python
-# Найти всех активных участников
-active_participants = participants.filter(status="active").execute()
+# Найти активных участников (ограничиваем количество)
+active_participants = participants.filter(
+    status="active"
+).limit(20).execute()
 
-# Найти участников с высоким рейтингом
+# Найти участников с высоким рейтингом (первые 10)
 top_participants = participants.filter(
     status="active",
     rating__gte=90
-).execute()
+).limit(10).execute()
 
-# Найти участников в определённых категориях
+# Найти участников в определённых категориях с пагинацией
 experts = participants.filter(
     category__in=["expert", "specialist"]
-).order_by("-rating").execute()
+).order_by("-rating").limit(50).offset(1).execute()
 ```
 
 ### F-выражения для сложных условий
@@ -246,24 +248,24 @@ experts = participants.filter(
 ```python
 from b3sdk import F
 
-# Использование F-выражений для AND логики
+# Использование F-выражений для AND логики (с лимитом)
 results = participants.filter(
     F("role") == "expert",
     F("rating") > 85
-).execute()
+).limit(20).execute()
 
 # Комбинирование условий с AND логикой
 verified_experts = participants.filter(
     F("role") == "expert",
     F("rating") > 90,
     F("verified") == True,
-).execute()
+).limit(30).execute()
 
 # OR логика через __in lookup
 key_participants = participants.filter(
     role__in=["expert", "moderator"],
     rating__gte=95
-).execute()
+).limit(100).execute()
 ```
 
 ### Django lookups
@@ -274,22 +276,22 @@ b3sdk поддерживает 19 различных lookups для фильтр
 # Поиск по подстроке (без учёта регистра)
 ivanovy = participants.filter(
     name__icontains="иванов"
-).execute()
+).limit(50).execute()
 
 # Диапазон значений
 middle_rating = participants.filter(
     rating__range=[70, 90]
-).execute()
+).limit(20).execute()
 
-# Проверка на NULL
+# Проверка на NULL (с пагинацией для больших наборов)
 active_participants = participants.filter(
     deleted_at__isnull=True
-).execute()
+).limit(100).offset(1).execute()
 
 # Исключение значений
 participants.filter(
     status__not_in=["deleted", "archived"]
-).execute()
+).limit(50).execute()
 ```
 
 📌 **[Полная таблица всех 19 Django lookups →](../api-reference/query.md#field-lookups)**
@@ -328,13 +330,13 @@ print(f"Всего экспертов: {expert_count}")
 ### Полнотекстовый поиск
 
 ```python
-# Поиск по всем текстовым полям
-search_results = participants.search("Александр").execute()
+# Поиск по всем текстовым полям (ограничиваем результаты)
+search_results = participants.search("Александр").limit(20).execute()
 
 # Комбинирование поиска с фильтрами
 top_search_results = participants.search("Александр").filter(
     rating__gte=80
-).execute()
+).limit(10).execute()
 ```
 
 ## Обработка ошибок
