@@ -164,7 +164,7 @@ except Exception as e:
    limit = 100
    
    while True:
-       batch = territories.filter().limit(limit).offset(offset).execute()
+       batch = participants.filter().limit(limit).offset(offset).execute()
        if not batch:
            break
        all_data.extend(batch)
@@ -212,7 +212,7 @@ except Exception as e:
 **Диагностика**:
 ```python
 try:
-    territories.create(data)
+    participants.create(data)
 except DatasetFieldValidationError as e:
     print(f"Поле: {e.field_name}")
     print(f"Ошибка: {e.message}")
@@ -230,8 +230,8 @@ except DatasetFieldValidationError as e:
 **Проверка схемы**:
 ```python
 # Получите информацию о схеме
-territories = client.dataset("territories")
-schema = territories.get_schema()
+participants = client.dataset("participants")
+schema = participants.get_schema()
 
 # Посмотрите все поля
 for field in schema.get_fields():
@@ -253,17 +253,17 @@ for field in schema.get_fields():
 1. **Используйте only() для выборки полей**:
    ```python
    # Плохо - загружаются все поля
-   cities = territories.filter(type="city").execute()
+   experts = participants.filter(role="expert").execute()
    
    # Хорошо - только нужные поля
-   cities = territories.filter(type="city").only("id", "name", "population").execute()
+   experts = participants.filter(role="expert").only("id", "name", "experience").execute()
    ```
 
 2. **Используйте pagination**:
    ```python
    # Для больших наборов данных
-   page1 = territories.filter().limit(100).execute()
-   page2 = territories.filter().limit(100).offset(100).execute()
+   page1 = participants.filter().limit(100).execute()
+   page2 = participants.filter().limit(100).offset(100).execute()
    ```
 
 3. **Кеширование схем**:
@@ -272,7 +272,7 @@ for field in schema.get_fields():
    # Для принудительного обновления схем переинициализируйте клиент:
    client = B3Client.from_token(url, token)
    # Или пересоздайте объект датасета:
-   territories = client.dataset("territories")
+   participants = client.dataset("participants")
    ```
 
 ### Ограничения памяти
@@ -306,18 +306,18 @@ def process_large_dataset(dataset, batch_size=1000):
 ```python
 # Используйте bulk_create для множественного создания
 data_list = [
-    {"name": "Город 1", "type": "city", "population": 100000},
-    {"name": "Город 2", "type": "city", "population": 200000},
+    {"name": "Иван Петров", "role": "expert", "experience": 10},
+    {"name": "Мария Сидорова", "role": "manager", "experience": 8},
     # ... больше данных
 ]
 
 # Batch создание (если поддерживается API)
-result = territories.bulk_create(data_list)
+result = participants.bulk_create(data_list)
 
 # Или создание по частям
 for chunk in chunks(data_list, 100):  # по 100 записей
     for data in chunk:
-        territories.create(data)
+        participants.create(data)
 ```
 
 ## Получение помощи

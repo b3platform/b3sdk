@@ -93,7 +93,7 @@ client = B3Client.from_token(
 
 ```python
 with B3Client.from_token("https://api.example.com", "token") as client:
-    territories = client.dataset("territories")
-    cities = territories.filter(type="city").execute()
+    participants = client.dataset("participants")
+    experts = participants.filter(role="expert").execute()
     # Соединение автоматически закроется при выходе из блока
 ```

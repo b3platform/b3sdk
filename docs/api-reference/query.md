@@ -14,12 +14,12 @@ QuerySet создаётся через методы `DatasetRepository`:
 from b3sdk import B3Client
 
 client = B3Client.from_token("https://api.example.com", "token")
-territories = client.dataset("territories")
+participants = client.dataset("participants")
 
 # Различные способы получения QuerySet
-qs1 = territories.all()                    # Все записи
-qs2 = territories.filter(type="city")      # С фильтром
-qs3 = territories.search("Москва")         # С поиском
+qs1 = participants.all()                    # Все записи
+qs2 = participants.filter(role="expert")    # С фильтром
+qs3 = participants.search("Москва")         # С поиском
 ```
 
 ### Методы QuerySet
@@ -40,19 +40,19 @@ def filter(self, *args, **kwargs) -> QuerySet
 
 ```python
 # Простые фильтры
-cities = territories.filter(type="city")
+experts = participants.filter(role="expert")
 
 # Множественные условия (AND)
-big_cities = territories.filter(
-    type="city",
-    population__gte=1000000
+senior_experts = participants.filter(
+    role="expert",
+    experience__gte=10
 )
 
 # F выражения
 from b3sdk import F
-modern_cities = territories.filter(
-    F("type") == "city",
-    F("founded_year") > 1900
+experienced_experts = participants.filter(
+    F("role") == "expert",
+    F("experience") > 5
 )
 ```
 
@@ -68,12 +68,12 @@ def only(self, *fields: str) -> QuerySet
 
 ```python
 # Получить только ID и название
-brief = territories.only("id", "name")
+brief = participants.only("id", "name")
 
 # Комбинирование с фильтрами
-city_names = territories.filter(
-    type="city"
-).only("id", "name", "population")
+expert_names = participants.filter(
+    role="expert"
+).only("id", "name", "experience")
 ```
 
 #### order_by
@@ -92,13 +92,13 @@ def order_by(self, *fields: str) -> QuerySet
 
 ```python
 # По возрастанию
-by_name = territories.order_by("name")
+by_name = participants.order_by("name")
 
 # По убыванию
-by_population = territories.order_by("-population")
+by_experience = participants.order_by("-experience")
 
 # Множественная сортировка
-sorted_cities = territories.order_by("-population", "name")
+sorted_experts = participants.order_by("-experience", "name")
 ```
 
 #### limit / offset
@@ -114,15 +114,15 @@ def offset(self, count: int) -> QuerySet
 
 ```python
 # Первые 10 записей
-first_10 = territories.limit(10)
+first_10 = participants.limit(10)
 
 # Страница 3 (по 20 записей)
-page_3 = territories.limit(20).offset(40)
+page_3 = participants.limit(20).offset(40)
 
-# Топ-5 городов
-top_5_cities = territories.filter(
-    type="city"
-).order_by("-population").limit(5)
+# Топ-5 экспертов
+top_5_experts = participants.filter(
+    role="expert"
+).order_by("-experience").limit(5)
 ```
 
 #### search
@@ -137,11 +137,11 @@ def search(self, query: str) -> QuerySet
 
 ```python
 # Простой поиск
-results = territories.search("Санкт")
+results = participants.search("Санкт")
 
 # Поиск с фильтрами
-big_results = territories.search("Новый").filter(
-    population__gte=100000
+experienced_results = participants.search("Иван").filter(
+    experience__gte=5
 )
 ```
 
@@ -164,9 +164,9 @@ def execute(self) -> List[Dict[str, Any]]
 **Пример:**
 
 ```python
-cities = territories.filter(type="city").execute()
-for city in cities:
-    print(f"{city['name']}: {city['population']}")
+experts = participants.filter(role="expert").execute()
+for expert in experts:
+    print(f"{expert['name']}: {expert['experience']} лет опыта")
 ```
 
 #### exists
@@ -180,12 +180,12 @@ def exists(self) -> bool
 **Пример:**
 
 ```python
-has_megapolis = territories.filter(
-    population__gt=10000000
+has_senior_experts = participants.filter(
+    experience__gt=20
 ).exists()
 
-if has_megapolis:
-    print("В базе есть города с населением > 10 млн")
+if has_senior_experts:
+    print("В базе есть эксперты с опытом > 20 лет")
 ```
 
 #### count
@@ -199,8 +199,8 @@ def count(self) -> int
 **Пример:**
 
 ```python
-city_count = territories.filter(type="city").count()
-print(f"Всего городов: {city_count}")
+expert_count = participants.filter(role="expert").count()
+print(f"Всего экспертов: {expert_count}")
 ```
 
 #### update
@@ -226,32 +226,32 @@ def update(self, **fields) -> int
 
 ```python
 # Простое обновление статуса
-updated = territories.filter(status="draft").update(
+updated = participants.filter(status="draft").update(
     status="active",
     updated_at="2024-06-24"
 )
-print(f"Обновлено территорий: {updated}")
+print(f"Обновлено участников: {updated}")
 
 # Обновление с условиями
-updated = territories.filter(
-    F("population") > 1000000,
-    type="city"
+updated = participants.filter(
+    F("experience") > 10,
+    role="expert"
 ).update(
-    category="megapolis",
-    is_capital=False
+    category="senior",
+    is_lead=True
 )
 
 # Обновление с Django lookups
-updated = territories.filter(
-    name__startswith="Санкт"
+updated = participants.filter(
+    name__startswith="Мих"
 ).update(
-    region="northwest",
-    timezone="UTC+3"
+    department="research",
+    level="senior"
 )
 
 # Цепочка методов с update
-updated = territories.filter(
-    type="city",
+updated = participants.filter(
+    role="expert",
     status__not="archived"
 ).only(
     "id", "name", "status"
@@ -357,49 +357,49 @@ b3sdk поддерживает 19 стандартных lookups для филь
 
 ```python
 # Поиск по подстроке
-moscow_region = territories.filter(name__icontains="москов")
+moscow_participants = participants.filter(city__icontains="москов")
 
-# Города на "Н"
-n_cities = territories.filter(
-    type="city",
-    name__istartswith="н"
+# Участники на "А"
+a_participants = participants.filter(
+    role="expert",
+    name__istartswith="а"
 )
 
-# Заканчивается на "burg" или "град" (через __in с iendswith не работает напрямую)
+# Заканчивается на "ov" или "ов" (через __in с iendswith не работает напрямую)
 # Используйте отдельные запросы
-burg_cities = territories.filter(name__iendswith="burg").execute()
-grad_cities = territories.filter(name__iendswith="град").execute()
-combined_cities = list(burg_cities) + [x for x in grad_cities if x not in burg_cities]
+ov_participants = participants.filter(name__iendswith="ov").execute()
+ova_participants = participants.filter(name__iendswith="ова").execute()
+combined_participants = list(ov_participants) + [x for x in ova_participants if x not in ov_participants]
 ```
 
 #### Числовые операции
 
 ```python
-# Больше миллиона
-big_cities = territories.filter(population__gt=1000000)
+# Больше 10 лет опыта
+senior_experts = participants.filter(experience__gt=10)
 
 # В диапазоне
-medium_cities = territories.filter(
-    population__range=[100000, 500000]
+middle_experts = participants.filter(
+    experience__range=[3, 10]
 )
 
 # Комбинирование условий
-growing_cities = territories.filter(
-    population__gte=50000,
-    growth_rate__gt=0.02
+active_experts = participants.filter(
+    experience__gte=5,
+    projects_count__gt=10
 )
 ```
 
 #### Работа со списками
 
 ```python
-# Один из типов
-settlements = territories.filter(
-    type__in=["city", "town", "village"]
+# Один из ролей
+specialists = participants.filter(
+    role__in=["expert", "manager", "analyst"]
 )
 
 # Исключение статусов через filter с not_in
-active = territories.filter(
+active = participants.filter(
     status__not_in=["deleted", "archived", "draft"]
 )
 ```
@@ -408,11 +408,11 @@ active = territories.filter(
 
 ```python
 # Не удалённые записи
-active = territories.filter(deleted_at__isnull=True)
+active = participants.filter(deleted_at__isnull=True)
 
 # Записи с заполненным описанием
-with_description = territories.filter(
-    description__isnull=False
+with_bio = participants.filter(
+    bio__isnull=False
 )
 ```
 
@@ -422,12 +422,12 @@ with_description = territories.filter(
 # Созданные сегодня
 from datetime import date
 
-today_created = territories.filter(
+today_created = participants.filter(
     created_at__date=date.today().isoformat()
 )
 
 # Созданные в определённую дату
-jan_15 = territories.filter(
+jan_15 = participants.filter(
     created_at__date="2024-01-15"
 )
 ```
@@ -438,15 +438,15 @@ jan_15 = territories.filter(
 from b3sdk import F
 
 # F с lookups
-results = territories.filter(
-    F("name__icontains") == "град",
-    F("population__gte") == 100000
+results = participants.filter(
+    F("name__icontains") == "ов",
+    F("experience__gte") == 5
 )
 
 # Эквивалентно
-results = territories.filter(
-    name__icontains="град",
-    population__gte=100000
+results = participants.filter(
+    name__icontains="ов",
+    experience__gte=5
 )
 ```
 
@@ -559,7 +559,7 @@ from b3sdk.exceptions import FieldError, QueryError
 
 try:
     # Обращение к несуществующему полю
-    results = territories.filter(
+    results = participants.filter(
         non_existent_field="value"
     ).execute()
     
@@ -578,27 +578,27 @@ except QueryError as e:
 1. **Используйте `only()` для больших datasets**:
    ```python
    # Загружаем только нужные поля
-   territories.filter(type="city").only("id", "name")
+   participants.filter(role="expert").only("id", "name")
    ```
 
 2. **Используйте `exists()` вместо `count()` для проверки наличия**:
    ```python
    # Хорошо
-   if territories.filter(type="megapolis").exists():
+   if participants.filter(role="lead").exists():
        ...
    
    # Менее эффективно
-   if territories.filter(type="megapolis").count() > 0:
+   if participants.filter(role="lead").count() > 0:
        ...
    ```
 
 3. **Комбинируйте фильтры в одном вызове**:
    ```python
    # Хорошо
-   territories.filter(type="city", population__gt=1000000)
+   participants.filter(role="expert", experience__gt=10)
    
    # Менее эффективно
-   territories.filter(type="city").filter(population__gt=1000000)
+   participants.filter(role="expert").filter(experience__gt=10)
    ```
 
 ## Ограничения
@@ -616,16 +616,16 @@ except QueryError as e:
 # ❌ НЕ работает (Q объекты не реализованы)
 
 # ✅ Используйте __in lookup
-results = territories.filter(type__in=["city", "town"])
+results = participants.filter(role__in=["expert", "manager"])
 ```
 
 **Для сложной OR логики:**
 ```python
 # ✅ Разделите на отдельные запросы и объедините
-cities = territories.filter(type="city").execute()
-big_areas = territories.filter(population__gt=1000000).execute()
+experts = participants.filter(role="expert").execute()
+seniors = participants.filter(experience__gt=10).execute()
 # Объединение в Python коде
-combined = list(cities) + [x for x in big_areas if x not in cities]
+combined = list(experts) + [x for x in seniors if x not in experts]
 ```
 
 ## См. также

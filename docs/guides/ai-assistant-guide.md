@@ -172,17 +172,17 @@ client = B3Client.from_token(
 # 3. Работа с данными
 try:
     # Получение датасета
-    territories = client.dataset("territories")
+    participants = client.dataset("participants")
     
     # Базовый запрос
-    cities = territories.filter(
-        type="city",
-        population__gt=100000
+    experts = participants.filter(
+        role="expert",
+        experience__gt=5
     ).limit(10).execute()
     
     # Вывод результатов
-    for city in cities:
-        print(f"{city['name']}: {city['population']:,} жителей")
+    for expert in experts:
+        print(f"{expert['name']}: {expert['experience']} лет опыта")
         
 except SchemaNotFoundError as e:
     print(f"❌ Датасет не найден: {e.dataset_code}")
@@ -400,7 +400,7 @@ client = B3Client.from_jwt(
 ### Context Manager Pattern (ALWAYS PREFERRED)
 ```python
 with B3Client.from_token(url, token) as client:
-    dataset = client.dataset("territories")
+    dataset = client.dataset("participants")
     # Automatic cleanup on exit
 ```
 
@@ -689,7 +689,7 @@ if orders_dataset:
 
 ## Complete Working Examples
 
-### Example 1: Territory Management
+### Example 1: Participant Management
 
 ```python
 from b3sdk import B3Client, F
@@ -700,35 +700,35 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-def manage_territories():
-    """Complete example of territory management"""
+def manage_participants():
+    """Complete example of participant management"""
 
     with B3Client.from_token(
             os.getenv("B3_API_URL"),
             os.getenv("B3_API_TOKEN")
     ) as client:
-        territories = client.dataset("territories")
+        participants = client.dataset("participants")
 
-        # 1. Create new territories
-        new_territories = [
-            {"name": "Новосибирск", "type": "city", "population": 1625000},
-            {"name": "Екатеринбург", "type": "city", "population": 1493000},
+        # 1. Create new participants
+        new_participants = [
+            {"name": "Иван Петров", "role": "expert", "experience": 10},
+            {"name": "Мария Сидорова", "role": "manager", "experience": 8},
         ]
 
-        created, errors = territories.bulk_create(
-            new_territories,
+        created, errors = participants.bulk_create(
+            new_participants,
             ignore_errors=True
         )
-        print(f"Created {len(created)} territories")
+        print(f"Created {len(created)} participants")
 
-        # 2. Find large cities
-        large_cities = territories.filter(
-            F("type") == "city",
-            F("population") > 1000000
-        ).order_by("-population").execute()
+        # 2. Find experienced experts
+        experienced_experts = participants.filter(
+            F("role") == "expert",
+            F("experience") > 5
+        ).order_by("-experience").execute()
 
         # 3. Update status
-        updated = territories.filter(
+        updated = participants.filter(
             verified=False
         ).update(
             verified=True,
@@ -737,12 +737,12 @@ def manage_territories():
         print(f"Updated {updated} records")
 
         # 4. Search and process
-        moscow_regions = territories.search("Москов").filter(
-            type__in=["city", "region"]
+        moscow_participants = participants.search("Москов").filter(
+            role__in=["expert", "manager"]
         ).execute()
 
-        for region in moscow_regions:
-            print(f"{region['name']} ({region['type']})")
+        for participant in moscow_participants:
+            print(f"{participant['name']} ({participant['role']})")
 ```
 
 ### Example 2: Error-Safe Data Import

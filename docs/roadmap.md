@@ -49,14 +49,14 @@
 ```python
 from b3sdk.events import on_create, on_update, on_delete
 
-@on_create("territories")
-def handle_territory_created(territory_data):
-    print(f"Создана территория: {territory_data['name']}")
+@on_create("participants")
+def handle_participant_created(participant_data):
+    print(f"Создан участник: {participant_data['name']}")
 
-@on_update("territories", field="population")  
-def handle_population_changed(old_value, new_value, territory_id):
-    if new_value > 1000000:
-        print(f"Город {territory_id} стал миллионником!")
+@on_update("participants", field="experience")  
+def handle_experience_changed(old_value, new_value, participant_id):
+    if new_value > 10:
+        print(f"Участник {participant_id} стал сеньором!")
 
 # Глобальные события
 @on_delete(dataset="*")
@@ -81,13 +81,13 @@ def log_all_deletions(dataset_code, object_id):
 from b3sdk import Q
 
 # Q объекты для сложной логики
-results = territories.filter(
-    Q(type="city") & Q(population__gt=1000000)
+results = participants.filter(
+    Q(role="expert") & Q(experience__gt=10)
 ).execute()
 
 # Вложенные условия
-complex_query = territories.filter(
-    Q(type="city") & Q(population__gt=500000) & Q(region="central")
+complex_query = participants.filter(
+    Q(role="expert") & Q(experience__gt=5) & Q(city="Москва")
 ).execute()
 ```
 
@@ -101,16 +101,16 @@ complex_query = territories.filter(
 
 ```python
 # Планируемый расширенный синтаксис exclude()
-results = territories.filter(
-    type="city"
+results = participants.filter(
+    role="expert"
 ).exclude(
-    F("population") < 100000,  # F выражения в exclude
+    F("experience") < 3,  # F выражения в exclude
     F("status") == "inactive"
 ).execute()
 
 # Комбинирование с Q объектами (только AND логика)
-complex_exclude = territories.exclude(
-    Q(type="village") & Q(status="inactive")
+complex_exclude = participants.exclude(
+    Q(role="intern") & Q(status="inactive")
 ).execute()
 ```
 
@@ -131,23 +131,23 @@ complex_exclude = territories.exclude(
 
 ```python
 # Планируемый синтаксис
-territories = client.dataset("territories")
+example_dataset = client.dataset("example_dataset")
 
 # Bulk create с батчами
-created = territories.bulk_create([
-    {"name": "Город 1", "type": "city"},
-    {"name": "Город 2", "type": "city"},
+created = example_dataset.bulk_create([
+    {"name": "Объект 1", "type": "sample"},
+    {"name": "Объект 2", "type": "test"},
     # ... до 1000 записей
 ], batch_size=100)
 
 # Bulk update через QuerySet
-updated_count = territories.filter(
-    type="village",
-    population__lt=1000
-).update(status="small_settlement")
+updated_count = example_dataset.filter(
+    type="test",
+    value__lt=100
+).update(status="review_needed")
 
 # Bulk delete
-deleted_count = territories.filter(
+deleted_count = example_dataset.filter(
     status="archived",
     updated_at__lt="2023-01-01"
 ).delete()
@@ -167,12 +167,12 @@ deleted_count = territories.filter(
 # Кастомная валидация
 from b3sdk.validation import validator
 
-@validator("territories", field="population")
-def validate_population(value, context):
+@validator("participants", field="experience")
+def validate_experience(value, context):
     if value < 0:
-        raise ValidationError("Население не может быть отрицательным")
-    if context.data.get("type") == "city" and value < 1000:
-        raise ValidationError("Город должен иметь население > 1000")
+        raise ValidationError("Опыт не может быть отрицательным")
+    if context.data.get("role") == "expert" and value < 5:
+        raise ValidationError("Эксперт должен иметь опыт > 5 лет")
 ```
 
 ---
@@ -184,22 +184,22 @@ def validate_population(value, context):
 
 ```python
 # Агрегация
-stats = territories.filter(type="city").aggregate(
-    avg_population=Avg("population"),
-    max_area=Max("area"),
-    city_count=Count("id")
+stats = participants.filter(role="expert").aggregate(
+    avg_experience=Avg("experience"),
+    max_projects=Max("projects_count"),
+    expert_count=Count("id")
 )
 
 # Группировка
-by_district = territories.values("federal_district").annotate(
-    total_population=Sum("population"),
-    city_count=Count("id")
-).order_by("-total_population")
+by_city = participants.values("city").annotate(
+    total_experts=Sum("experience"),
+    participant_count=Count("id")
+).order_by("-total_experts")
 
 # Подзапросы
-big_cities = territories.filter(
-    federal_district__in=Subquery(
-        districts.filter(population_density__gt=100).values("code")
+experienced_experts = participants.filter(
+    city__in=Subquery(
+        offices.filter(rating__gt=4.5).values("city")
     )
 )
 ```
@@ -210,15 +210,15 @@ big_cities = territories.filter(
 
 ```python
 # Автоматическое кеширование
-territories = client.dataset("territories", cache=True)
+participants = client.dataset("participants", cache=True)
 
 # Prefetch для связанных данных
-cities = territories.select_related("region", "federal_district").filter(
-    type="city"
+experts = participants.select_related("office", "department").filter(
+    role="expert"
 ).execute()
 
 # Lazy loading
-queryset = territories.filter(type="city")  # Запрос не выполняется
+queryset = participants.filter(role="expert")  # Запрос не выполняется
 count = len(queryset)  # Теперь выполняется
 ```
 
@@ -253,8 +253,8 @@ result = list(cities) + list(towns)
 **Сложные условия:**
 ```python
 # ✅ Разделите на запросы
-cities = territories.filter(type="city").execute()
-big_areas = territories.filter(population__gt=1000000).execute()
+experts = participants.filter(role="expert").execute()
+seniors = participants.filter(experience__gt=10).execute()
 # Объединение и дедупликация в Python
 ```
 
@@ -403,23 +403,23 @@ client = configs.get_client("crafthub", auth_type="credentials")
 
 ```python
 # Определение связей между датасетами
-class TerritoryDataset(DatasetRepository):
-    region = RelatedField("regions", field="region_code")
+class ParticipantDataset(DatasetRepository):
+    office = RelatedField("offices", field="office_code")
     
 # Использование связей
-territory = territories.get(id=123)
+participant = participants.get(id=123)
 
 # Автоматическая загрузка связанного объекта
-region = territory.region  # Автоматически загружает регион по region_code
+office = participant.office  # Автоматически загружает офис по office_code
 
 # Prefetch для оптимизации
-territories_with_regions = territories.filter(
-    type="city"
-).select_related("region").execute()
+participants_with_offices = participants.filter(
+    role="expert"
+).select_related("office").execute()
 
 # Обратные связи
-region = regions.get(code="77")
-cities_in_region = region.territories.filter(type="city").execute()
+office = offices.get(code="msk-01")
+experts_in_office = office.participants.filter(role="expert").execute()
 ```
 
 **Ключевые возможности:**

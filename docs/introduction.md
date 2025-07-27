@@ -13,11 +13,11 @@
 ### Знакомый Django-подобный синтаксис
 
 ```python
-territories = client.dataset("territories")
-big_cities = territories.filter(
-    type="city",
-    population__gte=1000000
-).order_by("-population")
+participants = client.dataset("participants")
+senior_experts = participants.filter(
+    role="expert",
+    experience__gte=10
+).order_by("-experience")
 ```
 
 ### Автоматическое управление авторизацией
@@ -35,28 +35,28 @@ client = B3Client.from_jwt("https://api.example.com", jwt_payload, private_key)
 from b3sdk import F
 
 # F-выражения для сложных условий
-results = territories.filter(
-    F("type") == "city",
-    F("population") > 500000
-).only("id", "name", "population").execute()
+results = participants.filter(
+    F("role") == "expert",
+    F("experience") > 5
+).only("id", "name", "experience").execute()
 
 # OR логика через __in
-cities_and_towns = territories.filter(type__in=["city", "town"]).execute()
+specialists = participants.filter(role__in=["expert", "manager"]).execute()
 ```
 
 ### Управление наборами данных
 
 ```python
 # Автоматическое управление наборами данных в Платформе Б3
-territories = client.dataset("territories")
+example_dataset = client.dataset("example_dataset")
 
 # Проверка и создание набора данных
-if not territories.b3platform.exists():
-    result = territories.b3platform.push()
+if not example_dataset.b3platform.exists():
+    result = example_dataset.b3platform.push()
     print(result.message)
 
 # Валидация схемы перед работой
-validation = territories.b3platform.validate()
+validation = example_dataset.b3platform.validate()
 if validation.is_valid:
     print("Схема валидна и готова к использованию")
 ```
@@ -73,9 +73,9 @@ import requests
 
 headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 response = requests.post(
-    "https://api.example.com/api/wf__territories__territories/",
+    "https://api.example.com/api/wf__example_dataset__example_dataset/",
     headers=headers,
-    json={"name": "Москва", "type": "city", "population": 12500000}
+    json={"name": "Пример записи", "type": "sample", "value": 100}
 )
 ```
 
@@ -84,14 +84,14 @@ response = requests.post(
 from b3sdk import B3Client
 
 client = B3Client.from_token("https://api.example.com", token)
-territories = client.dataset("territories")
-city = territories.create({"name": "Москва", "type": "city", "population": 12500000})
+example_dataset = client.dataset("example_dataset")
+record = example_dataset.create({"name": "Пример записи", "type": "sample", "value": 100})
 ```
 
 ## Ключевые концепции
 
 ### Набор данных
-Коллекция структурированных данных в Платформе Б3, аналог таблицы в БД. Имеет уникальный код (например, "territories") и схему полей.
+Коллекция структурированных данных в Платформе Б3, аналог таблицы в БД. Имеет уникальный код (например, "participants") и схему полей.
 
 ### Django lookups
 Поддержка 19 стандартных lookups для фильтрации:

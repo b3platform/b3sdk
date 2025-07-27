@@ -645,13 +645,13 @@ class DataManager:
         # Попытка скачать dataset
         try:
             result = client.b3platform.get_dataset(
-                dataset_code="territories",
+                dataset_code="example_dataset",
                 save_path="./downloaded_datasets/"
             )
             if result.success:
                 logger.info(f"Dataset скачан: {result.absolute_path}")
         except Exception as e:
-            logger.info(f"Dataset 'territories' недоступен: {e}")
+            logger.info(f"Dataset 'example_dataset' недоступен: {e}")
 
 
 def main():
