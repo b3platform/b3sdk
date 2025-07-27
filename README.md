@@ -14,12 +14,6 @@
 pip install b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
 ```
 
-## Быстрый старт
-
-B3SDK превращает сложное API в простой и понятный код. Начните работу за считанные минуты!
-
-📖 **[Полное руководство по быстрому старту →](docs/getting-started/quickstart.md)**
-
 ## Зачем B3SDK?
 
 Работа с универсальным API Big3 напрямую требует глубокого понимания его специфики. B3SDK решает эту проблему:
@@ -30,6 +24,29 @@ B3SDK превращает сложное API в простой и понятн�
 | Ручное формирование URL и параметров | Django-style API |
 | Самостоятельная обработка ошибок | Автоматическая валидация |
 | Отладка методом проб и ошибок | Понятные сообщения об ошибках |
+
+### Пример использования
+
+```python
+from b3sdk import B3Client
+
+# Инициализация клиента
+client = B3Client.from_credentials(
+    "https://api.example.com",
+    "user@example.com", 
+    "password"
+)
+
+# Работа с данными через Django-style API
+territories = client.dataset("territories")
+cities = territories.filter(
+    type="city",
+    population__gte=1_000_000
+).order_by("-population").limit(10)
+
+for city in cities:
+    print(f"{city.name}: {city.population:,} жителей")
+```
 
 ## Основные возможности
 
@@ -42,11 +59,7 @@ B3SDK превращает сложное API в простой и понятн�
 
 ## Документация
 
-### 🚀 Быстрый доступ
-
-- [**Быстрый старт**](docs/getting-started/quickstart.md) — первая интеграция за 5 минут
-
-### 📚 Для разных задач
+- 🚀 **[Быстрый старт](docs/getting-started/quickstart.md)** — первая интеграция за 5 минут
 - 📊 **[Для руководителей](docs/executive-summary.md)** — презентация возможностей и выгод
 - 🛠️ **[Для разработчиков](docs/README.md)** — техническая документация и примеры
 - 🔍 **[Решение проблем](docs/guides/troubleshooting.md)** — диагностика типичных ошибок
@@ -58,10 +71,8 @@ B3SDK превращает сложное API в простой и понятн�
 
 ## Поддержка
 
-Вопросы и предложения направляйте Нестеренко Михаилу Васильевичу через Телеграм: [@nesterenko_m_v](https://t.me/nesterenko_m_v)
-
-- 📖 [Документация проекта](docs/README.md)
-- 🔧 [Текущие ограничения и планы](docs/roadmap.md)
+- 💬 **Контакты**: Нестеренко Михаил Васильевич — [@nesterenko_m_v](https://t.me/nesterenko_m_v)
+- 🔧 **[Roadmap](docs/roadmap.md)** — текущие ограничения и планы развития
 
 ## Лицензия
 
