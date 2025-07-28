@@ -12,10 +12,11 @@ TODO (2024-01): Добавить connection pooling когда нагрузка 
 """
 import json
 import time
+import warnings
 from collections import deque
 from datetime import datetime
 from typing import Optional, Dict, Any, List
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 from b3sdk._types.history import HistoryEntry
 
@@ -106,7 +107,6 @@ class HttpTransport:
         
         # Временная обратная совместимость с deprecation warning
         if 'test' in url.lower():
-            import warnings
             warnings.warn(
                 "Автоматическое включение mock режима для URL с 'test' устарело. "
                 "Используйте force_real_requests=True для реальных запросов или "
@@ -169,6 +169,17 @@ class HttpTransport:
         
         # Делегирование решения о режиме специализированному методу
         if requests is None or self._should_use_mock(url):
+            # Предупреждение при каждом mock запросе
+            # Извлекаем путь для более читаемого сообщения
+            parsed = urlparse(url)
+            path_info = parsed.path if parsed.path else "/"
+            
+            warnings.warn(
+                f"🔄 Mock режим: {method.upper()} {path_info} → используются тестовые данные "
+                f"(реальный запрос к {parsed.netloc} не выполняется)",
+                UserWarning,
+                stacklevel=3
+            )
             result = self._mock_request(method, url, params, json, request_headers)
             # Сохраняем в историю для mock запросов
             history_entry["status_code"] = result.get("status_code", 200)

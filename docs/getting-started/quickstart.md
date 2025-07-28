@@ -374,7 +374,7 @@ has_top_experts = (
 expert_count = (
     participants
     .filter(role="expert")
-    .count()
+    .count()  # count испльзуется после .filter или после .all() 
 )
 
 print(f"Всего экспертов: {expert_count}")
