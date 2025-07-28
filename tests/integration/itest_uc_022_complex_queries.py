@@ -33,7 +33,7 @@ import os
 import time
 import unittest
 from datetime import date, datetime, timedelta
-from typing import Dict, Any, List, Callable, Optional
+from typing import Dict, Any, List, Callable, Optional, Tuple
 from unittest.mock import patch, Mock
 import logging
 
@@ -249,7 +249,7 @@ class ComplexQueriesIntegrationTestCase(unittest.TestCase):
                     f"Поле {field}='{value}' должно содержать '{text}'"
                 )
     
-    def measure_query_time(self, query_func: Callable) -> tuple[Any, float]:
+    def measure_query_time(self, query_func: Callable) -> Tuple[Any, float]:
         """Измеряет время выполнения запроса."""
         start = time.time()
         result = query_func()

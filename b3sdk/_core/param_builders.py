@@ -9,12 +9,12 @@
 - Единая точка сборки через build_all()
 - Цикломатическая сложность < 5 для каждого builder
 """
-from typing import Any, Dict, List, Optional, Protocol
+from typing import Any, Dict, List, Optional, Protocol, Tuple
 
 
 class FilterConditionProtocol(Protocol):
     """Протокол для объектов с методом to_param."""
-    def to_param(self) -> tuple[str, Any]: ...
+    def to_param(self) -> Tuple[str, Any]: ...
 
 
 class ParamBuilders:

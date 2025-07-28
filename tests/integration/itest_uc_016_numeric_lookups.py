@@ -22,7 +22,7 @@ import os
 import time
 import unittest
 from unittest.mock import patch, Mock
-from typing import Dict, Any, List, Optional, Callable
+from typing import Dict, Any, List, Optional, Callable, Tuple
 import json
 
 from tests import test_context
@@ -226,7 +226,7 @@ class IntegrationTestBase(unittest.TestCase):
             else:
                 return [1, 10, 100]
     
-    def _measure_query_time(self, query_func: Callable) -> tuple[Any, float]:
+    def _measure_query_time(self, query_func: Callable) -> Tuple[Any, float]:
         """Измеряет время выполнения запроса."""
         start = time.time()
         result = query_func()

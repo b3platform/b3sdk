@@ -2,7 +2,7 @@
 
 **Python SDK для интеграции с Платформой Б3** — превращает сложное API в простой и понятный код.
 
-[![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![Python](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status: Active](https://img.shields.io/badge/Status-Active-success.svg)](docs/roadmap.md)
 
@@ -66,7 +66,7 @@ for city in cities:
 
 ## Требования
 
-- Python 3.11+
+- Python 3.9+
 - requests ≥ 2.25.0
 
 ## Поддержка
