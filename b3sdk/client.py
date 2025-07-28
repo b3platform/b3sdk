@@ -278,8 +278,9 @@ class B3Client:
             >>> # Отключение SSL проверки для самоподписанных сертификатов
             >>> client = B3Client.from_token("https://api.big3.ru", "abc123...", verify_ssl=False)
         """
-        # Преобразование пользовательского параметра в системный
+        # Преобразование пользовательского параметра в системные флаги
         force_real_requests = (use_mock is False)
+        force_mock_mode = (use_mock is True)
         
         auth_provider = TokenAuthProvider(token)
         
@@ -289,6 +290,7 @@ class B3Client:
             token="",  # Управляется через AuthProvider
             timeout=kwargs.get('timeout', 30.0),
             force_real_requests=force_real_requests,
+            force_mock_mode=force_mock_mode,
             verify_ssl=verify_ssl
         )
         
@@ -346,8 +348,9 @@ class B3Client:
                 verify_ssl=False
             )
         """
-        # Преобразование пользовательского параметра в системный
+        # Преобразование пользовательского параметра в системные флаги
         force_real_requests = (use_mock is False)
+        force_mock_mode = (use_mock is True)
         
         # Создание auth provider с поддержкой мокирования
         if use_mock is True:
@@ -370,6 +373,7 @@ class B3Client:
             token="",  # Управляется через AuthProvider
             timeout=timeout,
             force_real_requests=force_real_requests,
+            force_mock_mode=force_mock_mode,
             verify_ssl=verify_ssl
         )
         
@@ -427,8 +431,9 @@ class B3Client:
             ...     verify_ssl=False
             ... )
         """
-        # Преобразование пользовательского параметра в системный
+        # Преобразование пользовательского параметра в системные флаги
         force_real_requests = (use_mock is False)
+        force_mock_mode = (use_mock is True)
         
         auth_provider = JWTAuthProvider(base_url, jwt_payload, private_key)
         
@@ -438,6 +443,7 @@ class B3Client:
             token="",  # Управляется через AuthProvider
             timeout=kwargs.get('timeout', 30.0),
             force_real_requests=force_real_requests,
+            force_mock_mode=force_mock_mode,
             verify_ssl=verify_ssl
         )
         
