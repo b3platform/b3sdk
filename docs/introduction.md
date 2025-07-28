@@ -14,10 +14,10 @@
 
 ```python
 participants = client.dataset("participants")
-senior_experts = participants.filter(
-    role="expert",
-    experience__gte=10
-).order_by("-experience")
+active_companies = participants.filter(
+    is_active=True,
+    ownership_mode="ООО"
+).order_by("-registration_date")
 ```
 
 ### Автоматическое управление авторизацией
@@ -36,12 +36,12 @@ from b3sdk import F
 
 # F-выражения для сложных условий
 results = participants.filter(
-    F("role") == "expert",
-    F("experience") > 5
-).only("id", "name", "experience").execute()
+    F("is_active") == True,
+    F("inn").isnull() == False
+).only("id", "name", "inn").execute()
 
 # OR логика через __in
-specialists = participants.filter(role__in=["expert", "manager"]).execute()
+companies = participants.filter(ownership_mode__in=["ООО", "ПАО"]).execute()
 ```
 
 ### Управление наборами данных

@@ -205,7 +205,7 @@ participant = participants.get(123)
 print(f"Название: {participant['name']}")
 
 # Получение только определённых полей
-participant_brief = participants.get(123, only=["id", "name", "role"])
+participant_brief = participants.get(123, only=["id", "name", "inn"])
 ```
 
 ### Обновление записи
@@ -233,17 +233,17 @@ b3sdk предоставляет API для фильтрации данных, �
 # Найти активных участников (ограничиваем количество)
 active_participants = (
     participants
-    .filter(status="active")
+    .filter(is_active=True)
     .limit(20)
     .execute()
 )
 
-# Найти участников с высоким рейтингом (первые 10)
+# Найти резидентов РФ (первые 10)
 top_participants = (
     participants
     .filter(
-        status="active",
-        rating__gte=90
+        is_active=True,
+        is_resident=True
     )
     .limit(10)
     .execute()
@@ -313,10 +313,10 @@ ivanovy = (
     .execute()
 )
 
-# Диапазон значений
-middle_rating = (
+# Даты регистрации в диапазоне
+recent_companies = (
     participants
-    .filter(rating__range=[70, 90])
+    .filter(registration_date__range=['2023-01-01', '2024-12-31'])
     .limit(20)
     .execute()
 )
@@ -363,10 +363,10 @@ results = (
 ### Проверка существования и подсчёт
 
 ```python
-# Проверить, есть ли эксперты с рейтингом > 95
-has_top_experts = (
+# Проверить, есть ли компании с длинным ИНН (12 цифр)
+has_long_inn = (
     participants
-    .filter(rating__gt=95)
+    .filter(inn__regex=r'^\d{12}$')
     .exists()
 )
 
@@ -395,7 +395,7 @@ search_results = (
 top_search_results = (
     participants
     .search("Александр")
-    .filter(rating__gte=80)
+    .filter(is_active=True)
     .limit(10)
     .execute()
 )

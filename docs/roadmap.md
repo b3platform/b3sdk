@@ -51,12 +51,12 @@ from b3sdk.events import on_create, on_update, on_delete
 
 @on_create("participants")
 def handle_participant_created(participant_data):
-    print(f"Создан участник: {participant_data['name']}")
+    print(f"Создан контрагент: {participant_data['name']}")
 
-@on_update("participants", field="experience")  
-def handle_experience_changed(old_value, new_value, participant_id):
-    if new_value > 10:
-        print(f"Участник {participant_id} стал сеньором!")
+@on_update("participants", field="is_active")  
+def handle_status_changed(old_value, new_value, participant_id):
+    if new_value == False:
+        print(f"Контрагент {participant_id} деактивирован!")
 
 # Глобальные события
 @on_delete(dataset="*")
@@ -84,7 +84,7 @@ from b3sdk import Q
 results = (
     participants
     .filter(
-        Q(role="expert") & Q(experience__gt=10)
+        Q(is_active=True) & Q(inn__isnull=False)
     )
     .execute()
 )
@@ -93,7 +93,7 @@ results = (
 complex_query = (
     participants
     .filter(
-        Q(role="expert") & Q(experience__gt=5) & Q(city="Москва")
+        Q(is_active=True) & Q(ownership_mode="ООО") & Q(is_resident=True)
     )
     .execute()
 )
@@ -112,11 +112,11 @@ complex_query = (
 results = (
     participants
     .filter(
-        role="expert"
+        is_active=True
     )
     .exclude(
-        F("experience") < 3,  # F выражения в exclude
-        F("status") == "inactive"
+        F("inn").isnull() == True,  # F выражения в exclude
+        F("kpp") == ""
     )
     .execute()
 )
@@ -125,7 +125,7 @@ results = (
 complex_exclude = (
     participants
     .exclude(
-        Q(role="intern") & Q(status="inactive")
+        Q(ownership_mode="ИП") & Q(is_active=False)
     )
     .execute()
 )
@@ -192,12 +192,12 @@ deleted_count = (
 # Кастомная валидация
 from b3sdk.validation import validator
 
-@validator("participants", field="experience")
-def validate_experience(value, context):
-    if value < 0:
-        raise ValidationError("Опыт не может быть отрицательным")
-    if context.data.get("role") == "expert" and value < 5:
-        raise ValidationError("Эксперт должен иметь опыт > 5 лет")
+@validator("participants", field="inn")
+def validate_inn(value, context):
+    if not value or len(value) not in [10, 12]:
+        raise ValidationError("ИНН должен содержать 10 или 12 цифр")
+    if context.data.get("is_resident") and not value.isdigit():
+        raise ValidationError("ИНН должен содержать только цифры")
 ```
 
 ---
@@ -209,17 +209,15 @@ def validate_experience(value, context):
 
 ```python
 # Агрегация
-stats = participants.filter(role="expert").aggregate(
-    avg_experience=Avg("experience"),
-    max_projects=Max("projects_count"),
-    expert_count=Count("id")
+stats = participants.filter(is_active=True).aggregate(
+    total_count=Count("id"),
+    unique_inns=Count("inn", distinct=True)
 )
 
 # Группировка
-by_city = participants.values("city").annotate(
-    total_experts=Sum("experience"),
-    participant_count=Count("id")
-).order_by("-total_experts")
+by_ownership = participants.values("ownership_mode").annotate(
+    company_count=Count("id")
+).order_by("-company_count")
 
 # Подзапросы
 experienced_experts = (
@@ -241,17 +239,17 @@ experienced_experts = (
 participants = client.dataset("participants", cache=True)
 
 # Prefetch для связанных данных
-experts = (
+companies = (
     participants
-    .select_related("office", "department")
+    .select_related("root_company", "chief")
     .filter(
-        role="expert"
+        is_active=True
     )
     .execute()
 )
 
 # Lazy loading
-queryset = participants.filter(role="expert")  # Запрос не выполняется
+queryset = participants.filter(is_active=True)  # Запрос не выполняется
 count = len(queryset)  # Теперь выполняется
 ```
 

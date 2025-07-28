@@ -98,6 +98,6 @@ client = B3Client.from_credentials(
 ```python
 with B3Client.from_credentials("https://api.example.com", "user@example.com", "password", use_mock=True) as client:
     participants = client.dataset("participants")
-    experts = participants.filter(role="expert").execute()
+    active_participants = participants.filter(is_active=True).execute()
     # Соединение автоматически закроется при выходе из блока
 ```

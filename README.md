@@ -38,14 +38,14 @@ client = B3Client.from_credentials(
 )
 
 # Работа с данными через Django-style API
-territories = client.dataset("territories")
-cities = territories.filter(
-    type="city",
-    population__gte=1_000_000
-).order_by("-population").limit(10)
+participants = client.dataset("participants")
+companies = participants.filter(
+    is_active=True,
+    ownership_mode="ООО"
+).order_by("-registration_date").limit(10)
 
-for city in cities:
-    print(f"{city.name}: {city.population:,} жителей")
+for company in companies:
+    print(f"{company.name}: ИНН {company.inn}")
 ```
 
 ## Основные возможности

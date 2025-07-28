@@ -1174,8 +1174,8 @@ alexandr_results = (
 top_alexandr = (
     participants
     .search("Александр")
-    .filter(F("rating") > 80)
-    .only("id", "name", "rating")
+    .filter(F("is_active") == True)
+    .only("id", "name", "inn", "kpp")
     .limit(100)
     .execute()
 )

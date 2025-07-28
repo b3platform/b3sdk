@@ -138,10 +138,10 @@ dataset = client.dataset('users')
 results = (
     dataset
     .filter(
-        status='active',
-        created_at__gte='2024-01-01'
+        is_active=True,
+        date_joined__gte='2024-01-01'
     )
-    .order_by('-created_at')
+    .order_by('-date_joined')
     .limit(100)
 )
 
@@ -272,11 +272,11 @@ dataset = client.dataset('users')
 users = (
     dataset
     .filter(
-        age__gte=18,
-        city__in=['Москва', 'СПб']
+        is_active=True,
+        is_staff=False
     )
     .exclude(
-        status='blocked'
+        is_superuser=True
     )
     .order_by('-created_at')
     .limit(100)
@@ -322,9 +322,9 @@ client = B3Client.from_credentials(
 dataset = client.dataset('users')
 
 # Immutable QuerySet предотвращает случайные изменения
-base_query = dataset.filter(status='active')
-moscow = base_query.filter(city='Москва')  # base_query остался прежним
-spb = base_query.filter(city='СПб')        # независимые запросы
+base_query = dataset.filter(is_active=True)
+staff = base_query.filter(is_staff=True)  # base_query остался прежним
+superusers = base_query.filter(is_superuser=True)  # независимые запросы
 
 # Валидация на уровне SDK до отправки запроса
 dataset.filter(unknown_field='value')  # ValidationError сразу, не на сервере
