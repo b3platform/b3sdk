@@ -1,6 +1,6 @@
 # b3sdk
 
-**Python SDK для интеграции с Платформой Б3** — превращает сложное API в простой и понятный код.
+**Python SDK для интеграции с Платформой Б3** — позволяет вашему приложению быстро интегрироваться с системами, созданными на Платформе Б3.
 
 [![Python](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -8,15 +8,14 @@
 
 ## Установка
 
-Библиотека доступна в корпоративном репозитории:
-
 ```bash
-pip install b3sdk --extra-index-url https://nexus.big3.ru/repository/pypi-group/simple
+pip install b3sdk
 ```
 
-## Зачем B3SDK?
+## Для чего нужен B3SDK?
 
-Работа с универсальным API Big3 напрямую требует глубокого понимания его специфики. B3SDK решает эту проблему:
+Работа с универсальным API Платформы Б3 напрямую требует глубокого понимания его специфики. B3SDK позволяет создавать 
+интеграции без исследования объемной документации:
 
 | Без B3SDK | С B3SDK |
 |-----------|---------|
